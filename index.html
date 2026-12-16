@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="game.css?v=wind2">
 </head>
 <body>
@@ -99,10 +100,43 @@ const loading=(()=>{
   if(label)byId('loadingStatus').textContent=label
  }
  function error(message){failed=true;byId('loadingStatus').textContent=message}
- window.addEventListener('load',e=>{
+ update(1,'正在载入仙境');
+ document.addEventListener('load',e=>{
   if(e.target instanceof HTMLScriptElement&&e.target.src)update(Math.min(17,++scripts),'正在载入仙境')
  },true);
- return {update,error}
+ // Report payload bytes while several large textures download in parallel.
+ // Reserve the final portion for decoding, shader warm-up and the first draw.
+ let received=0;
+ function advance(bytes){
+  received+=bytes;
+  const n=18+Math.min(62,Math.floor(62*received/31573185));
+  if(n>percent)update(n,'正在载入山水与人物')
+ }
+ async function asset(url){
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('资源加载失败 '+res.status);
+  if(url.startsWith('data:'))return res;
+  if(!res.body){
+   const data=await res.arrayBuffer();
+   advance(data.byteLength);
+   return new Response(data,{headers:{'Content-Type':res.headers.get('Content-Type')}})
+  }
+  const reader=res.body.getReader(),chunks=[];
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   advance(value.byteLength);
+   chunks.push(value)
+  }
+  return new Response(new Blob(chunks,{type:res.headers.get('Content-Type')||''}))
+ }
+ async function texture(url){
+  const loader=new THREE.TextureLoader();
+  if(url.startsWith('data:'))return loader.loadAsync(url);
+  const file=URL.createObjectURL(await (await asset(url)).blob());
+  try{return await loader.loadAsync(file)}finally{URL.revokeObjectURL(file)}
+ }
+ return {update,error,asset,texture}
 })();
 document.getElementById('world').addEventListener('webglcontextcreationerror',()=>{
  loading.error('无法启动 WebGL，请开启浏览器硬件加速后刷新')
@@ -113,13 +147,13 @@ window.addEventListener('error',e=>{
 },true);
 </script>
 <script src="assets/three.min.js"></script>
-<script src="scene.js?v=wind2"></script>
+<script src="scene.js?v=wind3"></script>
 <script src="realms.js?v=wind2"></script>
 <script src="land.js?v=wind2"></script>
 <script src="rider.js?v=wind2"></script>
-<script src="character.js?v=wind2"></script>
+<script src="character.js?v=wind3"></script>
 <script src="magic.js?v=wind2"></script>
-<script src="music.js?v=wind2"></script>
+<script src="music.js?v=wind3"></script>
 <script src="swordfx.js?v=wind2"></script>
 <script src="dageng.js?v=wind2"></script>
 <script src="swordarts.js?v=wind2"></script>

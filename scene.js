@@ -6,7 +6,8 @@ const ease=t=>t*t*(3-2*t),rng=i=>{let v=sin(i*478.2+3.3)*74193.11;return v-Math.
 const smooth=(x,y,rate,dt)=>mix(x,y,1-exp(-rate*dt));
 const UP=V(0,1,0),FRONT=V(0,0,-1),EAST=V(1,0,0);
 const renderer=new G.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
-G.DefaultLoadingManager.onProgress=(_,done,total)=>{
+loading.update(18,'正在载入山水与人物');
+if(location.protocol==='file:')G.DefaultLoadingManager.onProgress=(_,done,total)=>{
  loading.update(18+Math.min(15,done)*4,'正在载入山水与人物')
 };
 renderer.autoClear=true;
@@ -112,7 +113,7 @@ const dischargeGL=`
    return light;
   }`;
 const swordWaves={count:{value:0},data:{value:Array.from({length:12},()=>new G.Vector4())}};
-const skyTex=['assets/pan1.png','assets/pan2.png','assets/pan3.png','assets/pan4.png','assets/pan5.png','assets/pan6.png','assets/pan7.png','assets/pan8.png'].map(url=>new G.TextureLoader().loadAsync(url));
+const skyTex=['assets/pan1.png','assets/pan2.png','assets/pan3.png','assets/pan4.png','assets/pan5.png','assets/pan6.png','assets/pan7.png','assets/pan8.png'].map(loading.texture);
 let skies;
 async function weather(){
  skies=await Promise.all(skyTex);
@@ -254,7 +255,7 @@ function renderWorld(){
 }
 
 const craftMap={value:null},wallMap={value:null},suitMaps=[];
-const mapsReady=Promise.all(['assets/craft.png','assets/cliffs.png'].map(x=>new G.TextureLoader().loadAsync(x))).then(([atlas,wall])=>{
+const mapsReady=Promise.all(['assets/craft.png','assets/cliffs.png'].map(loading.texture)).then(([atlas,wall])=>{
  wall.wrapS=wall.wrapT=G.RepeatWrapping;wall.anisotropy=6;wallMap.value=wall;craftMap.value=atlas;atlas.anisotropy=8;
  for(let i=0;i<4;i++){
   let map=atlas.clone();map.colorSpace=G.SRGBColorSpace;map.repeat.set(.493,i===0?-.493:.493);

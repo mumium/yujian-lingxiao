@@ -6,7 +6,7 @@ const foley=(()=>{
  const ready=(async()=>{
   if(!window.OfflineAudioContext)return;
   try{
-   const bytes=await (await fetch('assets/foley.mp3')).arrayBuffer();
+   const bytes=await (await loading.asset('assets/foley.mp3')).arrayBuffer();
    bank=await new OfflineAudioContext(2,1,48000).decodeAudioData(bytes)
   }catch(e){console.warn('音效未能载入',e)}
  })();

@@ -137,7 +137,7 @@
 - [美术素材与完整提示词](美术素材.md)
 - [Three.js MIT 许可](assets/three.LICENSE) 与 [Ma Shan Zheng 字体许可](assets/brush.LICENSE)
 
-修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、dageng.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。GitHub Pages 从 main 分支根目录提供网页，.nojekyll 让静态文件原样发布。更新已缓存的脚本、样式和配乐时同步更新引用中的版本参数。加载条按资源完成数和场景初始化阶段推进，首次绘制完成后达到 100%。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
+修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、dageng.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。GitHub Pages 从 main 分支根目录提供网页，.nojekyll 让静态文件原样发布。更新已缓存的脚本、样式和配乐时同步更新引用中的版本参数。网页加载条先统计脚本，再按收到的贴图、模型与音效字节量推进（更换资源后同步调整 index.html 的总字节数），最后等待场景初始化，首次绘制完成后达到 100%。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
 
 ## 离线验证
 

@@ -1,7 +1,7 @@
 // xiamilisite, "wuxia chinese swordman", CC BY 4.0. Local GLB, original PBR maps.
 // The source is an unrigged A-pose. Build weights in its rest coordinates.
 async function loadSwordsman(){
- const file=await (await fetch('assets/wuxia.glb')).arrayBuffer();
+ const file=await (await loading.asset('assets/wuxia.glb')).arrayBuffer();
  const len=new DataView(file).getUint32(12,true);
  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(file,20,len)));
  const start=v=>28+len+(v.byteOffset||0);
@@ -25,7 +25,7 @@ async function loadSwordsman(){
  const material=new G.MeshStandardMaterial({map,normalMap,roughnessMap:metal,metalnessMap:metal,metalness:.65,roughness:.85,
   emissiveMap:glow,emissive:0x9affff,side:G.DoubleSide});
  // Replace the original theatrical face paint, keeping the sculpt and eye sockets.
- const portrait=await new G.TextureLoader().loadAsync('assets/face.png');portrait.colorSpace=G.SRGBColorSpace;portrait.anisotropy=8;
+ const portrait=await loading.texture('assets/face.png');portrait.colorSpace=G.SRGBColorSpace;portrait.anisotropy=8;
  material.onBeforeCompile=s=>{
   s.uniforms.portrait={value:portrait};s.uniforms.embroidery=craftMap;
   s.vertexShader='attribute vec3 rest;varying vec3 local;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal=rest;');
