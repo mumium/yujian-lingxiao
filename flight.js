@@ -9,7 +9,7 @@ const orientation=new G.Euler(0,0,0,'YXZ');
 function face(q,yaw,pitch){return q.setFromEuler(orientation.set(pitch,-yaw,0,'YXZ'))}
 function atRest(p,yaw){
  Object.assign(p,{yaw,pitch:0,heading:yaw,tilt:0,bank:0,turn:0,roll:0,spin:0,hover:true,speed:0,
-  boost:0,extra:0,dive:0,hit:0,castPose:0,combo:0,coast:0,warp:0,flash:0,lookSide:0,wingAt:-20});
+  boost:0,extra:0,dive:0,hit:0,castPose:0,combo:0,coast:0,warp:0,flash:0,lookSide:0,wingAt:-20,wingBeat:0,wingEffort:0});
  face(p.frame,yaw,0);p.avatar.copy(p.frame);p.motion.copy(FRONT).applyQuaternion(p.frame);
  Object.assign(orbit,{yaw,pitch:0,range:1,portrait:false});
  clearInput();clearTrails();motes.length=petals.length=sparks.length=0;
@@ -17,7 +17,7 @@ function atRest(p,yaw){
 }
 function reset(){
  swordArts.clear(true);
- player={pos:V(0,36,208),frame:new G.Quaternion(),avatar:new G.Quaternion(),motion:V(),
+ player={displayName:identity.name,pos:V(0,36,208),frame:new G.Quaternion(),avatar:new G.Quaternion(),motion:V(),
   distance:0,wing:false,spread:0,cd:0,night:0,score:0,round:0};
  atRest(player,0);
  for(const g of gates)g.cool=0;
@@ -26,8 +26,8 @@ function reset(){
 function travelTo(n){
  const p=player;if(!ready)return;
  swordArts.clear();toastTime=0;
- const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0]][n-1];
- p.pos.set(x,n===4?groundAt(x,z)+y:max(groundAt(x,z)+12,y),z);
+ const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0]][n-1];
+ p.pos.set(x,n>=4?groundAt(x,z)+y:max(groundAt(x,z)+12,y),z);
  atRest(p,yaw);
  wrapWorld(p.pos);avoidTerrain(p.pos);wrapWorld(p.pos);testGates(p,p.pos,0);
  updateControls();if(paused)pause();
@@ -66,14 +66,19 @@ function syncAudio(){
 function enableAudio(){
  if(!window.AudioContext)return;
  if(!ac){
-  ac=new AudioContext();master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+  ac=new AudioContext();master=ac.createGain();master.gain.value=0;
+  // Keep simultaneous sword, thunder and impact peaks within headroom.
+  const limiter=ac.createDynamicsCompressor();
+  limiter.threshold.value=-4;limiter.knee.value=3;limiter.ratio.value=10;
+  limiter.attack.value=.002;limiter.release.value=.086;
+  master.connect(limiter).connect(ac.destination);
   const buffer=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=buffer.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const src=ac.createBufferSource();src.buffer=buffer;src.loop=true;filter=ac.createBiquadFilter();
   wind=ac.createGain();wind.gain.value=0;filter.type='lowpass';src.connect(filter).connect(wind).connect(master);src.start();
   const gust=ac.createBiquadFilter();gust.type='bandpass';gust.frequency.value=1440;gust.Q.value=.82;
   wingBreeze=ac.createGain();wingBreeze.gain.value=0;src.connect(gust).connect(wingBreeze);
-  if(ac.createStereoPanner()){
+  if(ac.createStereoPanner){
    const left=ac.createStereoPanner();left.pan.value=-.66;wingBreeze.connect(left).connect(master)
   }else wingBreeze.connect(master);
  }
@@ -136,6 +141,10 @@ function step(dt){
  const fast=!p.hover&&(keys.ShiftLeft||keys.ShiftRight||boostHeld);
  p.boost=chase(p.boost,fast?1:0,fast?5.9:10);
  p.spread=chase(p.spread,p.wing?1:0,7.8);
+ // Integrate the beat instead of multiplying elapsed time by the current
+ // speed. Switching boost never moves the wings to a different stroke.
+ p.wingEffort=chase(p.wingEffort,p.boost,4.6);
+ p.wingBeat=(p.wingBeat+dt*3.91*(1+.091*p.wingEffort))%TAU;
  p.extra=max(0,p.extra-dt);p.cd=max(0,p.cd-dt);p.hit=max(0,p.hit-dt*1.48);
  p.castPose=max(0,p.castPose-dt);
  p.turn=chase(p.turn,clamp((p.yaw-previousYaw)/max(dt,.0001),-1.8,1.8),10);
@@ -181,7 +190,7 @@ function step(dt){
  testGates(p,positionBefore,dt);swordArts.step(p,dt);
  if(sound){
   filter.frequency.setTargetAtTime(320+p.speed*4.4+(p.pos.y<3?780:0)+p.warp*1480,ac.currentTime,.08);
-  wingBreeze.gain.setTargetAtTime(p.spread*(.012+.048*clamp(p.speed/140))*(.82+.18*sin(T*5.7)),ac.currentTime,.08);
+  wingBreeze.gain.setTargetAtTime(p.spread*(.012+.048*clamp(p.speed/140))*(.82+.18*sin(p.wingBeat)),ac.currentTime,.08);
   wind.gain.setTargetAtTime(.009+.126*clamp(p.speed/140)+p.warp*.25+(p.pos.y<3?.09*p.coast:0),ac.currentTime,.08)
  }
 }
@@ -249,7 +258,7 @@ function cameraPose(p){
  const close=orbit.portrait,a=max(.85,cam.aspect);
  const cast=swordArts.gesture,cinema=rift.camera;
  const f=FRONT.clone().applyQuaternion(p.frame),u=UP.clone().applyQuaternion(p.frame),r=EAST.clone().applyQuaternion(p.frame);
- const center=p.pos.clone().addScaledVector(UP,close?1.41+p.spread*.17:1.04+p.spread*.10);
+ const center=p.pos.clone().addScaledVector(UP,close?1.45+p.spread*.205+.169*(1-ramp(.13,.24,orbit.range)):1.04+p.spread*.10);
  // Temporarily frame the cut for the shockwave. Keep the player's wheel
  // setting, including any new zoom input during the recoil.
  const range=p.warp?mix(clamp(orbit.range,.86,1.16),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;

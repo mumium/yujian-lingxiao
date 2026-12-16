@@ -15,9 +15,10 @@ function resize(){
 }
 addEventListener('resize',resize);
 function ui(p){
- swordArts.ui(p);
+ swordArts.ui(p);identity.place(p);
  $('realm').textContent=regionName(p);
  $('toast').style.opacity=clamp(toastTime*3);
+ $('toast').classList.toggle('portraitNote',orbit.portrait);
  $('speed').textContent=p.warp?'∞':Math.round(p.speed*3.6);
  $('alt').textContent=Math.round(p.pos.y-groundAt(p.pos.x,p.pos.z));$('dist').textContent=(p.distance/1000).toFixed(2);
  $('mode').textContent=p.warp?'跃迁':p.hover?'悬停':p.wing?'风雷翅':'御剑';
@@ -100,7 +101,8 @@ async function start(){
  loading.update(94,'正在展开仙境');
  await new Promise(requestAnimationFrame);
  draw(0);ready=true;last=performance.now();
- requestAnimationFrame(frame);loading.update(100,'仙境已就绪');$('loader').style.opacity=0
+ loading.update(100,'仙境已就绪');$('loader').style.opacity=0;
+ identity.open();requestAnimationFrame(frame)
 }
 start().catch(e=>{
  loading.error('场景加载失败，请检查网络和硬件加速后刷新');

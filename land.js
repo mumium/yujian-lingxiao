@@ -3,15 +3,17 @@ const N=800,spacing=PERIOD/N,heights=new Float32Array(N*N);
 const localAxis=x=>x-PERIOD*Math.round(x/PERIOD);
 const ramp=(a,b,t)=>ease(clamp((t-a)/(b-a)));
 function climate(x,z){
+ const desert=desertWeight(x,z);
  x=localAxis(x);z=abs(localAxis(z));
  let snow=ramp(1030,1590,z),west=ramp(-930,-1520,x)*(1-ramp(2030,2400,-x));
- return [snow,west*(1-snow)]
+ return [snow*(1-desert),west*(1-snow)*(1-desert),desert]
 }
 function region(p){
- let [snow,west]=climate(p.x,p.z);
+ let [snow,west,sand]=climate(p.x,p.z);
+ if(sand>.39)return 5;
  return snow>.38?3:west>.36?2:abs(localAxis(p.x))>1130?4:1
 }
-function regionName(p){return (p.night?'月夜 · ':'')+['','云阙仙洲','雾隐千峰','玉龙雪岭','锦花原'][region(p.pos)]}
+function regionName(p){return (p.night?'月夜 · ':'')+['','云阙仙洲','雾隐千峰','玉龙雪岭','锦花原','鸣沙古关'][region(p.pos)]}
 const noiseSeeds=Float32Array.from({length:65536},(_,i)=>rng(i));
 function topo(x,z,cycles){
  x*=cycles/PERIOD;z*=cycles/PERIOD;
@@ -20,12 +22,12 @@ function topo(x,z,cycles){
  return mix(mix(value(u,v),value(u+1,v),a),mix(value(u,v+1),value(u+1,v+1),a),b)
 }
 function elevation(x,z){
- let [s,k]=climate(x,z),r=hypot(x,z);
+ let [s,k,sand]=climate(x,z),r=hypot(x,z);
  if(r<802)return -22;
  let base=topo(x,z,15),grain=topo(x,z,57),f=topo(x,z,117);
  let shore=ramp(825,1230,r+124*(base-.45));
  let plain=17+base*33+grain*5+1.2*f+5*sin(z*TAU/240+x*TAU/480);
- let karst=22+36*base+grain*17+151*pow(topo(x,z,22),3);
+ let karst=22+36*base+grain*17+119*pow(topo(x,z,22),3)*(.31+.69*ramp(72,435,abs(x+1660)));
  let y=mix(plain,karst,k);
  if(s>0){
   let peak=0;
@@ -41,6 +43,7 @@ function elevation(x,z){
   let mountain=max(peak,spine);
   y=mix(y,46+29*base+grain*16+mountain*(.72+.49*m)+(.29+mountain*.005)*(f*22+14*topo(x,z,214)+38*m),s)
  }
+ if(sand>0)y=mix(y,duneHeight(x,z),sand);
  return mix(-22,y,shore)
 }
 function rawGround(x,z){
@@ -55,8 +58,11 @@ function groundAt(x,z){return max(0,rawGround(x,z))}
 const pilotU={value:V()},windU={value:V()},elevU={value:null};
 const floralGL=`
 vec3 species(vec2 p){
- float s=sin(.053*p.x+.034*p.y+sin(.11*p.y))+sin(.081*p.y-.022*p.x);
- return s<-.52?vec3(.94,.13,.065):s<.14?vec3(.69,.44,.91):s<.95?vec3(1.,.73,.135):vec3(1.,.99,.86);
+ // Large stands of a single cultivar, with shared champagne undertones.
+ float wind=sin(.011*p.x+.009*p.y+.71*sin(.021*p.y))+.71*sin(.016*p.y-.008*p.x);
+ vec3 pearl=vec3(.995,.948,.795),blush=vec3(.958,.689,.623),apricot=vec3(.966,.807,.537);
+ vec3 c=mix(blush,pearl,smoothstep(-1.32,.35,wind));
+ return mix(c,apricot,smoothstep(.12,1.36,wind));
 }`;
 // Taper only distant silhouettes into the horizon. Otherwise the edge
 // of the last terrain tile draws a flat, haze-coloured wall against the sky.
@@ -64,13 +70,13 @@ const landVS=commonVS.replace('n=normalize',`
  float farEdge=smoothstep(1240.,1730.,distance(w.xz,cameraPosition.xz));
  w.y=mix(w.y,min(w.y,-2.),farEdge);
  n=normalize`);
-const landMat=shader(landVS,commonFS+noiseGL+floralGL+dischargeGL+`
+const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
  uniform sampler2D cliffTex;uniform vec3 pilot;
  void main(){
   vec3 N=normalize(n);vec2 p=w.xz;
   vec3 facet=normalize(cross(dFdx(w),dFdy(w)));
-  N=normalize(mix(N,facet,st.x*.33));
   float dist=distance(w,cameraPosition);
+  N=normalize(mix(N,facet,st.x*mix(.032,.28,smoothstep(38.,271.,dist))));
   float sun=dot(N,normalize(vec3(.61,.46,-.68)));
   float s=st.x,k=st.y;
   float turf=fb(p*.027),grain=noise(p*.6),grain2=noise(p*2.6);
@@ -78,21 +84,53 @@ const landMat=shader(landVS,commonFS+noiseGL+floralGL+dischargeGL+`
   vec3 rockA=texture2D(cliffTex,vec2(w.x*.023+w.z*.014,-w.y*.018+w.x*.005)).rgb;
   vec3 rockB=texture2D(cliffTex,vec2(w.z*.031-w.x*.009,-w.y*.027)).rgb;
   vec3 stone=mix(rockA,rockB,abs(N.x))*(.61+.55*drifts);
-  vec3 meadow=mix(vec3(.135,.32,.123),vec3(.86,.757,.275),smoothstep(.06,.94,turf+.14*(grain-.5)));
+  if(dist<184.){
+   vec3 veins=mix(texture2D(cliffTex,w.xy*.117).rgb,texture2D(cliffTex,w.zy*.121).rgb,abs(N.x));
+   vec3 ground=texture2D(cliffTex,w.xz*.096).rgb;
+   veins=mix(veins,ground,smoothstep(.34,.78,N.y));
+   stone=mix(stone,stone*(.67+.61*veins)+.23*veins,1.-smoothstep(35.,183.,dist));
+  }
+  vec3 meadow=mix(vec3(.125,.302,.185),vec3(.683,.701,.32),smoothstep(.06,.94,turf+.14*(grain-.5)));
   float sweep=sin(p.y*.13+p.x*.04+sin(p.x*.09)+turf*6.-time*1.75);
   meadow+=.057*sweep+.15*(grain2-.48);
-  meadow=mix(meadow,species(p),smoothstep(.30,.78,grain2+grain*.31)*smoothstep(.27,.68,drifts)*.82);
-  meadow=mix(meadow,vec3(.064,.26,.22)*(.52+turf),k);
+  // Distant grasses lose chroma before the flowers thin out. Their
+  // colour follows the same species field as the instanced petals.
+  float farAway=smoothstep(42.,248.,dist);
+  float buds=smoothstep(.34,.86,grain2+grain*.27)*smoothstep(.27,.68,drifts);
+  float field=fb(p*.012+vec2(.42*turf,.16*turf));
+  float cover=mix(buds,smoothstep(.24,.79,field)*(.85+.13*turf),farAway);
+  meadow=mix(meadow,species(p),cover*mix(.61,.45,farAway));
+  meadow=mix(meadow,vec3(.083,.276,.219)*(.7+turf),k);
   meadow=mix(meadow,stone,smoothstep(.19,.53,1.-N.y+.075*grain));
-  float snow=smoothstep(.51,.92,N.y+(drifts-.56)*.53+.14*grain+.00028*w.y);
+  float snow=smoothstep(.51,.92,N.y+(drifts-.56)*.53+.14*grain+.00035*w.y+.092*smoothstep(200.,485.,w.y));
   vec3 ice=mix(vec3(.245,.46,.68),vec3(.985,.962,.93),smoothstep(-.44,.84,sun));
-  ice*=.78+.24*drifts+.08*grain;
-  vec3 alpine=mix(stone*vec3(.565,.69,.88)+.032,ice,snow);
+  float ridges=fb(vec2(p.x+.6*p.y,w.y*.42)*.19+vec2(grain*.1));
+  snow=clamp(snow+.24*(ridges-.5)+.12*(grain2-.5),0.,1.);
+  float glitter=pow(grain2,12.)*(1.-smoothstep(23.,115.,dist));
+  ice*=.74+.21*drifts+.09*grain+.089*ridges;
+  ice+=vec3(.42,.47,.55)*glitter;
+  ice=mix(ice,ice*vec3(.63,.77,.92),.41*smoothstep(.52,.78,ridges)*(1.-N.y));
+  if(s>.1&&dist<273.){
+   // Cross-bedded shale and narrow fracture lines break up the large
+   // triplanar rock faces. A softer drift gathers on their upper ledges.
+   float blend=1.-smoothstep(41.,272.,dist);
+   vec2 shale=vec2(.36*p.x-.28*p.y,w.y*.95+.17*p.x+.19*p.y);
+   float crack=fb(shale*vec2(.51,.093));
+   float lamina=fb(shale*vec2(.95,1.43)+vec2(drifts,2.7*crack));
+   float seam=1.-smoothstep(.007,.084,abs(crack+.11*lamina-.53));
+   float layers=(.64+.75*lamina-.31*seam)*(1.+(grain2-.5)*.24);
+   stone*=mix(1.,layers,blend);
+   snow=mix(snow,smoothstep(.048,.913,snow+.37*(lamina-.5)-.13*seam),blend);
+   ice+=.062*blend*(lamina*1.4-.8);
+  }
+  vec3 alpine=mix(stone*vec3(.535,.67,.87)+.029,ice,snow);
   vec3 col=mix(meadow*(.76+.44*sun),alpine,smoothstep(.11,.85,s));
   col=mix(vec3(.76,.68,.46),col,smoothstep(.0,4.,w.y+grain));
+  `+sandShader+`
   col*=mix(vec3(1.),vec3(.38,.50,.78),night);
   col*=1.-.42*exp(-.31*dot(w.xz-pilot.xz,w.xz-pilot.xz)-.13*abs(w.y-pilot.y));
   float fog=smoothstep(120.,1710.,dist);
+  fog=max(fog,landSand*.88*smoothstep(130.,980.,dist));
   fog+=k*.53*exp(-abs(w.y-84.)*.019)*smoothstep(22.,190.,dist);
   vec3 airLight=mix(haze,haze*vec3(.75,.9,1.07),smoothstep(70.,370.,w.y));
   col+=spill(p,grain2)*.63;
@@ -114,7 +152,7 @@ function makeLand(){
   }
   let g=site(x,0,z);g.userData.land=true;mesh(g,grid,landMat)
  }
- populate();makeFields();snowWind()
+ populate();makeFields();snowWind();makeDesert();winterPass();pasture()
 }
 function populate(){
  for(let i=0;i<110;i++){
@@ -133,25 +171,22 @@ function populate(){
  }
  const orchard=(x,z,h,seed,pink)=>{
   const y=groundAt(x,z),g=site(x,y,z),b=new Batch();
-  grove(b,0,-1,0,h,seed,pink);b.finish(g);if(pink)trees.push({g,h:y+h*.71,r:h*.69});
+  grove(b,0,-1,0,h,seed,pink);b.finish(g);groundShade(g,x,y,z,h);if(pink)trees.push({g,h:y+h*.71,r:h*.69});
  };
  for(const [a,z,h] of [[-37,187,18],[60,122,14],[-90,87,16],[122,-65,24],[-168,-21,32],[16,-219,23],[36,-235,15],[-202,158,19]])orchard(1640+a,z,h,a,true);
  for(let i=0;i<49;i++){
   const x=1190+1150*rng(704+i),z=(rng(583+i)-.5)*2050;
+  if(desertWeight(x,z)>.16)continue;
   if(abs(x-1640)>114||abs(z)>300)orchard(x,z,10+rng(499+i)*27,i,i%3!==0)
  }
  for(let i=0;i<63;i++){
   const x=(rng(241+i)-.5)*1340,z=1420+771*rng(i+2),batch=new Batch(),g=site(x,0,z);
-  for(let j=0;j<34;j++){
+  for(let j=0;j<24;j++){
    const k=i*43+j,X=(rng(37+k)-.5)*158,Z=(rng(110+k)-.5)*158,H=groundAt(x+X,z+Z);
    if(H>224||abs(x+X)<22)continue;
    let h=5+rng(k+772)*13;
-   batch.put(beamGeo,0x45302b,X,H+.33*h,Z,.019*h,h,.019*h);
-   for(let a=0;a<5;a++){
-    const y=H+h*(.34+.13*a),r=h*(.224-.032*a);
-    batch.put(coneGeo,0x17353d,X,y,Z,r,h*.39,r);
-    batch.put(coneGeo,0xe4efff,X,y+.052*h,Z,r*.91,h*.32,r*.91)
-   }
+   if(j%7===0){cragPine(batch,X,H-.45,Z,h,k,true);continue}
+   subalpineFir(batch,X,H,Z,h,k)
   }
   if(batch.v.length)batch.finish(g)
  }
@@ -184,7 +219,7 @@ function makeFields(){
  attribute vec3 seed;attribute float part;
  uniform sampler2D terrain;uniform vec3 pilot,course;uniform float time,reach;
  varying vec3 dye;varying float fog;
- `+floralGL+`
+ `+floralGL+desertGL+`
  float at(vec2 p){return texture2D(terrain,(p+.5)/800.).r;}
  float sampleY(vec2 p){
   vec2 u=p/6.+400.,i=floor(u),t=fract(u);
@@ -194,7 +229,7 @@ function makeFields(){
  void main(){
   vec2 pos=mod(seed.xy-cameraPosition.xz+reach,reach*2.)-reach;
   vec2 p=pos+cameraPosition.xz;float h=sampleY(p);
-  float scale=smoothstep(.0,.24,1.-length(pos)/reach)*smoothstep(3.,8.,h);
+  float scale=smoothstep(.0,.24,1.-length(pos)/reach)*smoothstep(3.,8.,h)*(1.-smoothstep(.04,.43,sands(p)));
   float gust=sin(time*2.-p.x*.25+p.y*.1)+.37*sin(4.*time+.69*p.y);
   vec2 v=p-pilot.xz;
   float back=-dot(course.xz,v);
@@ -205,12 +240,12 @@ function makeFields(){
   q.xz+=t*t*(vec2(.42+.31*gust,.13)+side*sign(width)*wake*1.38);
   q.y*=1.-wake*.63;
   vec3 worldPos=vec3(p.x,h-.025,p.y)+q;
-  vec3 grass=mix(vec3(.12,.21,.046),vec3(.78,.78,.27),min(1.,position.y))*(.74+.34*seed.z+.1*gust);
-  dye=part<.5?grass:part<1.5?mix(species(p),vec3(1.,.945,.77),step(.81,seed.z))*(.91+position.x*.9+position.z*.48):part<2.5?vec3(1.,.61,.045):vec3(1.,.92,.67);
+  vec3 grass=mix(vec3(.097,.246,.109),vec3(.676,.736,.34),min(1.,position.y))*(.74+.34*seed.z+.1*gust);
+  dye=part<.5?grass:part<1.5?mix(species(p),vec3(1.,.945,.77),step(.81,seed.z))*(.91+position.x*.9+position.z*.48):part<2.5?vec3(1.,.694,.21):vec3(1.,.92,.67);
   fog=smoothstep(79.,332.,length(pos));
   gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
  }`;
- for(let kind=0;kind<4;kind++){
+ for(let kind=0;kind<5;kind++){
   let xyz=[],part=[],indices=[],seeds=[];
   const vertex=(p,id)=>{part.push(id);xyz.push(...p);return part.length-1};
   const strip=(a,b,r,id)=>{
@@ -224,6 +259,24 @@ function makeFields(){
     let i=vertex([x-r,0,z],0);vertex([x+r,0,z],0);vertex([x*1.95,.38+.46*rng(j+3),z*2.4],0);
     indices.push(i,i+1,i+2)
    }
+  }else if(kind===4){
+   // Folded, veined blossoms near the rider. Petal tips sit above the
+   // pollen cup, and opposing leaves cant to either side of the stem.
+   strip([0,0,0],[0,1.02,0],.009,0);
+   for(let j=0;j<7;j++){
+    const a=j*TAU/7,x=.123*cos(a),z=.123*sin(a);
+    const c=vertex([.008,1,0],1),mid=vertex([x*.64,1.012,z*.64],1);
+    const left=vertex([.74*x-.39*z,1.042,.74*z+.39*x],1);
+    const tip=vertex([x,1.069+.021*sin(j*2.81),z],1),right=vertex([.74*x+.39*z,1.042,.74*z-.39*x],1);
+    indices.push(c,left,mid,left,tip,mid,tip,right,mid,right,c,mid)
+   }
+   for(let j=0;j<3;j++){
+    const a=2.4*j,x=.19*cos(a),z=.19*sin(a),h=.19+.15*j;
+    const c=vertex([0,h,0],0);vertex([.5*x-.4*z,h+.145,.5*z+.4*x],0);
+    vertex([x,h+.22,z],0);vertex([.5*x+.4*z,h+.168,.5*z-.4*x],0);
+    indices.push(c,c+1,c+2,c,c+2,c+3)
+   }
+   strip([0,1.013,0],[0,1.054,0],.038,2)
   }else if(kind===1){
    strip([0,0,0],[0,.91,0],.012,0);
    for(let j=0;j<6;j++){
@@ -236,7 +289,7 @@ function makeFields(){
    strip([0,0,0],[0,.77,0],.011,0);
    for(let j=0;j<7;j++)strip([0,.72+j*.044,0],[.056+.042*sin(j*4.),.83+j*.047,.05*cos(j*4.)],.024,3)
   }
-  const count=[50500,39400,12800,49000][kind],reach=[51,80,87,176][kind];
+  const count=[48700,33700,13100,47500,7330][kind],reach=[54,88,91,181,31][kind];
   for(let j=0;j<count;j++){let k=j*7+kind*11;seeds.push(rng(k)*2*reach,rng(k+1)*2*reach,rng(k+2))}
   const g=new G.InstancedBufferGeometry();g.setIndex(indices);g.setAttribute('position',new G.Float32BufferAttribute(xyz,3));
   g.setAttribute('part',new G.Float32BufferAttribute(part,1));g.setAttribute('seed',new G.InstancedBufferAttribute(new Float32Array(seeds),3));g.instanceCount=count;
@@ -247,10 +300,10 @@ function makeFields(){
  }
 }
 function landFrame(p){
- pilotU.value.copy(p.pos);windU.value.copy(p.motion);
+ pilotU.value.copy(p.pos);desertAir(p);windU.value.copy(p.motion);
  flurry.visible=region(p.pos)===3;
- const [snow,west]=climate(p.pos.x,p.pos.z);
- const meadow=snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;
+ const [snow,west,sand]=climate(p.pos.x,p.pos.z);
+ const meadow=sand<.76&&snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;
  const nearShore=hypot(localAxis(p.pos.x),localAxis(p.pos.z))>810;
  for(const m of fieldMeshes)m.visible=meadow&&nearShore;
 }

@@ -13,6 +13,8 @@ def run(page):
     page.context.set_offline(True)
     page.goto(GAME.as_uri())
     page.wait_for_function("ready", timeout=60000)
+    page.fill("#playerName", "归舟")
+    page.click("#enterWorld")
     js = page.evaluate
     key = page.keyboard
     mouse = page.mouse
@@ -134,7 +136,7 @@ def run(page):
     key.press("Escape")
     print("Optional pointer lock",captured,"pause and frozen input passed")
 
-    for zone in (1,2,3,4):
+    for zone in (1,2,3,4,5):
         for direction in [(0,0),(1.23,.17),(-1.41,-.3),(.92,1.44),(-2.44,-1.44)]:
             js("""([zone,y,p])=>{
               fresh(zone,false);setView(y,p);tick(.05);mark()
@@ -147,22 +149,24 @@ def run(page):
             }""")
             assert 2875<result[0]<3140 and result[1]>2700 and result[2]==3000, (zone,direction,result)
             assert result[3]>=10 and result[4]>.72 and result[5]==1
-            js("mark();tick(.093)")
+            js("mark();tick(.15)")
             assert js("player.pos.distanceTo(start)===0 && rift.group.visible && cam.fov>75 && player.wing")
             assert js("""cam.position.y>groundAt(cam.position.x,cam.position.z)+.35
                 && cam.position.distanceTo(player.pos)>6 && lensU.value.x>.9"""), (
                 zone,direction,js("[cam.position.toArray(),groundAt(cam.position.x,cam.position.z),cam.position.distanceTo(player.pos),lensU.value.x,player.warp]"))
             key.press("Space")
-            js("tick(1.03)")
+            js("tick(.41)")
+            assert js("rift.group.visible && player.warp > 0 && player.pos.equals(start)")
+            js("tick(.77)")
             assert js("player.pos.distanceTo(start)===0 && !player.warp && !rift.group.visible && player.score===0 && player.distance===3000 && Math.abs(cam.fov-57)<.01")
             assert js("onShoulder()"), (zone,direction)
-    print("20 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
+    print("25 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
     for zoom in [.56,3.2]:
         js("z=>{fresh();orbit.range=z;tick(.04)}",zoom)
         key.press("Space")
-        js("tick(.096)")
+        js("tick(.155)")
         assert js("cam.position.distanceTo(player.pos)>7 && cam.position.distanceTo(player.pos)<14")
-        js("tick(.82)")
+        js("tick(1.19)")
         assert js("orbit.range")==zoom
         assert js("onShoulder()")
         assert js("Math.abs(cam.position.z-player.pos.z-7.67*orbit.range)<.01")
@@ -184,7 +188,7 @@ def run(page):
     js("tick(.20)")
     key.press("j")
     js("tick(.25)")
-    assert js("player.warp>0 && swordArts.fx.blades.count===9")
+    assert js("player.warp>0 && swordArts.fx.blades.count>=72")
     js("fresh(1,false);player.pos.y=1.3")
     key.press("e")
     js("tick(.27);tick(.034)")
@@ -250,6 +254,22 @@ def run(page):
     js("tick(.1)")
     assert js("pad.id===null && finger.id===null && !pointerLocked()")
     session.detach()
+    js("fresh();toggleWing();tick(21.68,false)")
+    delta=js("""()=>{
+      let worst=0,low=100,high=0;
+      keys.KeyW=true;
+      for(let i=0;i<250;i++){
+       keys.ShiftLeft=i>=40&&i<165;
+       const before=player.wingBeat,angle=wings[0].shoulder.rotation.z;
+       step(1/90);pose(player,T);
+       const rate=shortArc(player.wingBeat-before)*90;
+       low=Math.min(low,rate);high=Math.max(high,rate);
+       if(i>1)worst=Math.max(worst,Math.abs(angle-wings[0].shoulder.rotation.z))
+      }
+      clearInput();return [low,high,worst]
+    }""")
+    assert 3.89<delta[0]<3.93 and 4.19<delta[1]<4.31 and delta[2]<.025,delta
+    print("Continuous wing phase and boost stroke passed",delta)
     print("Dual-touch movement, independent camera and release passed")
 
     if os.getenv("GAME_STRESS") == "1":
@@ -259,9 +279,9 @@ def run(page):
           // Deterministic sampling of high, low and nearly vertical cuts.
           // Reuse actual mesh collision and camera logic. Skip the final
           // colour pass to exercise many more landings per test run.
-          const count=180,bad=[],camera=[],misses=[],extrema=[1e3,0,1e5,0];
+          const count=200,bad=[],camera=[],misses=[],extrema=[1e3,0,1e5,0];
           for(let i=0;i<count;i++){
-            const n=i%4+1;
+            const n=i%5+1;
             reset();travelTo(n);
             player.pos.y=clamp(player.pos.y+412*rng(i+57),.65,850);
             const yaw=TAU*rng(i+53),pitch=(rng(i+189)-.5)*2.9;
@@ -275,10 +295,10 @@ def run(page):
             extrema[2]=Math.min(extrema[2],d);extrema[3]=Math.max(extrema[3],d);
             if(h<8||d<2830||d>3150||player.score!==0)bad.push([i,n,d,h]);
             const end=player.pos.clone();
-            step(.096);cameraPose(player);
+            step(.156);cameraPose(player);
             const arm=cam.position.distanceTo(player.pos);
             if(arm<6||cam.position.y<groundAt(cam.position.x,cam.position.z)+.2)camera.push([i,n,arm]);
-            for(let k=0;k<9;k++)step(.09);
+            for(let k=0;k<14;k++)step(.09);
             if(player.warp>0||end.distanceTo(player.pos)>.000001||player.score!==0)misses.push(i)
           }
           return {count,bad,camera,misses,extrema}

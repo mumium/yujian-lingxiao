@@ -6,19 +6,20 @@
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=wind2">
+<link rel="stylesheet" href="game.css?v=jade2">
 </head>
 <body>
 <canvas id="world" aria-label="御剑凌霄，移动鼠标环视，WASD 移动"></canvas><div id="thumb" hidden><i></i></div>
 <div id="flash"></div><div id="shade"></div>
 <main id="hud">
+<div id="nameplate" hidden></div>
 <header><div class="brand">御剑凌霄<small>逍遥</small></div>
 <div class="place"><svg viewBox="0 0 38 20"><path d="m0 17 10-10 4 3 7-9 16 16-14-10 4 7-6-4-8 7 4-8-4 5-3-3z"/></svg><span id="realm">云阙仙洲</span></div></header>
 <section class="goal">
 <div class="label"><i></i><span id="goalName">穿越灵环</span><b id="score">0</b><em>/</em><span id="goalTotal">9</span><i></i></div>
 <div id="gems"></div><div id="target"><span id="arrow"></span><span id="meters"></span></div></section>
 <nav>
-<button id="practice" title="召出或收起试剑灵晶 T" aria-label="试剑灵晶" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
+<button id="practice" title="T 试剑 · 悬停时长按或 Shift + T 近处试剑" aria-label="试剑灵晶，悬停时长按近处试剑" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
 <button id="audio" title="声音 M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path class="sound" d="M15.4 8.5q3.7 3.5 0 7M18.5 5.5q6.5 6.5 0 13"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg></button>
 <button id="full" title="全屏 F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V5h5m6 0h5v5m0 4v5h-5m-6 0H4v-5"/></svg></button>
 <button id="pause" title="暂停与操作说明 Esc" aria-label="暂停与操作说明"><svg viewBox="0 0 24 24"><path d="M8.6 5.6v12.8m6.8-12.8v12.8" stroke-width="3"/></svg></button>
@@ -28,12 +29,14 @@
 <div class="gauge"><div id="gauge"></div></div>
 <div class="info">高度 <b id="alt">18</b> m <s></s> 里程 <b id="dist">0.00</b> km</div>
 </section>
-<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">点击锁定鼠标</b><span></span><kbd>1–4</kbd> 仙境</div>
+<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">点击锁定鼠标</b><span></span><kbd>1–5</kbd> 仙境</div>
 <aside id="arts" aria-label="剑诀">
-<button id="volley" aria-label="青竹蜂云剑，按住连发" title="青竹蜂云剑 · 按住 J 连续出剑"><div class="ability">
-<svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>J</kbd></div>青竹蜂云剑</button>
-<button id="giant" aria-label="巨剑术" title="巨剑术 · K"><div class="ability">
-<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m32 1 7 12-2 25 10-6-5 11-7 2-1 9 2 2-4 5-4-5 2-2-1-9-7-2-5-11 10 6-2-25zm0 9-2 7 2 19 2-19zM17 6l3 15-6-2 5 13L6 14l10 3zm30 0-3 15 6-2-5 13 13-18-10 3z"/></svg><span class="recharge"></span><kbd>K</kbd></div>巨剑术</button>
+<button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住 J 连续出剑"><div class="ability">
+<svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>J</kbd></div>青竹峰云剑</button>
+<button id="giant" aria-label="近战巨剑术" title="巨剑术 · K 近身劈斩"><div class="ability">
+<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m32 1 7 12-2 25 10-6-5 11-7 2-1 9 2 2-4 5-4-5 2-2-1-9-7-2-5-11 10 6-2-25zm0 9-2 7 2 19 2-19zM17 6l3 15-6-2 5 13L6 14l10 3zm30 0-3 15 6-2-5 13 13-18-10 3z"/></svg><span class="recharge"></span><kbd>K</kbd></div>巨剑斩</button>
+<button id="throw" aria-label="远程巨剑术" title="巨剑术 · U 蓄势投掷"><div class="ability">
+<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m56 6-5 13-22 22 10 3-12 3-4-2-8 9-6 2 2-6 9-8-3-4 3-13 4 11 21-24zm-8 8L26 37l2 2zM7 36l4-15 18-10-14 13zm21 21 16-5 11-17-15 13zM10 15l16-9-8 7-4 6zM46 58l14-17-5 13z"/></svg><span class="recharge"></span><kbd>U</kbd></div>巨剑掷</button>
 <button id="array" aria-label="大庚剑阵" title="大庚剑阵 · L"><div class="ability">
 <svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="16"/><path d="M16 16l16-7 16 7 7 16-7 16-16 7-16-7-7-16zM32 9 16 48l39-16-39-16 16 39 16-39L9 32l39 16Z"/></g><path d="m32 1 4 8-4 6-4-6zm0 48 4 6-4 8-4-8zM1 32l8-4 6 4-6 4zm48 0 6-4 8 4-8 4zM32 23l5 9-5 9-5-9z"/></svg><span class="recharge"></span><kbd>L</kbd></div>大庚剑阵</button>
 </aside>
@@ -47,11 +50,31 @@
 </aside>
 </main>
 <div id="toast"></div>
+<dialog id="identity" aria-labelledby="nameTitle">
+<form id="nameForm" autocomplete="off" novalidate>
+ <svg class="nameCrest" viewBox="0 0 240 46" fill="none" stroke="currentColor" aria-hidden="true">
+  <path d="M1 24h46l7-5h28l17 5M239 24h-46l-7-5h-28l-17 5M29 28h47l10-4M211 28h-47l-10-4" opacity=".62"/>
+  <circle cx="120" cy="23" r="19" opacity=".42"/><circle cx="120" cy="23" r="15" stroke-dasharray="1.5 3"/>
+  <path d="M120 1l4 11-2 15 12-4-6 6-6 1-2 14-2-14-6-1-6-6 12 4-2-15zM120 6v21M100 23l-4-3-4 3 4 3zM140 23l4-3 4 3-4 3z"/>
+ </svg>
+ <div id="nameTitle">御剑凌霄</div>
+ <div class="nameHead"><label for="playerName">角色姓名</label><output id="nameCount" for="playerName">0 / 12</output></div>
+ <div class="nameRow">
+  <input id="playerName" type="text" spellcheck="false" maxlength="48" inputmode="text" enterkeyhint="done" placeholder="请留下道号" aria-describedby="nameNote" autocomplete="off">
+  <button id="randomName" type="button" title="随机取名" aria-label="随机取名">
+   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 13 7v14l-13 7-13-7V9zm0 14L3 9m13 7 13-7m-13 7v14"/><g fill="currentColor" stroke="none"><circle cx="16" cy="9" r="1.8"/><circle cx="7.2" cy="15.5" r="1.4"/><circle cx="11.5" cy="22.1" r="1.4"/><circle cx="20" cy="23.6" r="1.4"/><circle cx="22.6" cy="19.6" r="1.4"/><circle cx="25.2" cy="15.6" r="1.4"/></g></svg>
+  </button>
+ </div>
+ <p id="nameNote" role="status">姓名仅保存在本机，可在暂停菜单修改</p>
+ <button id="enterWorld" type="submit">御剑入境</button>
+ <button id="backName" type="button" hidden>取消</button>
+</form>
+</dialog>
 <dialog id="menu">
 <div class="flourish">◇ ─── ✧ ─── ◇</div>
 <h1>御剑凌霄</h1>
 <p id="stats"></p>
-<div class="regions"><button>1　云阙仙洲</button><button>2　雾隐千峰</button><button>3　玉龙雪岭</button><button>4　锦花原</button></div>
+<div class="regions"><button>1　云阙仙洲</button><button>2　雾隐千峰</button><button>3　玉龙雪岭</button><button>4　锦花原</button><button>5　鸣沙古关</button></div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
 <div class="desktopTip">鼠标环视　单击锁定　<kbd>Tab</kbd> 释放　<kbd>Alt</kbd> 暂停转向</div>
@@ -59,15 +82,16 @@
 <div><kbd>R X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>Q</kbd> 翻滚　滚轮调镜距</div>
 <div><kbd>Shift</kbd> 按住加速　<kbd>E</kbd> 御剑与风雷翅切换</div>
 <div><kbd>Space</kbd> 沿视线跃迁三千米，同时切换昼夜</div>
-<div><kbd>J</kbd> 青竹蜂云剑，按住连发　<kbd>K</kbd> 巨剑术　<kbd>L</kbd> 大庚剑阵</div>
-<div><kbd>T</kbd> 召出或收起试剑灵晶　沿镜头方向出剑</div>
+<div><kbd>J</kbd> 青竹峰云剑，按住持续御剑　<kbd>L</kbd> 大庚剑阵</div>
+<div><kbd>K</kbd> 巨剑术 · 近身劈斩　<kbd>U</kbd> 巨剑术 · 远程投掷</div>
+<div><kbd>T</kbd> 试剑灵晶　<kbd>Shift + T</kbd> 或长按近处试剑</div>
 <div><kbd>V</kbd> 近景观察　<kbd>H</kbd> 隐藏界面　<kbd>F</kbd> 全屏　<kbd>M</kbd> 静音</div>
 </div>
 <label class="resolution"><input type="checkbox" checked id="native"> 原生画质（最高 4K）</label><div class="setting"><label for="sensitivity">水平视角</label><input id="sensitivity" type="range" min="20" max="100" step="5" value="60"><output id="senseValue" for="sensitivity">60%</output></div>
 <div class="setting"><label for="pitchControl">垂直视角</label><input id="pitchControl" type="range" min="20" max="100" step="5" value="45"><output id="pitchValue" for="pitchControl">45%</output></div>
 <div class="setting"><label for="musicLevel">背景音乐</label><input id="musicLevel" type="range" min="0" max="100" step="5" value="60"><output id="musicValue" for="musicLevel">60%</output></div>
 <div class="song">《云外行舟》　<kbd>B</kbd> 音乐开关</div>
-<button id="resume">继续飞行</button><button id="reset">重新出发</button>
+<button id="resume">继续飞行</button><button id="reset">重新出发</button><button id="rename">修改姓名</button>
 <div class="credit">角色改编自 <a href="https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167" target="_blank" rel="noopener">xiamilisite · wuxia chinese swordman</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>民乐采样改编自 <a href="https://doi.org/10.5281/zenodo.8012071" target="_blank" rel="noopener">Zhen Li, Hao Zhou, Shusong Xing, Binhui Wang · FolkMusic</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
 </dialog>
 <div id="loader">
@@ -109,7 +133,7 @@ const loading=(()=>{
  let received=0;
  function advance(bytes){
   received+=bytes;
-  const n=18+Math.min(62,Math.floor(62*received/31573185));
+  const n=18+Math.min(62,Math.floor(62*received/31749825));
   if(n>percent)update(n,'正在载入山水与人物')
  }
  async function asset(url){
@@ -147,20 +171,25 @@ window.addEventListener('error',e=>{
 },true);
 </script>
 <script src="assets/three.min.js"></script>
-<script src="scene.js?v=wind3"></script>
-<script src="realms.js?v=wind2"></script>
-<script src="land.js?v=wind2"></script>
-<script src="rider.js?v=wind2"></script>
-<script src="character.js?v=wind3"></script>
-<script src="magic.js?v=wind2"></script>
-<script src="music.js?v=wind3"></script>
-<script src="swordfx.js?v=shoulder1"></script>
-<script src="dageng.js?v=shoulder1"></script>
-<script src="swordarts.js?v=shoulder1"></script>
-<script src="combat.js?v=shoulder1"></script>
-<script src="lightning.js?v=shoulder1"></script>
-<script src="rift.js?v=shoulder1"></script>
-<script src="flight.js?v=shoulder1"></script>
-<script src="controls.js?v=wind2"></script>
-<script src="game.js?v=wind2"></script>
+<script src="scene.js?v=jade2"></script>
+<script src="realms.js?v=jade2"></script>
+<script src="vistas.js?v=jade2"></script>
+<script src="desert.js?v=jade2"></script>
+<script src="land.js?v=jade2"></script>
+<script src="rider.js?v=jade2"></script>
+<script src="regalia.js?v=jade2"></script>
+<script src="portrait.js?v=jade2"></script>
+<script src="character.js?v=jade2"></script>
+<script src="magic.js?v=jade2"></script>
+<script src="music.js?v=jade2"></script>
+<script src="swordfx.js?v=jade2"></script>
+<script src="dageng.js?v=jade2"></script>
+<script src="swordarts.js?v=jade2"></script>
+<script src="combat.js?v=jade2"></script>
+<script src="lightning.js?v=jade2"></script>
+<script src="rift.js?v=jade2"></script>
+<script src="flight.js?v=jade2"></script>
+<script src="controls.js?v=jade2"></script>
+<script src="identity.js?v=jade2"></script>
+<script src="game.js?v=jade2"></script>
 </body></html>

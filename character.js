@@ -24,27 +24,33 @@ async function loadSwordsman(){
  const [map,metal,glow,normalMap]=maps;
  const material=new G.MeshStandardMaterial({map,normalMap,roughnessMap:metal,metalnessMap:metal,metalness:.65,roughness:.85,
   emissiveMap:glow,emissive:0x9affff,side:G.DoubleSide});
- // Replace the original theatrical face paint, keeping the sculpt and eye sockets.
+ // Isolate the licensed robe and limbs. Replace both the original head
+ // and its complete brim, including the hair passing down the back.
+ const triangles=g.index.array,remaining=[],uv=g.attributes.uv;
+ // The source has two detached shoulder pads. Their UV islands and
+ // joint bounds distinguish them from the tunic underneath.
+ function oldPad(i){
+  const x=pos.getX(i),y=pos.getY(i);
+  if(abs(x)<20||y<132||y>151)return false;
+  const u=uv.getX(i),v=uv.getY(i);
+  return x<0?u>.264&&u<.456&&v>.780&&v<.926:u>.021&&u<.175&&v>.677&&v<.878
+ }
+ for(let i=0;i<triangles.length;i+=3){
+  const a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+  const y=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3;
+  const x=abs(pos.getX(a)+pos.getX(b)+pos.getX(c))/3;
+  if(y>(x<13?150:157)||x>33&&y<110&&y>76)continue;
+  if(oldPad(a)&&oldPad(b)&&oldPad(c))continue;
+  remaining.push(a,b,c)
+ }
+ g.setIndex(remaining);
  const portrait=await loading.texture('assets/face.png');portrait.colorSpace=G.SRGBColorSpace;portrait.anisotropy=8;
+ buildPortrait(portrait);
  material.onBeforeCompile=s=>{
-  s.uniforms.portrait={value:portrait};s.uniforms.embroidery=craftMap;
+  s.uniforms.embroidery=craftMap;
   s.vertexShader='attribute vec3 rest;varying vec3 local;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal=rest;');
-  s.fragmentShader='uniform sampler2D portrait,embroidery;varying vec3 local;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='uniform sampler2D embroidery;varying vec3 local;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    float x=local.x,y=local.y,z=local.z;
-   float skull=(1.-smoothstep(7.4,9.8,abs(x)))*smoothstep(152.,155.,y)*(1.-smoothstep(171.,174.,y));
-   float mask=skull*smoothstep(-1.5,2.2,z);
-   float hair=smoothstep(169.8,173.,y+abs(x)*.32)*(1.-smoothstep(175.,178.,y))*(1.-smoothstep(7.,10.,abs(x)))*step(-14.,z)*step(z,10.);
-   mask*=1.-hair;
-   vec3 skin=texture2D(portrait,clamp(vec2(.5+x/15.65,(y-155.)/19.4),.012,.985)).rgb;
-   vec2 eye=vec2(abs(x)-3.,y-167.54);
-   float lid=length(vec2(eye.x*.72,(eye.y-.045*eye.x)*2.14));
-   float iris=length(vec2(eye.x,eye.y-.05));
-   vec3 detail=mix(vec3(.043,.021,.019),vec3(.61,.55,.52),smoothstep(.47,.61,iris));
-   detail+=.66*(1.-smoothstep(.04,.17,length(vec2(eye.x-.19*sign(x),eye.y-.19))));
-   skin=mix(skin,detail,.86*(1.-smoothstep(.72,1.03,lid)));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.022,.021),skull*(1.-smoothstep(-3.,2.,z)));
-   diffuseColor.rgb=mix(diffuseColor.rgb,skin*.25,mask);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.011,.014),hair);
    if(abs(x)<13.&&y>143.&&y<150.&&z>0.){
     float band=abs(y-147.-abs(x)*.16);
     diffuseColor.rgb=band<.37?vec3(.76,.42,.08):vec3(.01,.056,.077);
@@ -57,7 +63,7 @@ async function loadSwordsman(){
     if(hem<3.1)diffuseColor.rgb=(hem>2.61?vec3(.64,.34,.081):hem>1.95?vec3(.76,.62,.38):vec3(.01,.061,.086)+.15*silk)*(.6+.52*silk.g);
     if(y<108.)diffuseColor.rgb=vec3(.038,.018,.018)+.23*silk;
    }
-  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.91,mask);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mask;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=totalEmissiveRadiance*(1.-skull)+mask*skin*.82;');
+  `);
  };
  const bones=[hips,torso,head];
  for(let s of [-1,1]){
@@ -81,7 +87,11 @@ async function loadSwordsman(){
   }
   // Narrow the stance and stagger the feet along the blade.
   const foot=ease(clamp((72-y)/62));
-  pos.setXYZ(i,x*.0096*(1-.62*foot),(y+7.76)*.0096,(z-6)*.0096+Math.sign(x)*foot*.165)
+  const boot=ease(clamp((55-y)/18)),side=Math.sign(x);
+  // Move the centres of the legs, independently of calf and boot width.
+  const slim=x*(1-.31*foot),ankle=side*(10.6+(a-19.2)*1.10);
+  const thickness=(1+.115*foot);
+  pos.setXYZ(i,mix(slim,ankle,boot)*.0096,(y+7.76)*.0096,((z-6)*thickness)*.0096+side*foot*.165)
  }
  g.attributes.normal.applyNormalMatrix(new G.Matrix3().set(-1,0,0,0,1,0,0,0,-1));
  g.setAttribute('skinIndex',new G.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new G.Float32BufferAttribute(weights,4));

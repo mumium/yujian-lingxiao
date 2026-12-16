@@ -48,13 +48,45 @@ function surface(nx,ny,fn){
 }
 // Bake static architectural and plant details into one indexed mesh per landmark.
 const stoneMat=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,shininess:10,specular:0x252525});
-const beamGeo=new G.CylinderGeometry(1,1,1,7),coneGeo=new G.CylinderGeometry(.06,1,1,7);
+// Cache the simple solids used by thousands of branches and roof fittings.
+// Reuse their endpoints, including the centre of each cap.
+function taperedPost(top){
+ const p=[],i=[],uv=[],sides=7;
+ for(let j=0;j<=sides;j++){
+  const a=TAU*j/sides,x=sin(a),z=cos(a);
+  p.push(x,-.5,z,x*top,.5,z*top);uv.push(j/sides,0,j/sides,1);
+  if(!j)continue;
+  const k=2*j;
+  i.push(k-2,k,k+1,k-2,k+1,k-1,16,k,k-2,17,k-1,k+1)
+ }
+ p.push(0,-.5,0,0,.5,0);uv.push(.5,.5,.5,.5);return geo(p,i,null,uv)
+}
+const beamGeo=taperedPost(1),coneGeo=taperedPost(.06);
+const polyCache=new WeakMap();
+function indexedSolid(g){
+ if(polyCache.has(g))return polyCache.get(g);
+ const p=[],i=[],lookup=new Map(),attr=g.attributes.position;
+ for(let j=0;j<attr.count;j++){
+  const x=attr.getX(j),y=attr.getY(j),z=attr.getZ(j);
+  const key=x+','+y+','+z;
+  if(!lookup.has(key)){lookup.set(key,p.length/3);p.push(x,y,z)}
+  i.push(lookup.get(key))
+ }
+ const indexed=geo(p,i);
+ polyCache.set(g,indexed);return indexed
+}
+function pack16(a,width){
+ const out=new Uint16Array(a.length);
+ for(let i=0;i<a.length;i++)out[i]=Math.round(65535*clamp(a[i]));
+ return new G.BufferAttribute(out,width,true)
+}
 class Batch{
  constructor(){this.v=[];this.c=[];this.i=[];this.uv=[];this.tiles=[]}
  put(g,color,x,y,z,sx=1,sy=1,sz=1,q=null){
   const id=color===0x12455a?1:color===0xb62e17?2:color===0x681c13?3:color===0xf4b753?4:0;
+  if(!id&&!g.index&&g instanceof G.PolyhedronGeometry)g=indexedSolid(g);
   const uv=g.attributes.uv;
-  let p=g.attributes.position.array,n=this.v.length/3,base=C(color),v=V();
+  const p=g.attributes.position.array,n=this.v.length/3,base=C(color),v=V();
   for(let i=0;i<p.length;i+=3){
    v.set(p[i]*sx,p[i+1]*sy,p[i+2]*sz);if(q)v.applyQuaternion(q);
    this.v.push(x+v.x,y+v.y,z+v.z);this.c.push(base.r,base.g,base.b);
@@ -65,11 +97,24 @@ class Batch{
  }
  box(...a){this.put(boxGeo,...a)}
  bar(color,a,b,r,cone=false){
-  let v=b.clone().sub(a),o=a.clone().lerp(b,.5);
+  const v=b.clone().sub(a),o=a.clone().lerp(b,.5);
   this.put(cone?coneGeo:beamGeo,color,o.x,o.y,o.z,r,v.length(),r,new G.Quaternion().setFromUnitVectors(UP,v.normalize()))
  }
- finish(group,mat=stoneMat){let g=geo(this.v,this.i,this.c,this.uv);g.setAttribute('finish',new G.Float32BufferAttribute(this.tiles,1));return mesh(group,g,mat)}
+ finish(group,mat=stoneMat){
+  // Full precision positions, with normalized attributes for shading.
+  const g=geo(this.v,this.i),norm=g.attributes.normal.array;
+  const quantized=new Int8Array(norm.length);
+  for(let i=0;i<norm.length;i++)quantized[i]=Math.round(clamp(norm[i],-1,1)*127);
+  g.setAttribute('normal',new G.BufferAttribute(quantized,3,true));
+  if(mat.vertexColors)g.setAttribute('color',pack16(this.c,3));
+  if(mat===stoneMat||mat.map){
+   g.setAttribute('uv',pack16(this.uv,2));
+   g.setAttribute('finish',new G.Uint8BufferAttribute(this.tiles,1))
+  }
+  return mesh(group,g,mat)
+ }
 }
+const sandU={value:0};
 const clockU={value:0},nightU={value:0},haze={value:new G.Color().setRGB(.92,.89,.81)},rushU={value:0};
 function shader(vertexShader,fragmentShader,uniforms={},opt={}){
  fragmentShader=fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2));}');
@@ -120,6 +165,7 @@ async function weather(){
  for(let tex of skies)tex.anisotropy=8;
  await mapsReady;
  sky=mesh(scene,new G.SphereGeometry(5000,48,24),shader(commonVS,commonFS+noiseGL+`
+ uniform float sand;
  uniform sampler2D north,east,south,west;
  // 2048 pixels per quadrant with 62 pixels of bleed on either edge.
  vec3 panel(sampler2D img,float a,float y){
@@ -140,6 +186,11 @@ async function weather(){
   zen+=night*step(.985,f)*(1.-smoothstep(.01,.17,length(fract(star)-.5)))*.87;
   col=mix(col,zen,smoothstep(.79,1.,y));
   col=mix(haze,col,smoothstep(.0,.20,y));
+  // Keep the same perspective projection and the same sun and moon.
+  // Suspended dust occludes the distant blue peaks toward the Silk Road.
+  vec3 warmth=mix(vec3(1.13,.825,.69),vec3(1.08,.85,.96),night);
+  float dustBand=1.-smoothstep(.015,.237,d.y);
+  col=mix(col,mix(col*warmth,haze,dustBand*.89),sand);
   // Project both bearings into the same focal plane, independent of FOV and aspect.
   vec3 v=mat3(viewMatrix)*d;
   vec3 light=mat3(viewMatrix)*normalize(vec3(mix(.25,-.29,night),.28,-1.));
@@ -155,7 +206,7 @@ async function weather(){
    col=mix(col,mix(vec3(1.,1.,.875),moon,night),1.-smoothstep(.992,1.007,r));
   }
   gl_FragColor=vec4(col,1.);
- }`,{north:{},east:{},south:{},west:{}},{side:G.BackSide,depthWrite:false}));
+ }`,{north:{},east:{},south:{},west:{},sand:sandU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  const water=new G.PlaneGeometry(8800,8800);water.rotateX(-Math.PI/2);
  lake=mesh(scene,water,shader(commonVS,commonFS+noiseGL+dischargeGL+`

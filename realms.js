@@ -56,14 +56,22 @@ const falls=shader(commonVS,commonFS+noiseGL+`
  void main(){
  if(w.y<0.)discard;
  float f=fb(vec2(st.x*38.,w.y*.067+time*2.8));
- float a=(.36+.64*f)*smoothstep(0.,.16,min(st.x,1.-st.x));
- gl_FragColor=vec4(mix(vec3(.86,.99,1.)+f*.13,vec3(.34,.73,1.),night),a*(1.-mist()));
+ float stream=fb(vec2(st.x*97.,w.y*.24+time*5.3));
+ float fiber=pow(.5+.5*cos(st.x*158.+f*5.),5.);
+ float a=(.36+.57*f+.24*stream+.14*fiber)*smoothstep(0.,.16,min(st.x,1.-st.x));
+ gl_FragColor=vec4(mix(vec3(.68,.88,.95)+f*.19+fiber*.24+stream*.13,vec3(.34,.73,1.),night),a*(1.-mist()));
  }`,{},{transparent:true,side:G.DoubleSide,depthWrite:false});
 const red=0xb62e17,wood=0x681c13,gold=0xf4b753,tile=0x12455a,ivory=0xffdfa1,rock=0x496669;
 const lampMat=flat(0xffffff,{vertexColors:true,side:G.DoubleSide});
+// Architecture is authored in eave units, so towers with the same number
+// of storeys and the same plan share all four immutable geometries.
+const palacePlans=new Map();
 function temple(g,x,y,z,size,levels,open=false){
  const group=root(g,x,y,z);group.scale.setScalar(size);
- let b=new Batch(),light=new Batch(),details=new Batch(),proxy=new Batch();
+ const key=levels*2+Number(open);
+ let plan=palacePlans.get(key);
+ if(!plan){
+ const b=new Batch(),light=new Batch(),details=new Batch(),proxy=new Batch();
  const width=open?1.42:1,depth=open?.55:.86;
  function lantern(x,y,z,s){
   const shell=surface(14,9,(u,v)=>{
@@ -123,6 +131,23 @@ function temple(g,x,y,z,size,levels,open=false){
      b.bar(k%8?0x398384:gold,last,next,k%8?.006:.021);
      last=next
     }
+   }
+   // Curling ridge ends, ceramic finials and gilded trim beneath the tiles.
+   const corner=point(0,0,a);
+   const snout=V(corner.x*1.084,corner.y+.123*r,corner.z*1.084);
+   const horn=snout.clone().multiply(V(.971,1,.971)).add(V(0,.094*r,0));
+   details.bar(0x4a7466,corner,snout,.034*r);details.bar(gold,snout,horn,.021*r,true);
+   details.put(ico,0xffca6b,snout.x,snout.y,snout.z,.041*r,.035*r,.041*r);
+   for(let t=1;t<7;t++){
+    const rider=point(0,t/22,a),d=.009*(1+t*.27);
+    details.bar(0xe7b04a,rider,rider.clone().add(V(0,.064,0)),d);
+    details.put(ico,0xffda89,rider.x,rider.y+.063,rider.z,.021,.026,.021)
+   }
+   for(let n=0;n<6;n++){
+    const lo=point(n/6,0,a),hi=point((n+1)/6,0,a);
+    const low=lo.clone().lerp(hi,.5).add(V(0,-.098,0));
+    details.bar(gold,lo,low,.007);details.bar(gold,low,hi,.007);
+    details.bar(0x18a69a,low,low.clone().add(V(0,-.05,0)),.012)
    }
    let p=point(0,0,a);b.bar(gold,p,V(p.x*1.07,p.y+.16*r,p.z*1.07),.039,true);
    b.bar(gold,p,p.clone().add(V(0,-.21,0)),.007);
@@ -189,14 +214,20 @@ function temple(g,x,y,z,size,levels,open=false){
  }
  b.bar(gold,V(0,start+.13,0),V(0,start+.62,0),.049,true);
  b.put(ico,gold,0,start+.39,0,.064,.064,.064);
- lods.push({g,near:b.finish(group),far:solid(proxy.finish(group)),radius:430+size*3});light.finish(group,lampMat);
- const trimDetail=details.finish(group);
- 
- finer.push({g,mesh:trimDetail,radius:410+size*4});
+ plan={near:b.finish(group),far:proxy.finish(group),lamps:light.finish(group,lampMat),trim:details.finish(group),height:start+.6};
+ palacePlans.set(key,plan)
+ }else{
+  const {near,far,lamps,trim,height}=plan;
+  plan={near:near.clone(),far:far.clone(),lamps:lamps.clone(),trim:trim.clone(),height};
+  group.add(plan.near,plan.far,plan.lamps,plan.trim)
+ }
+ solid(plan.far);
+ lods.push({g,near:plan.near,far:plan.far,radius:645+size*3});
+ finer.push({g,mesh:plan.trim,radius:355+size*4});
  if(open){
   for(let i of [-1,1])for(let j of [-1,1])obstacles.push({g,x:x+i*size*.966,z:z+j*size*.374,r:size*.088,y,top:y+1.44*size});
  }
- obstacles.push({g,x,z,r:size*(open?.94:.78),y:y+(open?1.24*size:0),top:y+(start+.6)*size,box:open,depth:.49*size})
+ obstacles.push({g,x,z,r:size*(open?.94:.78),y:y+(open?1.24*size:0),top:y+plan.height*size,box:open,depth:.49*size})
 }
 function grove(b,x,y,z,h,seed,pink){
  const bark=0x412629;
@@ -232,6 +263,7 @@ const flowerBud=(()=>{let p=[0,-.32,0],f=[];
  return geo(p,f)
 })();
 function crag(x,z,r,h,seed,flags=''){
+ if(!flags&&x<-1020)return limestone(x,z,r,h,seed);
  const fly=flags.includes('f'),palace=flags.includes('p'),garden=flags.includes('t'),waterfall=flags.includes('w');
  let g=site(x,0,z),bottom=fly?h-r*1.83:-6,phase=rng(seed)*TAU;
  let N=flags?76:39,M=flags?38:16;
@@ -249,24 +281,16 @@ function crag(x,z,r,h,seed,flags=''){
  solid(mesh(g,new G.CylinderGeometry(r*.52,r*(fly?.76:.57),r*.108,27),cliff,0,h-.038*r,0));
  for(let j=0;j<(garden?4:12);j++){
   let a=phase+j*2.4,d=r*(.44+.115*rng(j+seed));
-  low.put(ico,garden?0xef8889:0x204a34,d*sin(a),h+(garden?.46:.052)*r,d*cos(a),.27*r,r*(garden?.18:.092),.264*r);
+  const crown=r*(garden?.225:.109)*(.69+.58*rng(seed+j));
+  const y=h+(garden?.46:.027)*r;
+  low.put(rockBud,garden?0xef8889:j%2?0x305f3c:0x194839,d*sin(a),y,d*cos(a),crown,r*(garden?.128:.085),crown);
+  low.put(ico,garden?0xf7b09d:0x497950,d*sin(a)+.33*crown,y+.51*crown,d*cos(a),.75*crown,.42*crown,crown*.71);
   if(garden)low.bar(0x431b28,V(d*sin(a),h,d*cos(a)),V(d*sin(a),h+.48*r,d*cos(a)),.033*r);
   if(garden||j%4===0)grove(b,d*sin(a),h-r*.086,d*cos(a),r*(garden?(.54+.68*rng(j+seed+13)):.39),seed+j,garden||j===3);
   else { for(let k=0;k<68;k++){let v=seed*3+j*122+k,dx=d*sin(a)+(.5-rng(v))*.3*r,dz=d*cos(a)+(.5-rng(v+97))*.27*r; b.put(budGeo,[0x9e2c17,0xb94a22,0xd9772a,0x324736,0x375340][(k+j)%5],dx,h+r*(rng(v+54)*.147-.053),dz,r*.065,r*.033,r*.061)}}
  }
- if(!flags&&x<-1020){
-  g.userData.fins=true;
-  // Staggered rock fins break the flat tops of the bare karst towers.
-  for(let j=0;j<9;j++){
-   let angle=phase+2.4*j,R=r*(.18+.26*rng(seed*17+j));
-   let w=r*(.18+.18*rng(seed-j)),H=r*(.38+.96*rng(seed*2+j));
-   let fin=surface(15,9,(u,t,i,k)=>{
-    let a=u*TAU,s=w*(1.1-.92*t)*(.83+.23*rng(seed+i*15+k%15));
-    return [s*cos(a)+.19*t*w,H*t,s*sin(a)]
-   });
-   solid(mesh(g,fin,cliff,R*cos(angle),h-.38*r,R*sin(angle)))
-  }
- }
+ cliffGarden(g,r,h,seed,garden,fly);
+ if(garden)waterGarden(g,r,seed);
  if(garden)trees.push({g,h:h+.39*r,r:r});
  lods.push({g,near:b.finish(g),far:low.finish(g),radius:garden?395:264});
  if(palace)temple(g,0,h,0,r*(fly?.48:.49),seed%2===0?3:2);
@@ -275,11 +299,11 @@ function crag(x,z,r,h,seed,flags=''){
  }
  if(waterfall){
   const span=h;
-  const geoFalls=surface(26,35,(u,v)=>{
+  const geoFalls=surface(42,49,(u,v)=>{
    const a=(u-.5)*.45,d=r*((fly?.68:.48)+.67*sqrt(v));
-   return [sin(a)*r,h-v*span+.25,cos(a)*d]
+   return [sin(a)*r*(1+.19*v),h-v*span+.25,cos(a)*d+.024*r*sin(a*34+v*2.3)]
   });
-  mesh(g,geoFalls,falls)
+  mesh(g,geoFalls,falls);sprayBed(g,r,fly?1.35:1.15)
  }
  obstacles.push({g,x:0,z:0,r,y:bottom,top:h,mountain:true,fly});
 }
@@ -370,6 +394,10 @@ function avoidTerrain(pos){
   let height=pos.y-a.y;if(height>o.top+1.4||height<o.y-3)continue;
   let x=pos.x-a.x-o.x,z=pos.z-a.z-o.z;
   let r=o.r;
+  if(o.spire){
+   const u=clamp((height-o.y)/(o.top-o.y));
+   r*=max(.095,(1.04+.35*(1-u)**4-.3*u)*(1-.91*ramp(.67,1,u)))
+  }
   if(o.mountain){
    let t=clamp((height-o.y)/(o.top-o.y));
    r*=o.fly?.22+1.02*sqrt(t):1.42-.56*t+.23*exp(-t*8);

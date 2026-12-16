@@ -7,7 +7,7 @@ from imageio_ffmpeg import get_ffmpeg_exe
 
 SR = 48000
 rand = np.random.default_rng(97)
-out = np.zeros((SR*12, 2))
+out = np.zeros((int(SR*17.5), 2))
 pi = np.pi
 
 def clock(d):
@@ -116,8 +116,39 @@ for i in range(21):
     passby(7.5+at,.13+rand.random()*.36,1300,6420,.092*np.exp(-at),(-1)**i*.86,.27)
 for i in range(7):
     metal(7.65+rand.uniform(.01,.43),rand.uniform(.8,1.29),.047,.76,(-1)**i*.88)
+# Short, dry metal contacts for sustained attacks. Deliberately leave
+# thunder and the bass of the heavy impact out of these layers.
+for n in range(5):
+    start=12.507+.029*n+rand.random()*.022
+    k=.96+rand.uniform(-.2,.28)
+    pan=rand.uniform(-.59,.59)
+    scrape(start,.032+.086*rand.random(),k,.44,pan)
+    metal(start+.017,k*.74,.19,.17+.14*rand.random(),pan)
+    passby(start,.13,970,4160,.34,-pan,.27)
+# A glancing crosscut has a bright leading transient and an inharmonic ring.
+metal(13.756,.85,.64,.21,-.13)
+metal(13.769,1.07,.36,.41,.25)
+scrape(13.779,.074,.94,.43,.16)
+passby(13.758,.204,657,4710,.35,.07,.41)
+# Four turns of a blade over the shoulder. Opposing edges split the air
+# at half-revolution intervals, widening as the sword grows.
+for n in range(8):
+    dt=n*.12875
+    pan=(-1)**n*(.28+n*.06)
+    passby(15.006+dt,.169,224,3720-176*n,.27+.053*n,pan,.3)
+    scrape(15.012+dt,.061+n*.004,.92-.025*n,.17+.022*n,pan)
+    if n%2==0:
+        metal(15.021+dt,.97-.025*n,.17,.22,pan*.5)
+# The airborne great sword leaves a longer, crackling tail.
+passby(16.265,.96,78,1350,.62,.13,.17)
+for n in range(5):
+    t=16.267+.046*n
+    metal(t,1.18-.15*n,.247,.64,.48*(-1)**n)
+    passby(t,.54,347,4910-573*n,.31,(-1)**n*.74,.29)
+thunder(16.38,.82,.57,-.01)
 # Distant stereo diffusion. Leave a margin before each following sample.
-for start,end in [(0,1.25),(1.25,2.5),(2.5,3.75),(3.75,5),(5,6.25),(6.25,7.5),(7.5,12)]:
+for start,end in [(0,1.25),(1.25,2.5),(2.5,3.75),(3.75,5),(5,6.25),(6.25,7.5),(7.5,12),
+                  (12.5,13.75),(13.75,15),(15,16.25),(16.25,17.5)]:
     seg=out[round(start*SR):round(end*SR)]
     dry=seg.mean(axis=1)
     for channel in range(2):

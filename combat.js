@@ -2,15 +2,16 @@
 // after release each path lives in the same 3D space as the landscape.
 const swordArts=(()=>{
  const skills=[
-  {id:'volley',key:'KeyJ',label:'青竹蜂云剑',delay:.79},
-  {id:'giant',key:'KeyK',label:'巨剑术',delay:3.6},
-  {id:'array',key:'KeyL',label:'大庚剑阵',delay:5.8}
+  {id:'volley',key:'KeyJ',label:'青竹峰云剑',delay:.24},
+  {id:'giant',key:'KeyK',label:'巨剑术',delay:2.19},
+  {id:'array',key:'KeyL',label:'大庚剑阵',delay:6.4},
+  {id:'throw',key:'KeyU',label:'巨剑掷',delay:3.41}
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
  const approach=V();
  const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0};
- let pointer=null,shattered=0,lastImpactSound=-1;
+ let pointer=null,practiceStart=null,shattered=0,lastImpactSound=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
   // Use a stroke, so updating the timer doesn't rebuild a filtered gradient.
@@ -18,7 +19,7 @@ const swordArts=(()=>{
   skill.gauge.innerHTML='<svg class="reel" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" transform="rotate(-90 24 24)" pathLength="100" stroke-dasharray="100"/></svg><strong></strong>';
   skill.circle=skill.gauge.querySelector('circle');skill.timer=skill.gauge.querySelector('strong')
  }
- function clearHold(){pointer=null}
+ function clearHold(){pointer=practiceStart=null}
  function clear(resetTimers=false){
   casts.length=impacts.length=crystals.length=0;shattered=0;lastImpactSound=-1;
   clearHold();fx.hide();$('practice').setAttribute('aria-pressed','false');
@@ -76,12 +77,12 @@ const swordArts=(()=>{
   return kind?{kind,point:a.clone().addScaledVector(delta,limit),crystal}:null
  }
 
- function practice(){
+ function practice(close=false){
   if(!ready||paused||rift.castingLocked(player))return;
   if(crystals.length){
    crystals.length=0;$('practice').setAttribute('aria-pressed','false');notify('灵晶已收起',.8);return
   }
-  const f=frame(player),reach=clamp(156+player.speed*1.6,130,450);
+  const f=frame(player),reach=player.hover&&(close||keys.ShiftLeft||keys.ShiftRight)?27:clamp(156+player.speed*1.6,130,450);
   const solids=nearby(f,reach);
   const wall=trace(f.o,offset(f,0,0,reach),solids);
   const d=wall?min(reach,wall.point.distanceTo(f.o)*.76):reach;
@@ -122,7 +123,8 @@ const swordArts=(()=>{
  }
  function summonSound(k){
   if(k===0)foley.play('draw',.36,1.13+.09*rng(T));
-  else if(k===1)foley.play('draw',.51,.72);
+  else if(k===1)foley.play('draw',.48,.72);
+  else if(k===3){foley.play('draw',.28,1.16);foley.play('spin',.51,1,.23)}
   else for(let i=0;i<3;i++)foley.play('draw',.31-i*.03,1.08-.126*i,(i-1)*.63,i*.126)
  }
  function burstSound(heavy,type){
@@ -140,12 +142,12 @@ const swordArts=(()=>{
   }
   if(heavy)foley.play('hit',.56,.78)
  }
- function hit(point,f,size,type,heavy,seed,all=false){
+ function hit(point,f,size,type,heavy,seed,all=false,inArc=null){
   const radius=heavy?size*1.23:size*.78;
   let broken=0;
   for(let j=crystals.length-1;j>=0;j--){
    const c=crystals[j];
-   const covered=all?c.point.distanceTo(point)<=size*1.54:c.point.distanceTo(point)<=radius+c.size+.3;
+   const covered=inArc?inArc(c):c.point.distanceTo(point)<=(all?size*1.54:radius+c.size+.3);
    if(!covered)continue;
    impacts.push({point:c.point,f:c.f,born:T,size:c.size*1.66,type:'crystal',heavy:false,seed:seed+j*41});
    crystals.splice(j,1);shattered++;broken++
@@ -160,16 +162,17 @@ const swordArts=(()=>{
  function cast(k){
   if(!ready||paused||rift.castingLocked(player)||skills[k].until>T+.00001)return;
   const p=player;
+  if(!k&&casts.some(c=>!c.kind&&c.closed===null))return;
   leavePortrait(false);
-  p.castPose=[.59,1.22,.91][k];
+  p.castPose=max(p.castPose,[.91,1.57,2.97,1.69][k]);
   skills[k].until=T+skills[k].delay;
-  const c={kind:k,born:T,shots:[],stage:0,rate:1,phase:0};
+  const c={kind:k,born:T,shots:[],stage:0,rate:1,phase:0,next:.31,serial:0,closed:null,beat:0,chimes:0};
   casts.push(c);summonSound(k);
-  if(k===1){
-   const f=frame(p),target=inSight(f,640)[0];
-   if(target)pace(c,p,target.point,1.04,.58)
+  if(k===3){
+   const f=frame(p),target=inSight(f,690)[0];
+   if(target)pace(c,p,target.point,1.26,.54)
   }
-  if(k===2)anchorArray(c,p)
+  if(k===2)anchorArray(c,p);
  }
  // A rider can start boosting midway through a cast. Integrate the new rate
  // from this instant rather than jumping to a different pose in the sequence.
@@ -199,60 +202,47 @@ const swordArts=(()=>{
   const d=f.o.distanceTo(dest);
   const center=dest.clone();
   pace(c,p,dest,DA_GENG.strike,.30);
+  c.next=DA_GENG.strike;
   c.span=clamp(d*1.12,158,555);
   c.radius=c.span*.242;
   c.center=center;c.point=dest;c.type=wall?.kind||'array';
   if(!lock)center.y+=c.radius*.12;
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
  }
- function release(c,i,p){
-  const giant=c.kind===1,f=frame(p);
-  // The heavy cleave is centred on the formation. Only the individual
-  // blades of a volley alternate between separate crystal targets.
-  const lock=inSight(f,640),target=lock[giant?0:i%max(1,lock.length)];
-  const a=(i-4)*.402;
-  const start=giant?f.o.clone():paint.fan(f,i);
-  const reach=giant?515:568;
-  const dest=target?target.point.clone():offset(f,giant?0:sin(a)*8,giant?0:cos(a)*4,reach);
-  const length=max(.01,f.o.distanceTo(dest));
-  c.solids??=nearby(f,reach+90);
-  const s={i,giant,f,a,start,dest,length,born:T,tip:start.clone(),distance:0,speed:max(0,p.motion.dot(f.F)*p.speed),
-   endTime:Infinity,solids:c.solids}; 
+
+ function shoot(c,p,giant=false){
+  const f=frame(p),i=c.serial++,lane=i%4,reach=giant?640:568;
+  const list=inSight(f,reach),target=list[giant?0:i%max(1,list.length)];
+  const a=paint.spoke(c.phase,lane);
+  const pose=giant?paint.throwPose(f,1.264):null;
+  const start=giant?pose.butt:paint.streamOrigin(f,a);
+  const dest=target?target.point.clone():offset(f,0,0,reach);
+  // The near set is reused only while position and aim remain valid.
+  if(!c.query||f.o.distanceToSquared(c.query.o)>22**2||f.F.dot(c.query.F)<.999){
+   c.query=f;c.solids=nearby(f,reach+90)
+  }
+  if(giant){
+   const ob=trace(f.o,dest,c.solids);
+   if(ob)dest.copy(ob.point).addScaledVector(f.F,.25)
+  }
+  const s={i,lane,a,giant,f,start,dest,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
+    speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
   c.shots.push(s);
   if(giant){
-   s.edges=Array.from({length:12},()=>start);
-   foley.play('cleave',.69,.86)
-  }else{
-   // The two edges of each pair arrive from opposite sides in the stereo field.
-   const pair=4-abs(i-4);
-   foley.play('pass',i===4?.39:i%2?.11:.21,.94+.36*rng(71*i+T),.18*(i-4),.014*pair)
+   s.reach=min(32.65,s.length);
+   s.launch=dest.clone().sub(start).normalize().lerp(pose.dir,ramp(36,102,s.length)).normalize();
+   s.release=start.clone().addScaledVector(s.launch,s.reach);
+   const direct=dest.clone().sub(s.release).multiplyScalar(1/max(.001,s.length-s.reach));
+   s.swerve=s.launch.clone().sub(direct);
+   foley.play('hurl',.59,.93,.29);
+   foley.play('bolt',.29,.77,.45,.048);rushSound(2200,165,.84,.26);
   }
  }
- function sweep(s){
-  const curve=paint.crescent(s,s.tip,s.distance);
-  if(curve.r<.01)return 0;
-  // Each part of the wave can break or skim once. A graze on one side
-  // does not interrupt the portion of the crescent still over open air.
-  for(let j=0;j<s.edges.length;j++){
-   const previous=s.edges[j];
-   if(!previous)continue;
-   const next=curve.edge((j+.5)/s.edges.length);
-   const contact=trace(previous,next,s.solids,true);
-   if(!contact){s.edges[j]=next;continue}
-   s.edges[j]=null;
-   if(s.distance<4||contact.point.distanceToSquared(s.tip)<.08*curve.r**2)continue;
-   const width=clamp(curve.r*.127,1.27,9.4);
-   hit(contact.point,s.f,width,contact.kind,false,613+j*29)
-  }
-  return curve.r
- }
- function advanceShot(s){
+ function advanceShot(s,c){
   if(s.endTime!==Infinity)return;
   const t=T-s.born;
-  const speed=s.giant?468:412;
-  const delay=s.giant?.075:.16;
-  const lead=s.giant?46*ramp(0,.095,t):0;
-  const distance=min(s.length,lead+t*s.speed+speed*(t-delay*(1-exp(-t/delay))));
+  const delay=.17;
+  const distance=min(s.length,s.giant?32.65+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
   const q=paint.flightPath(s,distance);
   const impact=trace(s.tip,q,s.solids,true);
   if(impact||distance>=s.length){
@@ -260,58 +250,137 @@ const swordArts=(()=>{
    if(impact)s.distance=mix(s.distance,distance,clamp(point.distanceTo(s.tip)/max(.001,q.distanceTo(s.tip))));
    else s.distance=distance;
    s.tip.copy(point);s.endTime=T;
-   // The shock front spans the width of the visible crescent, including at
-   // short release distances when the rider is catching up to the target.
-   const size=s.giant?max(8,sweep(s)*.68):clamp(s.distance*.035,1.15,10);
-   hit(point,s.f,size,impact?.kind||'air',s.giant,s.i*17+Math.floor(T*71));
+   // Separate physical contacts and coalesce minor bursts at a single
+   // point, so a held stream does not fill the lake with overlapping foam.
+   if(s.giant||impact?.crystal||!c.lastHit||T-c.lastHit>.104||point.distanceToSquared(c.lastPoint)>196){
+    const range=point.distanceTo(player.pos);
+    const size=s.giant?clamp(range*.16,2.6,22):clamp(s.distance*.025,.53,7);
+    hit(point,s.f,size,impact?.kind||'air',s.giant,s.i*17+Math.floor(T*71));
+    // A direct strike on a crystal discharges into its nearby companions.
+    // Real obstacles interrupt the arc just as they interrupt the throw.
+    if(s.giant&&impact?.crystal)for(const gem of [...crystals]){
+     const d=point.distanceTo(gem.point);
+     if(d>72||trace(point,gem.point,s.solids))continue;
+     impacts.push({type:'chain',point:point.clone(),end:gem.point.clone(),born:T,seed:s.i+gem.side*37,size:d});
+     hit(gem.point,s.f,gem.size,'crystal',false,gem.side*45)
+    }
+    c.lastPoint=point;c.lastHit=T
+   }
    return
   }
-  s.distance=distance;s.tip.copy(q);
-  if(s.giant)sweep(s)
+  s.distance=distance;s.tip.copy(q)
+ }
+ function slash(c,p){
+  // The melee hit volume stops at the fist-to-tip arc. There is no distant
+  // projectile. A blocked arc hits the terrain or roof in front of the rider.
+  const f=frame(p),solids=nearby(f,39);
+  const contact=trace(f.o,offset(f,0,-.74,38),solids,true);
+  const point=contact?contact.point:offset(f,0,.09,29);
+  const d=point.distanceTo(f.o);
+  function inArc(gem){
+   const rel=gem.point.clone().sub(f.o),along=rel.dot(f.F);
+   return along>=0&&along<=38+gem.size&&abs(rel.dot(f.R))<=3.3+along*.21+gem.size&&
+      abs(rel.dot(f.U))<=6+gem.size&&!trace(f.o,gem.point,solids)
+  }
+  hit(point,f,clamp(.259*d,1.03,10.7),contact?.kind||'air',true,373,false,inArc);
+  foley.play('bolt',.31,.91,.22,.04);rushSound(540,63,.56,.28)
+ }
+ // Short metal rubs and glancing contacts, alternating across the stereo
+ // field. Drive from game time so pause or a released button stops new cues.
+ function metal(c,t,dense){
+  while(c.beat<=t){
+   const j=c.chimes++,a=rng(j*7.1+c.born),b=rng(j*41+22),loud=j%4===0;
+   const pan=sin(j*2.41+t)*(.26+.53*b);
+   const river=c.kind===0;
+   const level=(loud?.148:.078)*(dense?1:.83)*(.81+.33*b);
+   foley.play('pass',level,.96+a*.54,pan);
+   if(j%3===0||dense&&b>.48){
+    const accent=!river&&dense&&j%5===0;
+    foley.play(accent?'hit':'glance',(.049+.087*b)*(river?.67:dense?1:.76),.79+.56*b,-pan,.012+.021*a)
+   }
+   if(j%3===1)foley.play('friction',river?.164:.124,.86+.41*a,pan,.02);
+   if(j%7===1)foley.play('draw',river?.065:.094,.88+.53*a,-pan,.027);
+   c.beat+=(dense?.044:.064)+.041*b
+  }
+ }
+ function advanceArray(c,t){
+  while(c.stage<4&&t>=DA_GENG.waves[c.stage]){
+   const n=c.stage++;
+   foley.play('draw',.37,1.38-n*.105,n%2?.43:-.43);
+   foley.play('bolt',.12+.04*n,1.25-.12*n,n%2?-.49:.49,.081);
+   rushSound(560,2790,.34,.105);
+  }
+  if(t>=DA_GENG.gather&&c.stage===4){
+   c.stage=5;foley.play('cleave',.52,.86);
+   rushSound(460,2750,.86,.218)
+  }
+  if(t>=DA_GENG.strike&&c.stage===5){
+   c.stage=6;c.rate=1;foley.play('bolt',.39,.77,.28);
+   rushSound(840,140,1.16,.19)
+  }
+  if(t<DA_GENG.release+.08)metal(c,t,t>2.61);
+  while(t>=c.next&&c.next<=DA_GENG.release){
+   const j=c.serial++,isFloor=c.type==='land'||c.type==='water';
+   const q=c.point.clone(),radius=c.radius;
+   if(j){
+    q.addScaledVector(c.f.R,.39*radius*sin(j*2.61)).addScaledVector(c.f.F,.24*radius*cos(j*4.17));
+    if(isFloor)q.y=groundAt(q.x,q.z);
+    else q.y+=radius*.174*cos(j*3.7)
+   }
+   const size=radius*(j?.15+.082*rng(j):.38);
+   const kind=isFloor?(q.y<.01?'water':'land'):c.type;
+   hit(q,c.f,size,kind,false,251+j*7,true);
+   if(j%4===0)foley.play('cleave',.29,.92+rng(j+31)*.36,.67*sin(j*3.6));
+   if(j%5===2)foley.play('bolt',.168,.93+rng(j+11)*.32,.61*cos(j));
+   c.next+=.146+.041*rng(j*7)
+  }
+  return t>DA_GENG.end
+ }
+ function advanceEdges(c,p,t,held){
+  if(!c.kind){
+   if(c.closed===null){
+    if(!held&&t>=.81)c.closed=t;
+    else{
+     p.castPose=max(.3,p.castPose);
+     while(t>=c.next){
+      shoot(c,p);
+      c.next+=.022+.007*rng(c.serial*71)
+     }
+     if(t>=.22)metal(c,t,true)
+    }
+   }
+  }else{
+   const ranged=c.kind===3;
+   while(c.stage<paint.rises.length&&t>=paint.rises[c.stage]){
+    const i=c.stage++;
+    foley.play(i%2?'draw':'pass',(ranged?.15:.23)+i*.036,1.28-.116*i,.15+i*.097);
+    if(i===4)foley.play('cleave',.43,.86,.36)
+   }
+   if(ranged){
+    if(t<1.02&&c.chimes<1){foley.play('friction',.12,1.12,.53,.31);c.chimes++}
+    if(t>=1.264&&!c.serial)shoot(c,p,true)
+   }else{
+    if(!c.serial&&t>=1.205){c.serial++;slash(c,p)}
+    return t>1.62
+   }
+  }
+  for(let i=c.shots.length-1;i>=0;i--){
+   const s=c.shots[i];
+   advanceShot(s,c);
+   if(T-s.endTime>(s.giant?.56:.2))c.shots.splice(i,1)
+  }
+  return !c.shots.length&&(c.kind===3?c.serial>0:c.closed!==null&&t>c.closed+.46)
  }
  function step(p,dt){
   if(rift.castingLocked(p))return;
-  // A held J repeats. K and L are edge-triggered only.
-  if(keys.KeyJ||pointer!==null)cast(0);
+  const held=!!keys.KeyJ||pointer!==null;
+  if(held)cast(0);
   for(let i=casts.length-1;i>=0;i--){
    const c=casts[i];
    updateRate(c,p);
-   c.phase=c.kind===0?T-c.born:c.phase+dt*c.rate;
-   const age=c.phase;
-   if(c.kind===2){
-    if(age>=.54&&c.stage===0){
-     c.stage=1;foley.play('cleave',.25,.82);rushSound(430,1610,.93,.11)
-    }
-    if(age>=1.43&&c.stage===1){
-     c.stage=2;
-     for(let j=0;j<7;j++)foley.play('pass',j%2?.11:.24,.76+.49*rng(j+33),.76*cos(j*2.66),j*.097/c.rate);
-     rushSound(701,4210,1.1/c.rate,.22)
-    }
-    if(age>=2.13&&c.stage===2){
-     c.stage=3;foley.play('draw',.29,1.24);rushSound(3700,640,.53/c.rate,.21)
-    }
-    if(age>=2.53&&c.stage===3){
-     c.stage=4;foley.play('cleave',.53,.85);
-     foley.play('pass',.29,.64,-.23,.33/c.rate)
-    }
-    if(age>=DA_GENG.strike&&c.stage===4){
-     c.stage=5;c.rate=1;hit(c.point,c.f,c.radius*.87,c.type,true,251,true);
-     foley.play('bolt',.42,.67,-.22,.048);rushSound(388,47,1.17,.33)
-    }
-    if(age>DA_GENG.end)casts.splice(i,1);
-   }else{
-    const giant=c.kind===1,number=giant?1:9;
-    if(giant&&age>.52&&!c.stage){c.stage=1;foley.play('draw',.39,.91,.27)}
-    while(c.shots.length<number&&age>=(giant?1.04:.345+c.shots.length*.024)){
-     release(c,giant?4:[0,8,1,7,2,6,3,5,4][c.shots.length],p)
-    }
-    let finished=c.shots.length===number;
-    for(const s of c.shots){
-     advanceShot(s);
-     if(T-s.endTime<.32)finished=false
-    }
-    if(finished)casts.splice(i,1)
-   }
+   c.phase+=dt*c.rate;
+   const done=c.kind===2?advanceArray(c,c.phase):advanceEdges(c,p,c.phase,held);
+   if(done)casts.splice(i,1)
   }
   for(let i=impacts.length-1;i>=0;i--)if(T-impacts[i].born>1.16)impacts.splice(i,1);
   if(crystals.length&&crystals.every(c=>c.point.distanceTo(p.pos)>780)&&
@@ -328,26 +397,31 @@ const swordArts=(()=>{
   for(const c of casts){
    const t=c.phase;
    if(c.kind===0){
-    gesture.hand=max(gesture.hand,ramp(0,.24,t)*(1-ramp(.52,.84,t)));
+    const fade=c.closed===null?1:1-ramp(0,.39,t-c.closed);
+    gesture.hand=max(gesture.hand,ramp(0,.23,t)*fade);
+    gesture.seal=max(gesture.seal,ramp(0,.28,t)*fade*.74);
     paint.volley(c,t,f)
    }else if(c.kind===1){
-    gesture.lift=ramp(.04,.64,t)*(1-ramp(.94,1.18,t));
-    gesture.slice=ramp(.94,1.1,t)*(1-ramp(1.14,1.56,t));
-    gesture.fov+=4*ramp(.1,.58,t)*(1-ramp(1.12,1.66,t));
-    gesture.kick+=.021*exp(-abs(t-1.075)*18);
-    paint.giant(c,t,f)
+    gesture.lift=ramp(.04,.74,t)*(1-ramp(.94,1.19,t));
+    gesture.slice=ramp(.94,1.18,t)*(1-ramp(1.27,1.61,t));
+    gesture.fov+=4*ramp(.1,.73,t)*(1-ramp(1.21,1.57,t));
+    gesture.kick+=.023*exp(-abs(t-1.205)*18);
+    paint.melee(c,t,f)
+   }else if(c.kind===3){
+    gesture.seal=max(gesture.seal,ramp(0,.22,t)*(1-ramp(1.04,1.23,t)));
+    gesture.hand=max(gesture.hand,ramp(.84,1.21,t)*(1-ramp(1.37,1.75,t)));
+    gesture.fov+=3*ramp(.35,.95,t)*(1-ramp(1.23,1.69,t));
+    gesture.kick+=.017*exp(-abs(t-1.264)*21);
+    paint.ranged(c,t,f)
    }else{
     const look=ramp(.35,.91,c.aim.dot(f.F));
-    const span=ramp(.01,.58,t)*(1-ramp(1.4,2.14,t));
-    const finish=ramp(2.51,2.9,t)*(1-ramp(3.07,3.65,t));
-    gesture.seal=ramp(0,.23,t)*(1-ramp(.95,1.48,t));
-    gesture.hand=max(gesture.hand,ramp(2.2,2.58,t)*(1-ramp(3.23,3.62,t)));
-    // A small vertical allowance for the canopy. The rider stays at the
-    // same shoulder distance and yaw throughout the strike.
-    gesture.elevation=(.059*span+.063*finish)*look;
-    gesture.fov+=(4.2*span+1.8*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
-      +2.1*exp(-abs(t-2.57)*9)+3.5*finish+1.3*exp(-abs(t-DA_GENG.strike)*9))*look;
-    gesture.kick+=(.006*exp(-abs(t-2.54)*20)+.014*exp(-abs(t-DA_GENG.strike)*13))*look;
+    const span=ramp(.01,.58,t)*(1-ramp(2.62,3.55,t));
+    const finish=ramp(2.54,3.34,t)*(1-ramp(5.15,5.96,t));
+    gesture.seal=max(gesture.seal,ramp(0,.23,t)*(1-ramp(2.27,2.79,t)));
+    gesture.hand=max(gesture.hand,ramp(2.28,2.85,t)*(1-ramp(4.7,5.52,t)));
+    gesture.elevation=(.059*span+.013*finish)*look;
+    gesture.fov+=(4*span+2.21*finish)*look;
+    gesture.kick+=(.006*exp(-abs(t-2.62)*20)+.009*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
     c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
     gesture.array=1;
@@ -362,7 +436,7 @@ const swordArts=(()=>{
   for(const s of skills){
    const d=max(0,s.until-T),busy=d>.001;
    s.gauge.classList.toggle('busy',busy);
-   s.button.classList.toggle('cast',d>s.delay-.21);
+   s.button.classList.toggle('cast',d>s.delay-.21||s===skills[0]&&casts.some(c=>!c.kind&&c.closed===null));
    const disabled=String(busy||rift.castingLocked(p));
    if(s.button.getAttribute('aria-disabled')!==disabled)s.button.setAttribute('aria-disabled',disabled);
    if(busy)s.circle.setAttribute('stroke-dashoffset',(100*d/s.delay).toFixed(1));
@@ -385,7 +459,14 @@ const swordArts=(()=>{
   s.button.onclick=e=>{if(e.detail===0)cast(k)};
   if(!k)s.button.onpointerup=s.button.onpointercancel=s.button.onlostpointercapture=e=>{if(pointer===e.pointerId)clearHold()}
  }
- $('practice').onclick=practice;
+ const targetButton=$('practice');
+ targetButton.onpointerdown=e=>{if(!e.button)practiceStart=e.timeStamp};
+ targetButton.onpointercancel=()=>{practiceStart=null};
+ targetButton.oncontextmenu=e=>e.preventDefault();
+ targetButton.onclick=e=>{
+  const held=e.detail>0&&practiceStart!==null&&e.timeStamp-practiceStart>=440;
+  practiceStart=null;practice(held||e.shiftKey)
+ };
  const hasLock=p=>inSight(frame(p),640).length>0;
  return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx}
 })();

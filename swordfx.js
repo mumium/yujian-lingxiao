@@ -1,4 +1,4 @@
-// World-space effects, shared by the three spells. All meshes are reused between casts.
+// World-space effects, shared by the four spells. All meshes are reused between casts.
 // During an array the camera can be inside the formation. Fade only
 // fragments between the lens and the rider, leaving distant ranks intact.
 const riderDepth={value:0};
@@ -6,7 +6,7 @@ function spellShader(vertex,fragment,uniforms={},options={}){
  const shaded='uniform float riderDepth;\n'+fragment.replace(/}\s*$/, `
   if(riderDepth>.01){
    float z=1./gl_FragCoord.w;
-   gl_FragColor.a*=smoothstep(riderDepth*.84,riderDepth+1.,z);
+   gl_FragColor.a*=smoothstep(riderDepth*.64,riderDepth+.55,z);
    if(gl_FragColor.a<.003)discard;
   }
  }`);
@@ -79,7 +79,12 @@ function makeSwordFX(){
   varying vec3 local,style,normalV,eye;
   varying float part;
   void main(){
-   vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+   vec3 p=position;
+   if(instanceColor.z>=3.){
+    float grip=1.-smoothstep(-.242,-.19,p.y);
+    p.xz*=mix(.84,.45,grip);
+   }
+   vec4 world=modelMatrix*instanceMatrix*vec4(p,1.);
    local=position;part=metal;style=instanceColor;
    normalV=normalize(mat3(instanceMatrix)*normal);eye=cameraPosition-world.xyz;
    gl_Position=projectionMatrix*viewMatrix*world;
@@ -109,7 +114,7 @@ function makeSwordFX(){
     if(part>.99&&part<1.93)glass=mix(vec3(.09,.47,.35),vec3(.87,1.,.76),light*.79);
     if(part>1.93)glass=vec3(.52,.98,.88);
     vec3 cut=mix(glass,vec3(1.,.91,.33),smoothstep(.25,.83,tip+gold*.36)*charge);
-    c=mix(cut,c+.17*charge,gold);
+    c=mix(cut,c+.17*charge,max(gold,1.-smoothstep(-.276,-.17,y)*.68));
     c+=vec3(.085,.16,.105)*(charge+glint);
    }else c+=style.z*mix(vec3(.03,.22,.18),vec3(.28,.16,.05),gold);
    gl_FragColor=vec4(c,style.y);
@@ -176,38 +181,124 @@ function makeSwordFX(){
    float fog=(1.-smoothstep(.79,1.,r))*(.24+.64*cloud);
    color=mix(mix(vec3(.013,.105,.135),vec3(.28,.14,.045),cloud),color,clamp(glow+l,0.,1.));
    float alpha=clamp(fog+l+glow*.52,0.,1.)*signal.x*smoothstep(.35,3.,dist);
+   if(signal.z>.0)alpha*=smoothstep(signal.z-.095,signal.z,r);
    gl_FragColor=vec4(color,alpha);
-  }`),6,0);
+  }`),16,0);
  Object.assign(seals.material,{side:G.DoubleSide,depthWrite:false,transparent:true,forceSinglePass:true});
- function sealDisc(p,right,deep,r,alpha,clock){
+ function sealDisc(p,right,deep,r,alpha,clock,opening=0){
   if(r<.001||alpha<.01||seals.count>=seals.instanceMatrix.count)return;
   Z.crossVectors(right,deep).normalize();
   obj.quaternion.setFromRotationMatrix(basis.makeBasis(right,deep,Z));
   obj.position.copy(p);obj.scale.setScalar(r);obj.updateMatrix();
   const i=seals.count++;seals.setMatrixAt(i,obj.matrix);
-  seals.instanceColor.setXYZ(i,alpha,clock,0)
+  seals.instanceColor.setXYZ(i,alpha,clock,opening)
  }
- // Four phantom blades per sword. A faceted dart with its own taper and
- // emissive ridge lets all 288 apparitions fly in a single instanced draw.
- const copies=pool(new G.OctahedronGeometry(1),spellShader(`
-  varying vec3 local,color;varying float dist;
+ // A lower-detail twin for every moving reflection. Even small reflections
+ // have an actual ridge, two cutting bevels, a curved guard, grip and pommel.
+ function reflectionShape(){
+  const pts=[],metal=[],tri=[];
+  function row(x,y,z,p){pts.push(x,y,z);metal.push(p);return metal.length-1}
+  function surface(rows){
+   for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i];
+    for(let j=1;j<b.length;j++)tri.push(a[j-1],b[j-1],b[j],a[j-1],b[j],a[j])
+   }
+  }
+  for(const sign of [-1,1]){
+   surface([[-.28,.026],[-.211,.044],[-.12,.035],[.31,.027],[.44,.013],[.54,.0001]].map(([y,w])=>
+    [[-1,0,2.36],[-.73,.19,.34],[0,.44,.88],[.73,.19,.41],[1,0,2.64]]
+    .map(([x,d,p])=>row(sign*x*w,y,sign*w*d,p))));
+   surface([[0,-.268,.049],[.064,-.24,.024],[.105,-.251,.015],[.145,-.207,.001]].map(([x,y,w])=>
+    [[-1,0,1.2],[0,.74,1.85],[1,0,1.27],[0,-.74,1.72],[-1,0,1.2]]
+    .map(([dy,dz,p])=>row(sign*x,y+dy*w,dz*w,p))));
+  }
+  surface([[-.46,.003,1.8],[-.428,.024,1.3],[-.401,.015,1.84],[-.339,.015,.31],[-.311,.028,1.74],[-.27,.028,.7]].map(([y,w,p])=>
+   [0,1,2,3,4].map(i=>row(w*cos(i*TAU/4),y,w*sin(i*TAU/4),p))));
+  const g=geo(pts,tri);g.setAttribute('metal',new G.Float32BufferAttribute(metal,1));return g
+ }
+ const copies=pool(reflectionShape(),bladeMat,1100,2);
+ function phantom(p,dir,len,w,alpha,gold=1,front=FRONT,roll=0,charge=.45){
+  if(len<.0001||alpha<.016||copies.count>=copies.instanceMatrix.count)return;
+  Y.copy(dir).normalize();X.crossVectors(Y,front);
+  if(X.lengthSq()<.0001)X.crossVectors(Y,abs(Y.y)>.9?EAST:UP);
+  X.normalize();Z.crossVectors(X,Y);
+  obj.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,Z));obj.rotateY(roll);
+  obj.position.copy(p);obj.scale.set(w*25,len,w*25);obj.updateMatrix();
+  const i=copies.count++;copies.setMatrixAt(i,obj.matrix);
+  copies.instanceColor.setXYZ(i,gold,alpha,charge)
+ }
+
+ // A cut is a bowed surface with its own edge, falloff, travelling ignition
+ // and a thin second reflection. All marks live in the target's 3D frame.
+ const cuts=pool(new G.PlaneGeometry(1,2,42,2),spellShader(`
+  varying vec2 uvCut;varying vec3 style;
   void main(){
-   vec4 p=instanceMatrix*vec4(position,1.);
-   local=position;color=instanceColor;dist=distance(cameraPosition,p.xyz);
+   vec2 q=position.xy;
+   uvCut=q;style=instanceColor;
+   float contour=max(.0001,1.-4.*q.x*q.x);
+   q.y=q.y*pow(contour,.54)+1.56*contour;
+   vec4 p=instanceMatrix*vec4(q,0.,1.);
    gl_Position=projectionMatrix*viewMatrix*p;
   }`,`
-  varying vec3 local,color;varying float dist;
+  varying vec2 uvCut;varying vec3 style;
   void main(){
-   float a=abs(local.y);
-   vec3 col=mix(vec3(1.,.67,.09),vec3(1.,1.,.87),.83-.33*a+.15*color.y);
-   gl_FragColor=vec4(col,color.x*(1.-a*a*.72)*smoothstep(.3,3.,dist));
-  }`,{},{transparent:true,depthWrite:false,blending:G.AdditiveBlending}),288,3);
- function phantom(p,dir,len,w,alpha){
-  if(len<.0001||alpha<.001||copies.count>=288)return;
-  obj.quaternion.setFromUnitVectors(UP,dir);
-  obj.position.copy(p);obj.scale.set(w,len*.5,w);obj.updateMatrix();
-  const i=copies.count++;copies.setMatrixAt(i,obj.matrix);
-  copies.instanceColor.setXYZ(i,alpha,rng(i+49),0)
+   float x=uvCut.x+.5,y=uvCut.y,t=style.x;
+   float along=x-t*.94;
+   float ignite=1.-smoothstep(-.06,.10,x-t*6.);
+   float life=(1.-smoothstep(.23,1.,t))*ignite*smoothstep(.0,.18,min(x,1.-x));
+   float rib=abs(y-.18);
+   float edge=1.-smoothstep(.0,.065+min(.23,fwidth(y)),rib);
+   float glint=exp(-pow(15.*abs(along),2.));
+   float flare=exp(-rib*4.2)+.31*exp(-abs(y+.39)*22.);
+   vec3 gold=vec3(1.,.55,.08),aqua=vec3(.08,.87,.76);
+   vec3 color=mix(aqua,gold,style.y);
+   vec3 c=mix(color,vec3(1.,.99,.88),.8*edge+.15*glint);
+   float power=life*(.75*edge+flare*(.64+.72*glint)+glint*.14);
+   gl_FragColor=vec4(c,style.z*min(1.,power));
+  }`,{},{transparent:true,side:G.DoubleSide,depthWrite:false,forceSinglePass:true}),80,4);
+ function cut(p,tangent,bend,length,width,age,gold,alpha){
+  if(length<.001||age<0||age>=1||alpha<.01||cuts.count>=cuts.instanceMatrix.count)return;
+  X.copy(tangent).normalize();Z.crossVectors(X,bend).normalize();Y.crossVectors(Z,X);
+  obj.position.copy(p).addScaledVector(Y,-1.74*width);
+  obj.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,Z));obj.scale.set(length,width,1);obj.updateMatrix();
+  const i=cuts.count++;cuts.setMatrixAt(i,obj.matrix);cuts.instanceColor.setXYZ(i,age,gold,alpha)
+ }
+
+ // A strip sampled along the moving blade, from guard to point. The
+ // coordinates share the physical sweep, including its growth and tilt.
+ const sweepRows=36;
+ const sweepGeo=new G.PlaneGeometry(1,1,sweepRows,1);
+ const sweepPoints=sweepGeo.attributes.position;
+ sweepPoints.setUsage(G.DynamicDrawUsage);
+ const sweep=mesh(group,sweepGeo,spellShader(`
+  varying vec2 along;
+  void main(){
+   along=uv;
+   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  }`,noiseGL+`
+  uniform float time,energy;
+  varying vec2 along;
+  void main(){
+   float age=along.x,r=along.y;
+   float edge=1.-smoothstep(0.,.043,1.-r);
+   float wake=pow(1.-age,1.38)*smoothstep(0.,.24,r);
+   float flow=noise(vec2(age*3.-time*6.,r*29.+age*.63));
+   float ribbon=smoothstep(.48,.88,flow);
+   float filament=pow(.5+.5*cos(r*97.+flow*2.3-age*3.),10.);
+   vec3 aqua=mix(vec3(.018,.29,.44),vec3(.18,1.,.83),flow);
+   vec3 c=mix(aqua,vec3(.97,1.,.82),.85*edge+.13*filament);
+   gl_FragColor=vec4(c,energy*wake*(.22+.31*ribbon+.24*filament+.52*edge));
+  }`,{energy:{value:0}},{transparent:true,side:G.DoubleSide,forceSinglePass:true,depthWrite:false,blending:G.AdditiveBlending}));
+ sweep.frustumCulled=false;sweep.renderOrder=2;
+ function crescent(sample,energy){
+  if(energy<.01)return;
+  sweep.visible=true;sweep.material.uniforms.energy.value=energy;
+  for(let j=0;j<=sweepRows;j++){
+   const {butt,tip}=sample(j/sweepRows);
+   sweepPoints.setXYZ(j,tip.x,tip.y,tip.z);
+   sweepPoints.setXYZ(j+sweepRows+1,mix(butt.x,tip.x,.24),mix(butt.y,tip.y,.24),mix(butt.z,tip.z,.24))
+  }
+  sweepPoints.needsUpdate=true
  }
 
  // The core and the aura share an extruded hexagonal tube. Smooth radial falloff
@@ -231,7 +322,7 @@ function makeSwordFX(){
    vec3 col=mix(tint*.82,min(vec3(1.),tint*1.25+.13),line);
    gl_FragColor=vec4(col,min(1.,alpha));
   }`,{},{transparent:true,side:G.DoubleSide,forceSinglePass:true,depthWrite:false});
- const g=new G.BufferGeometry(),sides=6,capacity=14500;
+ const g=new G.BufferGeometry(),sides=6,capacity=21000;
  function dynamicBuffer(name,width){
   const a=new G.BufferAttribute(new Float32Array(capacity*sides*width),width);
   a.setUsage(G.DynamicDrawUsage);g.setAttribute(name,a);return a
@@ -399,9 +490,9 @@ function makeSwordFX(){
    float light=cloud*(.21+.52*shaft)+pow(vapor,4.)*.57;
    vec3 tint=mix(vec3(.055,.91,.69),vec3(.99,.78,.37),style.z);
    gl_FragColor=vec4(tint,style.x*w*light);
-  }`,{},{transparent:true,side:G.DoubleSide,depthWrite:false,forceSinglePass:true,blending:G.AdditiveBlending}),2,0);
+  }`,{},{transparent:true,side:G.DoubleSide,depthWrite:false,forceSinglePass:true,blending:G.AdditiveBlending}),6,0);
  function curtain(p,normal,r,h,amount,t,heat){
-  if(amount<.001||curtains.count>=2)return;
+  if(amount<.001||curtains.count>=curtains.instanceMatrix.count)return;
   obj.position.copy(p).addScaledVector(normal,-.39*h);
   obj.quaternion.setFromUnitVectors(UP,normal);obj.scale.set(r,h,r);
   obj.updateMatrix();const id=curtains.count++;
@@ -498,9 +589,9 @@ function makeSwordFX(){
   light.position.copy(p);light.color.setHex(c);light.intensity=power
  }
  function begin(){
-  count=0;tri=0;curtains.count=seals.count=copies.count=blades.count=sparks.count=jewels.count=crowns.count=pulses.count=0;
+  count=0;tri=0;cuts.count=curtains.count=seals.count=copies.count=blades.count=sparks.count=jewels.count=crowns.count=pulses.count=0;
   swordWaves.count.value=0;
-  ether.visible=flameSheet.visible=false;light.intensity=0
+  sweep.visible=ether.visible=flameSheet.visible=false;light.intensity=0
  }
  function publish(a,n){
   if(!n)return;
@@ -513,11 +604,11 @@ function makeSwordFX(){
    for(let a of [pos,norm,dye,dir])publish(a,count);
    publish(elements,tri)
   }
-  for(let m of [curtains,seals,copies,blades,sparks,jewels,crowns,pulses]){
+  for(let m of [cuts,curtains,seals,copies,blades,sparks,jewels,crowns,pulses]){
    m.visible=m.count>0;
    publish(m.instanceMatrix,m.count);publish(m.instanceColor,m.count)
   }
-  group.visible=curtains.visible||seals.visible||copies.visible||threads.visible||blades.visible||sparks.visible||jewels.visible||crowns.visible||pulses.visible||swordWaves.count.value>0||ether.visible
+  group.visible=sweep.visible||cuts.visible||curtains.visible||seals.visible||copies.visible||threads.visible||blades.visible||sparks.visible||jewels.visible||crowns.visible||pulses.visible||swordWaves.count.value>0||ether.visible
  }
  function hide(){
   if(!group.visible)return;
@@ -528,7 +619,8 @@ function makeSwordFX(){
  // in the original 1x1 offscreen target, before the loading screen comes down.
  function prime(){
   const p=V(0,0,-3);
-  begin();
+  begin();cut(p,EAST,UP,.88,.1,.2,1,.92);
+  crescent(u=>({butt:p,tip:V(u,.5,-3)}),1);
   curtain(p,UP,.7,.65,.4,.1,.7);sealDisc(p,EAST,UP,.8,.5,.01);phantom(p,UP,.6,.03,1);
   blade(p,UP,FRONT,1,0,1,.2,0,1);spark(p,EAST,.2,.6,0xffffff);
   jewel(p,UP,.1,.3,0);pulse(p,.7,.1,9,0);veil(p,.8,.4);splash(p,1,.26,3);
@@ -539,5 +631,5 @@ function makeSwordFX(){
   renderer.setRenderTarget(null);
   hide()
  }
- return {begin,end,hide,blade,spark,jewel,curtain,sealDisc,seals,phantom,copies,path,veil,illuminate,splash,pulse,prime,group,blades,threads,sparks}
+ return {begin,end,hide,cut,cuts,crescent,sweep,blade,spark,jewel,curtain,sealDisc,seals,phantom,copies,path,veil,illuminate,splash,pulse,prime,group,blades,threads,sparks}
 }

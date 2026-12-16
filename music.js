@@ -1,12 +1,12 @@
 // Fixed sample boundaries in tools/sounds.py. Decode once without opening
 // a live output device. Input still unlocks audio through enableAudio().
 const foley=(()=>{
- const cues={draw:0,pass:1,cleave:2,hit:3,wing:4,bolt:5,jump:6};
+ const cues={draw:0,pass:1,cleave:2,hit:3,wing:4,bolt:5,jump:6,friction:10,glance:11,spin:12,hurl:13};
  let bank;
  const ready=(async()=>{
   if(!window.OfflineAudioContext)return;
   try{
-   const bytes=await (await loading.asset('assets/foley.mp3')).arrayBuffer();
+   const bytes=await (await loading.asset('assets/foley.mp3?v=jade1')).arrayBuffer();
    bank=await new OfflineAudioContext(2,1,48000).decodeAudioData(bytes)
   }catch(e){console.warn('音效未能载入',e)}
  })();
@@ -19,7 +19,8 @@ const foley=(()=>{
    const stereo=ac.createStereoPanner();stereo.pan.value=pan;
    gain.connect(stereo).connect(master)
   }else gain.connect(master);
-  src.start(ac.currentTime+delay,cues[name]*1.25,name==='jump'?4.48:1.245)
+  const span={jump:4.48,friction:.72,glance:.82,pass:.89}[name]||1.245;
+  src.start(ac.currentTime+delay,cues[name]*1.25,span)
  }
  return {ready,play,get loaded(){return !!bank}}
 })();

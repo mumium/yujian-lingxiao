@@ -102,6 +102,7 @@ dialog #stats{margin:.55rem 0}
 #arts .ability svg{width:78%;color:#fff9df}
 #volley .ability{--glow:#38ffba;background:radial-gradient(ellipse at bottom,#21956d,#073f37 63%,#062830)}
 #giant .ability{--glow:#4edcff;background:radial-gradient(ellipse at bottom,#2b8eb1,#10395a 66%,#071938)}
+#throw .ability{--glow:#99beff;background:radial-gradient(ellipse at bottom,#647fd2,#343d75 62%,#101a3e)}
 #array .ability{--glow:#ffae2b;background:radial-gradient(ellipse at bottom,#be6720,#613514 62%,#2b1a14)}
 #arts .ability{backdrop-filter:none;transition:border-color .12s,transform .12s}
 .recharge{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:#061425b0;font:1.35rem Georgia;pointer-events:none;opacity:0}
@@ -168,3 +169,67 @@ dialog #stats{margin:.55rem 0}
  dialog #stats{font-size:.83rem}
  dialog .regions button{padding:.4rem .3rem}
 }
+
+/* Player identity and the in-world nameplate. */
+.naming #hud,.naming #toast{opacity:0}
+#identity{width:min(28rem,90vw);padding:1.95rem 2.5rem 2.45rem;border:1px solid #e6ca91ba;color:#fff5d3;
+ background:radial-gradient(ellipse at 50% -14%,#34747998,transparent 66%),linear-gradient(156deg,#092c3cf5,#051e30f5);
+ box-shadow:0 1rem 6rem #051a246e,inset 0 0 0 .24rem #072530,inset 0 0 0 .29rem #e5cf904d;
+ overflow:auto;max-height:94dvh}
+#identity[open]{display:block}
+#identity::backdrop{background:linear-gradient(90deg,#06172908,#07273728 52%,#00192885);backdrop-filter:none}
+#identity form{margin:auto;position:relative}
+#identity .nameCrest{width:81%;color:#f8db9d}
+#nameTitle{font:3.7rem/1.23 Brush,KaiTi,serif;letter-spacing:.12em;padding-left:.12em;color:#ffe6ae;text-shadow:0 .13rem .3rem #002536;margin:.43rem auto 1.92rem}
+#identity .nameHead,#identity .nameRow{display:flex;align-items:center;justify-content:space-between}
+#identity .nameHead{font-size:1.08rem;letter-spacing:.12em;margin-bottom:.77rem}
+#nameCount{font: .9rem Georgia,serif;letter-spacing:.08em;color:#c1dbd7}
+#identity .nameRow{border:1px solid #91b9b98f;background:#02172591;box-shadow:inset 0 0 .8rem #0215237d}
+#identity .nameRow:focus-within{border-color:#fae2a6}
+#playerName{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff1cc;user-select:text;touch-action:auto;font:1.32rem/1.9 "STKaiti",KaiTi,serif;letter-spacing:.075em;padding:.5rem .84rem;caret-color:#fff0bb}
+#playerName::placeholder{font-size:1.12rem;color:#aed1d0a8}
+#playerName[aria-invalid="true"]{color:#ffcf9f}
+#identity #randomName{display:grid;place-items:center;background:transparent;color:#e6cb8e;width:3.03rem;height:2.3rem;margin:0;padding:.23rem .6rem;border:none;border-left:1px solid #f8dda242}
+#randomName svg{height:1.62rem;width:1.62rem}
+#identity #randomName:hover{color:#fff5d0}
+#nameNote{color:#c0d7d6;text-align:left;font-size:.89rem;margin:.67rem 0 1.64rem;letter-spacing:.01em}
+#identity #enterWorld{display:block;width:100%;margin:0;color:#102934;background:linear-gradient(120deg,#cf9d57,#ffe4a3 46%,#ebc889);box-shadow:inset 0 0 0 .14rem #eccc9e,inset 0 0 0 .217rem #81561f87;border:0;font-size:1.32rem;letter-spacing:.32em;text-indent:.32em;padding:.73rem}
+#identity #enterWorld:hover{filter:brightness(1.11)}
+#identity #backName{margin-bottom:-.7rem;border:0;padding:.37rem .98rem}
+#identity #backName[hidden],#nameplate[hidden]{display:none}
+#nameplate{pointer-events:none;position:fixed;top:0;left:0;white-space:nowrap;will-change:transform;
+ max-width:90vw;text-overflow:ellipsis;overflow:hidden;
+ text-align:center;font:600 clamp(13px,1.85vh,22px)/1.83 "STKaiti",KaiTi,serif;
+ letter-spacing:.11em;padding:0 1.36em 0 1.47em;
+ color:#fff8db;text-shadow:0 1px 2px #031523,0 0 5px #032330,0 0 9px #052334;
+ background:linear-gradient(90deg,transparent,#04263475 23%,#0328348a 51%,#04263475 77%,transparent)}
+#nameplate:after{position:absolute;content:"";height:1px;bottom:1px;left:13%;right:13%;background:linear-gradient(90deg,transparent,#ebd099,transparent)}
+@media(min-width:881px) and (min-aspect-ratio:7/5){#identity{margin:auto 10vw auto auto}}
+@media(max-width:880px) or (max-aspect-ratio:7/5){
+ #identity{width:min(31rem,90vw);padding:2rem}
+ #identity::backdrop{background:#04202b50}
+ #playerName{font-size:max(16px,1.3rem)}
+}
+@media(max-height:570px){
+ #identity{padding:1.35rem 2.1rem}
+ #identity .nameCrest{width:48%}
+ #nameTitle{font-size:3rem;margin:.12rem 0 1rem}
+ #nameNote{margin:.45rem 0 .9rem}
+ dialog #rename{grid-column:2}
+}
+@media(max-height:375px){#identity .nameCrest{display:none}}
+
+#toast.portraitNote{top:68%;font-size:1.05rem;letter-spacing:.1em}
+#menu .regions{grid-template-columns:repeat(6,1fr)}
+#menu .regions button{grid-column:span 2;white-space:nowrap;font-size:.97rem}
+#menu .regions button:nth-child(n+4){grid-column:span 3}
+@media(max-height:820px){
+ #menu{padding-block:.75rem}
+ #menu .flourish{display:none}
+ #menu .guide{line-height:1.56}
+ #menu .setting{margin-block:.28rem}
+ #menu .regions button{padding:.44rem .5rem;margin:.25rem}
+ #menu .credit{margin-top:.34rem}
+}
+@media(max-width:395px){#menu{padding-inline:.88rem}#menu .regions button{font-size:.9rem;padding-inline:.35rem}}
+@media(max-height:570px) and (min-width:596px){#menu .regions button{margin:.14rem;font-size:.91rem}}

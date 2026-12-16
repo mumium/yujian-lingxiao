@@ -30,184 +30,289 @@ function makeSwordPainter(fx){
  function lightning(chain,R,U,strength,seed,width,energy){
   thunder.gold(chain,R,U,strength,seed,width,energy)
  }
- function fan(f,i){
-  const a=(i-4)*.402;
-  return at(f,sin(a)*3.33,.19+cos(a)*2.06,.26+.28*cos(a))
+ // The wheel is a reservoir, not an ammunition counter. Its spokes keep
+ // turning while a separate set of copies peels off in four braids.
+ function spoke(t,lane){return lane*TAU/4+t*.45+.27*sin(1.97*t+.74*lane)+.58}
+ function ringCenter(f){return at(f,-.28,.42,-.53)}
+ function streamOrigin(f,a){
+  return ringCenter(f).addScaledVector(radial(f.R,f.U,a),1.6)
  }
- function flightPath(s,d){
-  const t=clamp(d/s.length);
-  const point=s.start.clone().lerp(s.dest,t);
-  if(s.giant)return point;
-  const fanOut=.206*d*(1-t)**1.46;
-  const radialAngle=s.a+sin(t*5.6+s.i*.21)*.32;
-  point.addScaledVector(s.f.R,sin(radialAngle)*fanOut);
-  point.addScaledVector(s.f.U,(cos(radialAngle)*.82+.18)*fanOut);
-  return point
+ function flightPath(s,d,q=V()){
+  const u=clamp(d/s.length);
+  if(s.giant){
+   // The first 32.65 metres coincide with the blade held just before
+   // release. Continue on its tangent, then turn in towards the lock.
+   if(d<=s.reach)return s.start.clone().addScaledVector(s.launch,d);
+   const span=s.length-s.reach,v=d-s.reach;
+   const t=v/max(.001,span);
+   return q.lerpVectors(s.release,s.dest,t)
+     .addScaledVector(s.swerve,v*exp(-v/39)*(1-t)**2)
+  }
+  // Tight curves close to the ring; a long sweeping bend, then an unbroken
+  // tangent into the selected target. The launch azimuth is sampled once.
+  q.lerpVectors(s.start,s.dest,u);
+  const fan=(1-u)**1.47;
+  const radius=(1.6+.62*d/(1+d/192))*fan;
+  const angle=s.a+1.06*(1-exp(-d/15))+3.39*u+.23*sin(9*u+s.lane*1.57)*ramp(0,.035,u);
+  q.addScaledVector(s.f.R,-1.6*cos(s.a)*(1-u)+radius*cos(angle));
+  q.addScaledVector(s.f.U,-1.6*sin(s.a)*(1-u)+radius*(.81+.19*exp(-d/9))*sin(angle));
+  q.addScaledVector(s.f.R,(.32+.16*sin(10*u+s.a))*d*(1-u)**2);
+  return q
+ }
+ function wheel(c,t,f){
+  const opacity=ramp(.015,.21,t)*(1-ramp(0,.46,c.closed===null?0:t-c.closed));
+  if(opacity<.01)return;
+  const o=ringCenter(f),{R:X,U:Y,F:Z}=f;
+  const open=ramp(0,.39,t),r=1.58*(.61+.39*open),turn=t*.45;
+  const glow=(.55+.45*sin(t*5)**2)*opacity;
+  illuminate(at(f,.08,.2,-.36),jade,opacity*(2.1+glow));
+  fx.sealDisc(o,X,Y,r*.96,.78*opacity,t*.62,.70);
+  for(const [depth,radius,color,width] of [[-.01,.65,gold,.011],[.01,.77,mint,.019],[.065,.91,jade,.043],
+    [.10,.929,ivory,.011],[.05,1.02,gold,.014],[-.035,1.15,jade,.019],[-.02,1.163,ivory,.007]]){
+   arc(o.clone().addScaledVector(Z,depth),X,Y,r*radius,width,color,opacity*.91)
+  }
+  for(let i=0;i<72;i++){
+   const a=turn+TAU*i/72,dir=radial(X,Y,a),long=i%3===0;
+   const show=opacity*ramp((i%12)*.013,.21+(i%12)*.014,t);
+   if(show<.01)continue;
+   const h=(long?1.12:.83)*(.36+.64*show),float=.036*sin(t*3+i*TAU/9);
+   const p=o.clone().addScaledVector(dir,r*(long?1.069:1.023)+float*.52)
+    .addScaledVector(Z,float+(long?.105:0));
+   const lean=dir.clone().addScaledVector(Z,.095+.049*cos(t*2+a*6)).normalize();
+   // Edge-on guards allow the jade blades to be densely packed.
+   blade(p,lean,Z,h,0,show,.48+.25*sin(i*.71+t*7),.94+.16*sin(t+i*.35));
+   const root=o.clone().addScaledVector(dir,r*.647).addScaledVector(Z,-.068);
+   path([root,p],.009,long?ivory:gold,.83*show);
+   if(long){
+    spark(root,dir,.021*opacity,.047,ivory);
+    const tip=p.clone().addScaledVector(lean,h*.55);
+    const end=tip.clone().addScaledVector(lean,.15+.27*glow);
+    path([tip,end],.019,mint,.69*show,taper);
+    if(!(i%12)){
+     flash(tip,X,Y,.12+.05*glow,ivory,.73*show);
+     const tip2=o.clone().addScaledVector(radial(X,Y,a+.46),r*1.27);
+     thunder.arc([tip,tip.clone().lerp(tip2,.5).addScaledVector(dir,.09),tip2],
+       .006,.17,Math.floor(t*11)*37+i,.56*glow,1,3,2)
+    }
+   }
+  }
+  for(let i=0;i<12;i++){
+   const a=TAU*i/12-turn*.67;
+   const place=(s,q,z=.03)=>o.clone().addScaledVector(radial(X,Y,a+s),q*r).addScaledVector(Z,z);
+   for(const side of [-1,1]){
+    const fillet=curve(10,u=>place(side*(.014+.14*swell(u)),.645+.126*u,-.045));
+    path(fillet,.009,gold,.88*opacity,swell)
+   }
+   const q=place(0,.766,-.056);
+   spark(q,Z,.023*opacity,.053,gold);
+   arc(o,X,Y,r*1.324,.011,i%2?mint:gold,.65*opacity,a,.39,swell);
+   for(let j=0;j<4;j++){
+    const dist=(t*.69+rng(i*8+j))%1;
+    const pt=place(j*.135+dist*.26,1.03+.43*dist,.052+dist*dist*.49);
+    spark(pt,pt.clone().sub(o),.011*opacity*swell(dist),.052,mint,.78)
+   }
+  }
+ }
+ // Each path is copied to the GPU buffer before the next cluster starts.
+ // Keep these vectors for the lifetime of the renderer, including long holds.
+ const spinePoints=Array.from({length:9},()=>V()),wakePoints=Array.from({length:5},()=>V());
+ const riverPoint=V(),riverAxis=V(),riverShift=V(),riverEnd=V();
+ function river(s){
+  const d=s.distance,life=1-ramp(0,.19,T-s.endTime);
+  if(life<.01||d<.01)return;
+  // A common spine per cluster makes terrain collision affordable even
+  // during long casts. Copies have individual separation, roll and delay.
+  const h=min(23,1.21+.099*d),span=min(d,11+.267*d);
+  const tail=spinePoints;
+  for(let i=0;i<9;i++)flightPath(s,d-span*i/8,tail[i]);
+  const q=tail[0];
+  const dir=q.clone().sub(tail[1]).normalize();
+  const normal=perpendicular(dir,s.f.U),across=perpendicular(normal,dir);
+  const taperIn=ramp(0,2,d),strength=life*(.33+.67*taperIn);
+  const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
+  // Interleave a second row between the long leaders. The shorter
+  // reflections fill the bend without widening the core near the target.
+  const n=d<275?10:8;
+  for(let j=0;j<n;j++){
+   const second=j>=6;
+   const delay=j?(second?.29+(j-6)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
+   if(delay>d)continue;
+   const pt=flightPath(s,d-delay,riverPoint);
+   const a=s.a*1.72+j*2.4+.029*d+s.i*.44;
+   const shift=riverShift.copy(normal).multiplyScalar(cos(a)).addScaledVector(across,sin(a)).multiplyScalar(j?sep*((second?1.23:.68)+.47*rng(s.i*8+j)):0);
+   pt.add(shift);
+   const heading=riverAxis.subVectors(pt,flightPath(s,max(0,d-delay-h*.35),riverEnd).addScaledVector(shift,.94)).normalize();
+   const len=h*(j?(second?.72:.88)+.47*rng(s.i*5+j):1.42);
+   if(!j&&d<40)blade(pt,heading,s.f.U,len,0,strength,.82,s.i*.8+T*4);
+   else fx.phantom(pt,heading,len,len*.052,strength,0,s.f.U,j*1.7+T*3.1,.89);
+   const wake=wakePoints;
+   for(let k=0;k<=4;k++){
+    const u=k/4;
+    flightPath(s,max(0,d-delay-len*(.24+3.1*u)),wake[k]).addScaledVector(shift,1-u*.31)
+   }
+   path(wake,len*(second?.028:.045),j%4?jade:ivory,.93*strength,taper);
+   if(!j||j===3)spark(riverEnd.copy(pt).addScaledVector(heading,.52*len),heading,.025*len*life,.12*len,ivory);
+  }
+  path(tail,h*.147,jade,.67*strength,taper);
+  path(tail,h*.028,white,.85*strength,taper);
+  if(d>2&&s.i%3===0)thunder.arc([q,tail[3],tail[6],tail[8]],h*.014,h*.35,
+     s.i*31+Math.floor(T*14)*113,strength*.96,1,3,4)
  }
  function volley(c,t,f){
-  illuminate(at(f,.6,1.08,-1.23),jade,4.2*ramp(0,.17,t)*(1-ramp(.35,.66,t)));
-  // Nine points in a staggered jade fan, released from the outside inward.
-  for(let i=0;i<9;i++){
-   const s=c.shots.find(shot=>shot.i===i),a=(i-4)*.402,side=i<4?-1:1;
-   if(!s){
-    const appear=.012*abs(i-4);
-    if(t<appear)continue;
-    const u=ramp(appear,appear+.155,t);
-    const release=.345+(i===4?8:i<4?2*i:2*(8-i)+1)*.024;
-    const snap=ramp(release-.092,release,t);
-    const sleeve=at(f,side*.31,-.12,.2);
-    const p=fan(f,i).lerp(sleeve,1-u);
-    p.addScaledVector(f.U,.075*sin(t*13+i)*u);
-    const dir=axis(f,sin(a)*.55,.83+.17*cos(a),.24).normalize().lerp(f.F,snap).normalize();
-    const size=(1.55+.15*cos(a))*u;
-    blade(p,dir,f.F,size,0,1,u*.56,-.17+.27*sin(i*7+t*4));
-    const heel=p.clone().addScaledVector(dir,-size*.45),tip=p.clone().addScaledVector(dir,size*.52);
-    path([heel,p,tip],.161*u,jade,.36,swell);
-    const v=ramp(appear+.025,appear+.26,t);
-    path(curve(12,x=>heel.clone().lerp(sleeve,v*x).addScaledVector(f.U,-.2*sin(Math.PI*x)*v)),.035,jade,.74*(1-v),taper);
-    if(u>.8){
-     flash(tip,f.R,f.U,.12+.063*cos(t*25+i),white,.85);
-     lightning(curve(10,x=>heel.clone().lerp(tip,x).addScaledVector(f.R,.105*sin(x*8+t*14+i))),f.R,f.F,.112,31*i,.009,.88)
-    }
-   }else{
-    const fade=1-ramp(0,.26,T-s.endTime);
-    if(fade<=0)continue;
-    const F=s.f.F,R=s.f.R,U=s.f.U,d=s.distance,head=s.tip;
-    const dir=flightPath(s,d+.5).sub(flightPath(s,max(0,d-.65))).normalize();
-    const run=T-s.born,size=(1.65+min(8,d*.081))*fade;
-    if(s.endTime===Infinity)blade(head,dir,R,size,0,1,.88,run*6);
-    const length=min(d,12+.57*d,max(.1,d-run*s.speed+1.5)),width=.083+min(1.5,d*.0096);
-    if(length>.001){
-     const chain=curve(19,x=>flightPath(s,d-length*x));
-     const falloff=u=>taper(u)*(1-.56*u);
-     path(chain,width*2.06,jade,.32*fade,falloff);
-     path(chain,width*.97,jade,1.24*fade,falloff);
-     path(chain,width*.33,white,fade,falloff);
-     const swirl=chain.map((p,j)=>{
-      let a=j*.63+s.i+t*9;
-      return p.clone().addScaledVector(radial(R,U,a),width*1.16*sin(Math.PI*j/19))
-     });
-     path(swirl,width*.175,i%2?mint:gold,.97*fade,taper);
-     for(let k=0;k<7;k++){
-      const x=(rng(i*37+k)+run*1.55)%1,q=flightPath(s,d-length*x);
-      q.addScaledVector(radial(R,U,k*2.415),width*x*(2+3*rng(i+3*k)));
-      spark(q,F,width*.125*fade,width*1.09*fade,k%2?gold:mint)
-     }
-    }
-    flash(head,R,U,width*2.15,mint,fade)
-   }
+  wheel(c,t,f);
+  for(const s of c.shots)river(s)
+ }
+ // Both techniques begin with the same physical blade. The short holds
+ // between growth pulses are intentional, including at a low frame rate.
+ const rises=[.24,.44,.65,.86,1.025];
+ function growth(t,sizes){
+  let n=1.34;
+  for(let i=0;i<rises.length;i++)n=mix(n,sizes[i],ramp(rises[i],rises[i]+.113,t));
+  return n
+ }
+ function bladeAura(o,dir,side,depth,h,time,light,seed){
+  const a=seed+Math.floor(time*12)*97;
+  for(let j=0;j<3;j++){
+   const line=curve(10,u=>{
+    const theta=time*6.2+j*2.094+u*6.86;
+    return o.clone().addScaledVector(dir,(u*.91-.35)*h)
+     .addScaledVector(radial(side,depth,theta),h*(.015+.059*swell(u)))
+   });
+   path(line,h*.003,j?cold:ivory,.79*light,swell);
+   if(j<2)thunder.arc([line[0],line[3],line[7],line[10]],h*.0028,h*.046,a+j*13,.74*light,j?1:0,4,4)
   }
  }
-
- // A heavy, tilted blade forms above the flight line. The last part of the
- // swing draws an oblique crescent that continues to travel independently.
- const cleaveRadius=d=>min(79,18+.245*d);
- // A single definition of the forward edge drives both rendering and grazing
- // impacts. The tips curl behind the centre in depth as well as in height.
- function crescent(s,center,d){
-  const f=s.f,chord=axis(f,.8,-.6,0),normal=axis(f,.6,.8,0);
-  const r=cleaveRadius(d)*ramp(0,.086,T-s.born);
-  const edge=(u,lag=0)=>{
-   const x=u*2-1,sweep=lag*(1-x*x);
-   return move(center,chord,x*r,f.F,-x*x*r*.54-sweep,normal,r*(.14-.51*x*x)-.68*sweep)
-  };
-  return {r,normal,edge}
+ function cleavePose(f,t){
+  const h=growth(t,[1.91,2.84,4.46,11.1,37.5]);
+  const raise=ramp(.10,.78,t),align=ramp(.74,1.075,t),cut=ramp(1.043,1.387,t);
+  const phi=-.77+1.08*raise+.815*align+.973*cut;
+  const side=.73+.14*raise-.25*align-1.20*cut+.067*sin(cut*Math.PI);
+  const dir=axis(f,side,cos(phi),sin(phi)).normalize();
+  // Raise the grip first. Carry it forward as the sword grows, then
+  // follow through below the aim point to finish the diagonal stroke.
+  const butt=at(f,.71+.66*raise+.50*align-.57*cut,-.39+1.43*raise-.24*align-.78*cut,
+    -.62+1.4*raise+1.8*align+2.46*cut);
+  const center=butt.clone().addScaledVector(dir,.452*h);
+  const tip=butt.clone().addScaledVector(dir,.99*h);
+  return {butt,center,dir,h,tip}
  }
- function giant(c,t,f){
-  const s=c.shots[0],launch=1.04;
-  illuminate(at(f,-.81,1.38,-1.07),gold,5*ramp(.05,.72,t)*(1-ramp(1.06,1.47,t)));
-  const base=s?s.f:f;
-  const {R,U,F}=base;
-  const growth=ramp(.28,.64,t),swing=ramp(.876,1.15,t);
-  const angle=.82+(1-ramp(.62,.925,t))*.3-1.43*swing;
-  const vertical=axis(base,sin(angle),cos(angle),.11-.24*swing).normalize();
-  const across=perpendicular(vertical,F);
-  const extent=1-ramp(launch,1.29,t);
-  const depth=8+38*growth+(s?s.distance:0);
-  const focus=at(base,(-.072+.117*swing)*depth,depth*(.17-.19*swing),depth);
-  const h=depth*.92*growth;
-  if(t<.64){
-   for(let i=0;i<18;i++){
-    const side=i%2?-1:1,phase=i*2.4,form=ramp(i*.005,.32+i*.004,t),fall=ramp(.255+i*.005,.53+i*.005,t);
-    const a=phase+t*3.4;
-    const p=at(base,side*(.4+form*(2.15+.71*cos(a))),.36+form*(.85+1.38*sin(a)),form*(1.8+1.12*cos(a)));
-    const q=p.clone().lerp(focus,fall);
-    q.addScaledVector(radial(R,U,a+fall*3),3.27*swell(fall));
-    const dir=axis(base,.27*side,.9,.12).lerp(F,ramp(.16,.42,t)).normalize();
-    blade(q,dir,R,(1.47+5.25*fall)*form*(1-fall),0,1,.84,i*.7);
-    if(fall>0&&fall<1){
-     path(curve(16,x=>{
-      const b=fall*(1-x);
-      return p.clone().lerp(focus,b).addScaledVector(radial(R,U,a+b*3),3.27*swell(b))
-     }),.16+.28*fall,i%3?jade:gold,1-fall*.67,taper)
-    }
-   }
+ function melee(c,t,f){
+  const v=ramp(.0,.115,t)*(1-ramp(1.255,1.61,t));
+  if(v<.008)return;
+  const pose=cleavePose(f,t),{dir,h,center,tip}=pose;
+  const edge=perpendicular(dir,f.R),right=perpendicular(edge,dir);
+  const heat=ramp(.24,1.07,t),turn=.2+1.02*ramp(.7,1.05,t);
+  blade(center,dir,edge,h,.061,v,3+heat,turn,.74*v);
+  bladeAura(center,dir,right,edge,h,t,.65*v,71);
+  illuminate(at(f,.55,.39,.76),cold,v*(2.88+heat*3.34));
+  for(let i=0;i<5;i++){
+   const age=(t-rises[i])/.32;
+   if(age<0||age>=1)continue;
+   const o=center.clone().addScaledVector(dir,h*(age*.78-.31));
+   arc(o,right,edge,h*(.055+.118*age),.01*h*(1-age),i%2?mint:ivory,(1-age)*v);
+   flash(tip,right,edge,h*.19*(1-age),ivory,v)
   }
-  if(growth>0&&extent>0){
-   const size=h*extent;
-   const dir=vertical.clone().negate();
-   const front=F.clone().negate();
-   const handle=focus.clone().addScaledVector(vertical,size*.46);
-   const tip=focus.clone().addScaledVector(vertical,-size*.54);
-   blade(focus,dir,front,size,0,1,.33,cos(t*4)*.32,1.17*growth*extent);
-   path([handle,focus,tip],size*.109,cold,.25,swell);
-   // Thin fields of light on both sides preserve the dark central engraving.
-   for(let side of [-1,1]){
-    const edge=curve(20,u=>handle.clone().lerp(tip,u).addScaledVector(across,side*size*.049*swell(u)));
-    path(edge,size*.023,jade,.46,swell);
-    path(edge,size*.0055,mint,.85,swell)
-   }
+  if(t>.81){
+   const history=u=>cleavePose(f,clamp(t-.328*u,.79,1.387));
+   const sweep=v*ramp(.84,1.117,t);
+   fx.crescent(history,sweep);
    for(let j=0;j<5;j++){
-    const arcPoints=curve(33,u=>{
-     const a=t*(j%2?6:-5)+u*(8+j*.75)+j*2.31;
-     return handle.clone().lerp(tip,u).addScaledVector(radial(across,F,a),size*(.054+.025*(j%3))*swell(u))
+    const pts=curve(18,u=>{
+     const p=history(u);
+     return p.butt.clone().lerp(p.tip,.50+.125*j)
     });
-    lightning(arcPoints,across,F,size*.106,j*113,size*(j%2?.005:.0039),growth)
+    path(pts,h*(j===4?.011:.004),j===4?ivory:j%2?cold:jade,sweep*(j===4?.94:.54),taper)
    }
-   flash(tip,R,U,size*(.123+.029*sin(t*22)),white,.87);
-   const circleCenter=focus.clone().addScaledVector(vertical,size*.272);
-   const Y=F.clone().lerp(vertical,.31).normalize();
-   for(let j=0;j<4;j++){
-    arc(circleCenter,across,Y,size*(.171+.013*j),size*.004,j%2?gold:mint,.93,j*1.71+t*3,1.27,swell)
+   const progress=(t-1.11)/.485;
+   const middle=at(f,.28,.12,15);
+   fx.cut(middle,axis(f,-.83,-.72,.09),axis(f,.42,-.84,.2),28,1.55,progress,.06,v);
+   if(t>1.19)for(let j=0;j<3;j++){
+    const end=at(f,(j-1.5)*1.04,-.85,j*8+9);
+    const a=radial(f.R,f.U,3.8+j*.11);
+    fx.cut(end,a,perpendicular(f.F,a),6+j*3,.25+.08*j,(t-1.19-j*.017)/.35,j%2,v)
    }
-   for(let i=0;i<92;i++){
-    const u=(rng(i+111)+t*1.19)%1,a=i*2.41+t*1.7;
-    const q=handle.clone().lerp(tip,u).addScaledVector(radial(across,F,a),size*(.06+.13*rng(i+65))*swell(u));
-    const k=size*(.0006+.0017*rng(i+903))*swell(u);
-    spark(q,vertical,k,k*6,i%3?mint:gold)
-   }
-  }
-  if(t>.86&&t<1.27){
-   // Slices of the swept volume are left in space behind the moving edge.
-   for(let j=0;j<10;j++){
-    const radius=(.17+j*.038)*h;
-    const wave=curve(24,u=>{
-     const a=.84-1.83*u*swing;
-     return at(base,-4+sin(a)*radius,5+cos(a)*radius*.53,depth-6+u*7)
-    });
-    path(wave,h*(j===9?.014:.007),j===9?white:j%3?cold:jade,(1-ramp(1.06,1.27,t))*.63,swell)
-   }
-  }
-  if(!s||T-s.endTime>.26)return;
-  const fade=1-ramp(0,.26,T-s.endTime);
-  const {r,normal,edge}=crescent(s,s.tip,s.distance);
-  if(!r)return;
-  for(let j=10;j>=0;j--){
-   const hue=j===0?white:j===1?mint:j===10?gold:j%2?cold:jade;
-   path(curve(40,u=>edge(u,j*r*.032)),r*(j===0?.022:j===10?.009:.041),hue,fade*(j<2?1.04:j===10?.88:.54-j*.036),swell)
-  }
-  for(let j=0;j<4;j++){
-   const trail=curve(32,u=>edge(u,r*(.29+.06*j+.051*sin(u*16.+4*j+t*9.))));
-   path(trail,r*(j%2?.004:.011),j%2?ivory:jade,.84*fade,swell)
-  }
-  lightning(curve(45,u=>edge(u,.055*r)),F,normal,r*.21,177,r*.012,fade);
-  for(let j=0;j<32;j++){
-   const u=rng(j*71+9),a=(t*2+rng(j))%1;
-   const q=edge(u,r*a*.87).addScaledVector(normal,r*.12*sin(j*78));
-   spark(q,F,.007*r*fade,.106*r*(1-a)*fade,j%2?mint:ivory)
   }
  }
-
+ function throwPose(f,t){
+  const h=growth(t,[1.96,2.65,3.52,6.66,33]);
+  const amount=ramp(.92,1.264,t);
+  // Four complete revolutions, then the point pitches out of the plane
+  // of the spin. Align towards the target before the final growth step.
+  const spin=.51+TAU*4*clamp(t/1.03);
+  const pitch=.831*ramp(.89,1.208,t);
+  const dir=axis(f,cos(spin)*cos(pitch),sin(spin)*cos(pitch),sin(pitch)).normalize();
+  const butt=at(f,1.34+.81*ramp(.21,.81,t)-.69*amount,.73+.87*ramp(.13,.81,t)-1.16*amount,-.77+3.97*amount);
+  const center=butt.clone().addScaledVector(dir,h*(.454*ramp(.91,1.127,t)));
+  return {center,h,dir,butt}
+ }
+ function ranged(c,t,f){
+  if(!c.shots.length){
+   const {center,dir,h}=throwPose(f,t);
+   const appear=ramp(0,.112,t);
+   const face=radial(f.F,f.R,ramp(.85,1.1,t)*1.57);
+   const side=perpendicular(dir,face),depth=perpendicular(side,dir);
+   blade(center,dir,face,h,0,appear,3+ramp(.24,1.13,t),t*4.32,.72*appear);
+   illuminate(at(f,.97,.9,.22),mint,4.5*appear);
+   bladeAura(center,dir,side,depth,h,t,appear,47);
+   const trace=appear*(1-ramp(.88,1.094,t));
+   if(trace>0){
+    for(let j=0;j<8;j++){
+     const u=(j+1)/9,pose=throwPose(f,t-.088*u);
+     fx.phantom(pose.center,pose.dir,pose.h,pose.h*.037,trace*.43*(1-u),.08,face,0,.72)
+    }
+    for(const sign of [-1,1]){
+     const spiral=curve(26,u=>{
+      const q=throwPose(f,t-.158*u);
+      return q.center.clone().addScaledVector(q.dir,sign*q.h*.529)
+     });
+     path(spiral,h*.019,sign<0?jade:ivory,.91*trace,taper);
+     path(spiral,h*.048,cold,.27*trace,taper);
+     spark(spiral[0],dir,h*.033*trace,h*.066,ivory)
+    }
+    const p=center.clone().addScaledVector(f.F,-.16);
+    arc(p,f.R,f.U,h*.61,.013*h,ivory,.49*trace,t*5,TAU*.87,swell);
+    fx.sealDisc(p,f.R,f.U,h*.574,.41*trace,t*1.5);
+   }
+   return
+  }
+  const s=c.shots[0],d=s.distance,h=33,remain=1-ramp(0,.55,T-s.endTime);
+  if(remain<.01||d<.01)return;
+  const orientation=v=>flightPath(s,v).sub(flightPath(s,max(0,v-32.65))).normalize();
+  const dir=orientation(d);
+  const side=perpendicular(dir,s.f.U),depth=perpendicular(side,dir);
+  const core=s.tip.clone().addScaledVector(dir,-h*.54);
+  const a=1-ramp(0,.12,T-s.endTime),age=T-s.born;
+  if(a>.01&&d>31){
+   blade(core,dir,depth,h,.076,a,4,age*5.7+.81,.84*a);
+   bladeAura(core,dir,side,depth,h,t,.76*a,42)
+  }
+  // Each echo lags by a fixed travelled distance. Its point and guard
+  // follow the same arc the solid blade swept a moment earlier.
+  const l=min(305,d);
+  const edge=u=>flightPath(s,d-l*u);
+  const pts=curve(32,edge);
+  path(pts,1.12,cold,.48*remain,taper);
+  path(pts,.235,ivory,.82*remain,taper);
+  for(let j=0;j<14;j++){
+   const head=d-12.7-j*21.9;
+   if(head<31)break;
+   const tangent=orientation(head),k=1-j/14;
+   const point=flightPath(s,head).addScaledVector(tangent,-h*.54);
+   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,j*.41,1.17)
+  }
+  for(let i=0;i<3;i++){
+   const strand=curve(36,u=>edge(u).addScaledVector(radial(side,depth,i*TAU/3+u*9+t*5.4),(.49+u*2.19)*swell(u)));
+   path(strand,.13,i%2?mint:cold,.68*remain,swell);
+   thunder.arc(strand.filter((p,k)=>k%6===0),.068,min(2.48,.016*l),Math.floor(t*12)*139+i,remain*.76,i%2,4,4)
+  }
+  if(age<.52){
+   const launchSide=perpendicular(s.launch,s.f.U),launchUp=perpendicular(launchSide,s.launch);
+   for(let i=0;i<3;i++){
+    const o=s.start.clone().addScaledVector(s.launch,6+i*2.8+age*16);
+    arc(o,launchSide,launchUp,(.81+age*17)*(1-i*.13),.044,i?cold:ivory,.69*(1-age/.52),age*7+i,5.62,swell)
+   }
+  }
+ }
  const array=makeDaGeng(fx,{axis,at,radial,curve,arc,flash,swell,taper});
  function crystal(c,t){
   const {point:p,f}=c;
@@ -230,6 +335,10 @@ function makeSwordPainter(fx){
   flash(p.clone().addScaledVector(f.F,-radius),a,b,radius*.65,0xffc5ff,.86)
  }
  function impact(effect,t){
+  if(effect.type==='chain'){
+   if(t<.43)thunder.arc([effect.point,effect.end],effect.size*.011,effect.size*.16,effect.seed+Math.floor(t*12),1-t/.43,1,5,6);
+   return
+  }
   const {point:p,f,heavy,seed,type}=effect;
   // The hit radius stays physical. Keep local spray and flash readable
   // even when the player casts straight down at their feet.
@@ -298,5 +407,5 @@ function makeSwordPainter(fx){
    }
   }
  }
- return {fan,flightPath,crescent,volley,giant,array,crystal,impact}
+ return {spoke,streamOrigin,flightPath,volley,melee,ranged,cleavePose,throwPose,rises,array,crystal,impact}
 }

@@ -2,7 +2,7 @@
 // input event. For a fraction of a second the old horizon remains visible on
 // the faces of broken glass peeling away from the new world.
 const rift=(()=>{
- const duration=.78,distance=3000;
+ const duration=.78,stretch=1.62,distance=3000;
  const group=root(scene);group.name='破空 · 余境';
  const camera={distance:1,lift:0,sway:0,roll:0,pitch:0,fov:0,warp:0};
  const memory=new G.WebGLRenderTarget(2,2,{depthBuffer:true});
@@ -10,8 +10,8 @@ const rift=(()=>{
  const origin=V(),front=V(),side=V(),sky=V();
  let active=false,jumpId=0;
  function age(p){return duration-p.warp}
- function locked(p){return age(p)<.075}
- function castingLocked(p){return age(p)<.17}
+ function locked(p){return age(p)*stretch<.075}
+ function castingLocked(p){return age(p)*stretch<.17}
  // Voronoi fracture. Intersect a bounding square with the perpendicular
  // bisectors of neighbouring sites, then fan-triangulate the resulting cells.
  // Only the original cell borders glow, never the interior GPU triangles.
@@ -58,9 +58,9 @@ const rift=(()=>{
    void main(){
     float d=15.+15.*shard.y;
     float range=length(pivot.xy);
-    float t=smoothstep(0.,1.,(clock-.027*shard.z-.066*range)/(.203+.102*shard.y));
+    float t=smoothstep(0.,1.,(clock-.052*shard.z-.115*range-.024)/(.403+.217*shard.y));
     vec2 ray=normalize(pivot.xy);
-    vec3 shift=vec3(ray*angle*(.57+shard.x)*d,d*(.63+.96*shard.y))*t;
+    vec3 shift=vec3(ray*angle*(.46+.86*shard.x)*d,d*(.41+.77*shard.y))*t;
     vec3 off=vec3((position.xy-pivot.xy)*d*angle,0.);
     vec3 axis=normalize(vec3(ray.y,-ray.x,shard.z-.5));
     float spin=(shard.x-.52)*6.3*t;
@@ -84,10 +84,10 @@ const rift=(()=>{
     float edge=dist.x;
     float crack=exp(-edge*1.56)+.26*exp(-edge*.24);
     vec3 ice=mix(vec3(.25,.14,1.),vec3(.12,.85,1.),tone.z);
-    float shear=smoothstep(.023,.139,clock);
+    float shear=smoothstep(.015,.127,clock);
     c=mix(c,c*vec3(.32,.56,1.2)+ice*.14,clamp(split*2.,.0,1.));
     c+=ice*crack*(.054+1.17*shear+.36*split)+.33*shear*crack*crack;
-    float a=(1.-smoothstep(.34,.98,split))*(1.-smoothstep(.175,.356,clock));
+    float a=(1.-smoothstep(.34,.98,split))*(1.-smoothstep(.305,.572,clock));
     gl_FragColor=vec4(c,a);
    }`
  }));
@@ -114,7 +114,7 @@ const rift=(()=>{
    float edge=pow(rim,3.3);
    vec3 c=mix(vec3(.34,.15,.99),vec3(.09,.83,1.),lobe*.89+glint*.51);
    c+=vec3(.53,.47,.46)*pow(rim,7.);
-   float alpha=(.33+glint+.88*caustic)*edge*(1.-smoothstep(.225,.48,clock));
+   float alpha=(.22+.86*glint+.77*caustic)*edge*(1.-smoothstep(.225,.48,clock));
    gl_FragColor=vec4(c,alpha);
   }`,{clock:tick},{transparent:true,depthWrite:false,side:G.DoubleSide,forceSinglePass:true,blending:G.AdditiveBlending}));
  shell.renderOrder=1;
@@ -142,7 +142,7 @@ const rift=(()=>{
   if(!active)return;
   const a=age(p);
   tick.value=a;
-  glass.visible=a<.356;
+  glass.visible=a<.572;
   if(glass.visible){
    const f=Math.tan(cam.fov*Math.PI/360);
    angle.value.set(f*cam.aspect,f);
@@ -174,11 +174,10 @@ const rift=(()=>{
   fragments.count=count;fragments.instanceMatrix.needsUpdate=true;
   // Tangled discharge between fragments of the aperture.
   if(a<.39){
-   for(let j=0;j<9;j++){
+   for(let j=0;j<5;j++){
     const id=j*83+jumpId*119,phase=a-j*.006;
     const power=ramp(0,.042,phase)*(1-ramp(.126+.07*rng(id),.337,phase));
     if(!power)continue;
-    if(j>=5)continue;
     const phi=-1.43+j*.51+.26*u+rng(id+17)*.16;
     const point=(offset,r,z)=>origin.clone().addScaledVector(side,cos(phi+offset)*r)
       .addScaledVector(sky,sin(phi+offset)*r).addScaledVector(front,z);
@@ -213,7 +212,7 @@ const rift=(()=>{
  }
  function step(p,dt){
   if(!p.warp)return;
-  const prev=p.warp;p.warp=max(0,p.warp-dt);
+  const prev=p.warp;p.warp=max(0,p.warp-dt/stretch);
   if(prev>.34&&p.warp<=.34)notify(regionName(p)+'　·　破空三千米',1.22);
   if(!p.warp)clear();else cameraImpulse(p)
  }
@@ -222,7 +221,7 @@ const rift=(()=>{
   foley.play('bolt',power*.61,.93+.13*rng(T),.13,delay)
  }
  // The aperture transient is 117 ms into the cue, aligned to maximum recoil.
- function foldSound(){foley.play('jump',.86,.985+.031*rng(jumpId))}
+ function foldSound(){foley.play('jump',.86,.853+.023*rng(jumpId))}
  // Check both sides of a ridge and the space swept by the camera on recoil.
  // Moving the landing point vertically keeps the azimuth exact. Nothing along
  // the 3 km cut participates in simulation, collision or gate scoring.

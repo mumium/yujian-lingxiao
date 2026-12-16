@@ -48,6 +48,7 @@ function setView(yaw,pitch){
 }
 function leavePortrait(restore){
  if(!orbit.portrait)return;
+ if($('toast').textContent.includes('V 返回'))toastTime=0;
  orbit.portrait=false;orbit.range=orbit.previousDistance||1;
  if(restore)setView(orbit.previousYaw,orbit.previousPitch)
 }
@@ -56,14 +57,14 @@ function portrait(){
  if(orbit.portrait){leavePortrait(true);return}
  clearInput();
  Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.25});
- setView(p.heading+Math.PI-.51,.085);notify('移动鼠标环视　·　滚轮调镜距　·　V 返回')
+ setView(p.heading+Math.PI-.51,.085);notify('滚轮调镜距　·　V 返回')
 }
 function releaseMouse(){
  if(!pointerLocked())return;
  releaseOnly=true;document.exitPointerLock()
 }
 function pause(){
- if(!ready)return;
+ if(!ready||identity.active)return;
  paused=!paused;clearInput();last=performance.now();
  if(paused){
   releaseMouse();
@@ -136,7 +137,7 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
 };
 function toggleHud(){hidden=!hidden;document.body.classList.toggle('hide',hidden)}
 addEventListener('keydown',e=>{
- if(!ready)return;
+ if(!ready||identity.active||e.isComposing)return;
  if(e.code==='AltLeft'||e.code==='AltRight'){
   if(!paused)e.preventDefault();
   tracking=false;return
@@ -148,7 +149,7 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(['KeyP','Escape'].includes(e.code))return pause();
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
- if(/^(Digit|Numpad)[1-4]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
+ if(/^(Digit|Numpad)[1-5]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
  if(paused)return;
  if(e.code==='Tab'&&pointerLocked()){e.preventDefault();releaseMouse();return}
  if(e.code==='KeyM')return toggleAudio();
