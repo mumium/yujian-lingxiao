@@ -252,36 +252,25 @@ function cameraPose(p){
  const center=p.pos.clone().addScaledVector(UP,close?1.41+p.spread*.17:1.04+p.spread*.10);
  // Temporarily frame the cut for the shockwave. Keep the player's wheel
  // setting, including any new zoom input during the recoil.
- const range=p.warp?mix(clamp(orbit.range,.86,1.31),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
- let d=(6.25+.63*p.boost+.45*p.spread)*range*max(1,1.05/a);
- d*=cinema.distance*(1+.145*cast.shoulder);
- const height=d*(close?.007:.137);
- cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+cast.shoulder*.218*d*min(1,cam.aspect));
+ const range=p.warp?mix(clamp(orbit.range,.86,1.16),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
+ const d=(6.25+.63*p.boost+1.42*p.spread)*range*max(1,1.05/a)*cinema.distance;
+ // A fixed shoulder line in the camera's horizontal frame, independent
+ // of banking, attack direction, and the rider's movement or facing.
+ const baseFov=close?57:clamp(360/Math.PI*Math.atan(.51/cam.aspect),57,96);
+ const field=baseFov+15*p.boost+5*p.dive+6*p.hit;
+ const halfWidth=d*Math.tan(field*Math.PI/360)*cam.aspect;
+ const shoulder=min(d*.38,halfWidth*(close?.18:.31-.063*p.spread));
+ const height=d*(close?.007:.14);
+ cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+shoulder);
  if(clearCameraArm(center)){
   cam.up.copy(UP);
-  const offset=min(height,.14*cam.position.distanceTo(center));
-  cam.lookAt(probe.copy(center).addScaledVector(u,offset))
+  const dist=cam.position.distanceTo(center);
+  const offset=min(height,.14*dist);
+  cam.lookAt(probe.copy(center).addScaledVector(u,offset).addScaledVector(r,min(shoulder,dist*shoulder/d)))
  }else cam.quaternion.copy(p.frame);
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
- // A low or steep cast needs room above the impact. The camera eases
- // out behind the rider, leaving both the aim and movement frame untouched.
- if(cast.overlook>0){
-  const c=cast.formation,amount=cast.overlook,size=c.visualSpan;
-  const view=cam.quaternion.clone();
-  const back=c.point.clone().addScaledVector(c.f.F,-size*.77).addScaledVector(c.f.R,-size*.056);
-  back.y=max(center.y+3,c.point.y+size*.99,groundAt(back.x,back.z)+5);
-  cam.position.lerp(back,amount);
-  clearCameraArm(center);
-  cam.up.copy(UP);
-  cam.lookAt(probe.copy(c.point).addScaledVector(UP,size*.208));
-  cam.rotateX(-cast.kick);cam.rotateZ(cast.kick*.38);
-  cam.quaternion.slerp(view,1-amount)
- }
- cam.fov=57+cast.fov+15*p.boost+5*p.dive+6*p.hit+cinema.fov;
- if(cast.wide>0&&cam.aspect<1.1){
-  const field=360/Math.PI*Math.atan(.542/cam.aspect);
-  cam.fov=mix(cam.fov,clamp(field,cam.fov,106),cast.wide)
- }
- cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=field+min(cast.fov,5)+cinema.fov;
+ cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ riderDepth.value=cast.array?boom.subVectors(center,cam.position).dot(cam.getWorldDirection(probe)):0
 }

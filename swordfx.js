@@ -1,4 +1,17 @@
 // World-space effects, shared by the three spells. All meshes are reused between casts.
+// During an array the camera can be inside the formation. Fade only
+// fragments between the lens and the rider, leaving distant ranks intact.
+const riderDepth={value:0};
+function spellShader(vertex,fragment,uniforms={},options={}){
+ const shaded='uniform float riderDepth;\n'+fragment.replace(/}\s*$/, `
+  if(riderDepth>.01){
+   float z=1./gl_FragCoord.w;
+   gl_FragColor.a*=smoothstep(riderDepth*.84,riderDepth+1.,z);
+   if(gl_FragColor.a<.003)discard;
+  }
+ }`);
+ return shader(vertex,shaded,{...uniforms,riderDepth},options)
+}
 function makeSwordFX(){
  const group=root(scene);
  group.name='青竹剑光';
@@ -61,7 +74,7 @@ function makeSwordFX(){
   }
   const g=geo(vertices,indices);g.setAttribute('metal',new G.Float32BufferAttribute(pigment,1));return g
  }
- const bladeMat=shader(`
+ const bladeMat=spellShader(`
   attribute float metal;
   varying vec3 local,style,normalV,eye;
   varying float part;
@@ -122,7 +135,7 @@ function makeSwordFX(){
 
  // Raised seals sit in a shared world-space basis. Their luminous enamel
  // is procedural and turns independently of the raised rings and finials.
- const seals=pool(new G.CircleGeometry(1,112),shader(`
+ const seals=pool(new G.CircleGeometry(1,112),spellShader(`
   varying vec2 plane;varying vec3 signal;varying float dist;
   void main(){
    vec4 p=instanceMatrix*vec4(position,1.);
@@ -164,10 +177,10 @@ function makeSwordFX(){
    color=mix(mix(vec3(.013,.105,.135),vec3(.28,.14,.045),cloud),color,clamp(glow+l,0.,1.));
    float alpha=clamp(fog+l+glow*.52,0.,1.)*signal.x*smoothstep(.35,3.,dist);
    gl_FragColor=vec4(color,alpha);
-  }`),5,0);
+  }`),6,0);
  Object.assign(seals.material,{side:G.DoubleSide,depthWrite:false,transparent:true,forceSinglePass:true});
  function sealDisc(p,right,deep,r,alpha,clock){
-  if(r<.001||alpha<.01||seals.count>=5)return;
+  if(r<.001||alpha<.01||seals.count>=seals.instanceMatrix.count)return;
   Z.crossVectors(right,deep).normalize();
   obj.quaternion.setFromRotationMatrix(basis.makeBasis(right,deep,Z));
   obj.position.copy(p);obj.scale.setScalar(r);obj.updateMatrix();
@@ -176,7 +189,7 @@ function makeSwordFX(){
  }
  // Four phantom blades per sword. A faceted dart with its own taper and
  // emissive ridge lets all 288 apparitions fly in a single instanced draw.
- const copies=pool(new G.OctahedronGeometry(1),shader(`
+ const copies=pool(new G.OctahedronGeometry(1),spellShader(`
   varying vec3 local,color;varying float dist;
   void main(){
    vec4 p=instanceMatrix*vec4(position,1.);
@@ -199,7 +212,7 @@ function makeSwordFX(){
 
  // The core and the aura share an extruded hexagonal tube. Smooth radial falloff
  // keeps very thin threads readable against both sunlit clouds and dark cliffs.
- const tubeMat=shader(`
+ const tubeMat=spellShader(`
   attribute vec4 dye;attribute vec3 course;
   varying vec4 shade;varying vec3 radial,sight,direction;
   void main(){
@@ -260,7 +273,7 @@ function makeSwordFX(){
   }
  }
  // Reuse the same particle pool for ripples of splinters, stars and water spray.
- const sparks=pool(new G.OctahedronGeometry(1,0),shader(`
+ const sparks=pool(new G.OctahedronGeometry(1,0),spellShader(`
   varying vec3 tint;varying float h,d;
   void main(){
    vec4 q=instanceMatrix*vec4(position,1.);
@@ -280,7 +293,7 @@ function makeSwordFX(){
   const i=sparks.count++;sparks.setMatrixAt(i,obj.matrix);sparks.setColorAt(i,tint.set(c).multiplyScalar(brightness))
  }
  // Crystals have a cut quartz core and independently orbiting smaller shards.
- const jewels=pool(new G.OctahedronGeometry(1,0),shader(`
+ const jewels=pool(new G.OctahedronGeometry(1,0),spellShader(`
   varying vec3 N,P,E;varying float debris;
   void main(){
    vec4 world=instanceMatrix*vec4(position,1.);
@@ -313,7 +326,7 @@ function makeSwordFX(){
  }
  // A turbulent pulse breaks into a porous shell. Surface position and
  // opacity both use the same direction field, including in lake reflections.
- const pulses=pool(new G.SphereGeometry(1,36,20),shader(noiseGL+`
+ const pulses=pool(new G.SphereGeometry(1,36,20),spellShader(noiseGL+`
    varying vec3 radial,eye,style;
    void main(){
     radial=position;style=instanceColor;
@@ -345,7 +358,7 @@ function makeSwordFX(){
   const i=pulses.count++;pulses.setMatrixAt(i,obj.matrix);pulses.instanceColor.setXYZ(i,t,rng(seed)*19,tone)
  }
  // A translucent sphere under the seals provides depth and a cool backdrop even at noon.
- const ether=mesh(group,new G.SphereGeometry(1,48,28),shader(commonVS,commonFS+noiseGL+`
+ const ether=mesh(group,new G.SphereGeometry(1,48,28),spellShader(commonVS,commonFS+noiseGL+`
   uniform float veil;
   void main(){
    vec3 N=normalize(n),eye=normalize(cameraPosition-w);
@@ -365,7 +378,7 @@ function makeSwordFX(){
  }
  // Open, fluted curtains connect the glowing sword tips to the high seal.
  // The two volumes move at different rates and can be viewed from inside.
- const curtains=pool(new G.CylinderGeometry(.96,1.16,1,100,12,true),shader(`
+ const curtains=pool(new G.CylinderGeometry(.96,1.16,1,100,12,true),spellShader(`
   varying vec3 co,style;
   void main(){
    co=position;style=instanceColor;
@@ -396,7 +409,7 @@ function makeSwordFX(){
  }
  // Turbulent blue flame hugs the edges of the great sword. The sheath is an
  // asymmetric hollow mesh aligned with the blade, with waves along its length.
- const flameSheet=mesh(group,new G.CylinderGeometry(1,1,1,58,74,true),shader(noiseGL+`
+ const flameSheet=mesh(group,new G.CylinderGeometry(1,1,1,58,74,true),spellShader(noiseGL+`
   uniform float time;
   varying vec3 loc,eye,normalV;
   void main(){
@@ -436,7 +449,7 @@ function makeSwordFX(){
  }
  // A ring of water is lifted as a broken translucent sheet. The wall
  // folds, tears into droplets and falls as the outer crest travels on.
- const crowns=pool(new G.CylinderGeometry(1,1,1,88,12,true),shader(noiseGL+`
+ const crowns=pool(new G.CylinderGeometry(1,1,1,88,12,true),spellShader(noiseGL+`
   varying vec3 spray,worldPos;
   void main(){
    float a=instanceColor.x,seed=instanceColor.y;

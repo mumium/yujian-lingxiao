@@ -21,6 +21,10 @@ def run(page):
         await new Promise(resolve => requestAnimationFrame(resolve));
         reset();
         window.a = swordArts;
+        window.shoulderView=()=>{
+          const q=player.pos.clone().addScaledVector(UP,1.04+player.spread*.10).project(cam);
+          return q.x<-.13 && q.x>-.46 && Math.abs(q.y)<.62 && Math.abs(q.z)<1
+        };
         window.tick = (seconds,render=true) => {
             if (paused) return;
             let left=seconds;
@@ -94,7 +98,7 @@ def run(page):
     assert js("a.casts.length===1 && a.fx.blades.count===72 && a.fx.seals.count===5")
     js("tick(.42)")
     assert js("""a.fx.blades.count===72 && a.fx.copies.count===0 && a.fx.seals.count===5 &&
-        a.gesture.elevation>.05 && a.fx.threads.geometry.drawRange.count>20000 &&
+        shoulderView() && a.gesture.elevation>0 && a.gesture.elevation<.07 && a.fx.threads.geometry.drawRange.count>20000 &&
         a.fx.blades.instanceMatrix.array.slice(0,72*16).every((v,i)=>i%16!==5||v<0)""")
     js("tick(1.02)")
     assert js("""a.fx.blades.count===72 && a.fx.copies.count===288 &&
@@ -129,7 +133,7 @@ def run(page):
     key.press("k")
     js("tick(.18)")
     assert js("player.warp && !a.fx.group.visible && !a.casts.length && !a.crystals.length")
-    assert js("!a.fx.seals.count && !a.fx.copies.count && !a.gesture.shoulder")
+    assert js("!a.fx.seals.count && !a.fx.copies.count && !riderDepth.value")
     js("tick(1.86)")
     assert js("!player.warp && player.night")
     key.press("j")
@@ -196,7 +200,7 @@ def run(page):
     key.up("s")
     key.up("Shift")
     js("orbit.yaw+=Math.PI;tick(.5)")
-    assert js("a.casts[0].point.equals(fixedPoint) && !a.gesture.shoulder && !a.gesture.elevation")
+    assert js("a.casts[0].point.equals(fixedPoint) && shoulderView() && !a.gesture.elevation")
     js("tick(.08)")
     assert js("!a.crystals.length && a.impacts.some(i=>i.heavy && i.point.equals(fixedPoint))")
     js("startCase(1);setView(0,-.35)")
@@ -209,22 +213,26 @@ def run(page):
     assert js("a.fx.copies.count===288")
     key.press("Space")
     js("tick(.05)")
-    assert js("!a.casts.length && !a.fx.copies.count && !a.fx.seals.count && !a.gesture.shoulder")
+    assert js("!a.casts.length && !a.fx.copies.count && !a.fx.seals.count && !riderDepth.value")
     print("Fixed array while retreating, water strike and mid-split leap passed")
 
     for zone in (1,4):
-        js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+3;setView(.15,-1.38)}""",zone)
+        js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+3;setView(.15,-1.38);
+            draw(0);window.beforeCast=cam.position.clone();window.baseFOV=cam.fov}""",zone)
         key.press("l")
         js("tick(1.1)")
         assert js("""a.casts[0].f.U.equals(UP) && a.casts[0].visualSpan>=158 &&
-            a.gesture.overlook>.95 && cam.position.distanceTo(player.pos)>80 &&
-            a.fx.blades.count===72 && a.fx.seals.count===5""")
-        js("tick(2.16)")
+            shoulderView() && riderDepth.value>0 &&
+            a.fx.blades.count===72 && a.fx.seals.count===6""")
+        for interval in (.6,.42,.42,.35,.37):
+            js("tick(%s)" % interval)
+            assert js("""shoulderView() && cam.position.distanceTo(beforeCast)<.001 &&
+                Math.abs(cam.fov-baseFOV)<=5 && cam.quaternion.angleTo(player.frame)<.08""")
         assert js("""a.fx.blades.count===1 && a.fx.blades.instanceMatrix.array[5]<-90 &&
             a.impacts.some(i=>i.heavy && i.point.equals(a.casts[0].point))""")
         js("tick(1.32)")
-        assert js("!a.gesture.overlook && cam.position.distanceTo(player.pos)<10")
-    print("Vertical sky strike and camera recovery over close water and grass passed")
+        assert js("!riderDepth.value && shoulderView() && cam.position.distanceTo(beforeCast)<.001")
+    print("Stable shoulder shot during vertical sky strikes over water and grass passed")
 
     js("startCase(1);setView(0,-.60)")
     key.down("w")

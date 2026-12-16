@@ -230,7 +230,10 @@ function makeSwordPainter(fx){
   flash(p.clone().addScaledVector(f.F,-radius),a,b,radius*.65,0xffc5ff,.86)
  }
  function impact(effect,t){
-  const {point:p,f,size:r,heavy,seed,type}=effect;
+  const {point:p,f,heavy,seed,type}=effect;
+  // The hit radius stays physical. Keep local spray and flash readable
+  // even when the player casts straight down at their feet.
+  const r=effect.array?min(effect.size,1.4+.21*p.distanceTo(player.pos)):effect.size;
   const water=type==='water',gem=type==='crystal',earth=type==='land'||type==='stone';
   const t1=t/(heavy?1.15:water?.94:.65);
   if(t1>=1)return;

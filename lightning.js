@@ -32,6 +32,7 @@ const thunder=(()=>{
   }`,`
   varying vec3 offset,direction,eye;
   varying float gain,warmth,fade;
+  uniform float riderDepth;
   void main(){
    vec3 lat=cross(direction,eye);
    float d=abs(dot(offset,lat))/max(.00001,length(lat));
@@ -46,8 +47,9 @@ const thunder=(()=>{
    vec3 c=mix(tint,mix(vec3(.87,.974,1.),vec3(1.,.97,.71),warmth),core*.94);
    c+=vec3(.13,.12,.17)*core*power;
    float a=(.46*aura+.52*sheath+.97*core)*power*fade;
+   if(warmth>.5&&riderDepth>.01)a*=smoothstep(riderDepth*.84,riderDepth+1.,1./gl_FragCoord.w);
    gl_FragColor=vec4(c,clamp(a,0.,1.));
-  }`,{},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
+  }`,{riderDepth},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
  const net=mesh(field,geometry,material);net.frustumCulled=false;net.renderOrder=6;
  const cosines=Array.from({length:sides},(_,k)=>cos(k*TAU/sides));
  const sines=Array.from({length:sides},(_,k)=>sin(k*TAU/sides));

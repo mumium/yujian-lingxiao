@@ -40,6 +40,11 @@ def run(page):
         }
     }""")
     assert js("foley.loaded && $('loadTrack').getAttribute('aria-valuenow')==='100' && $('loadNumber').textContent==='100%'")
+    js("""window.onShoulder=()=>{
+        const q=player.pos.clone().addScaledVector(UP,1.04+player.spread*.10).project(cam);
+        return q.x<-.12 && q.x>-.46 && Math.abs(q.y)<.6 && Math.abs(q.z)<1
+    }""")
+    assert js("onShoulder()")
     original = js("poseInfo()")
     js("tick(5)")
     assert js("poseInfo()") == original and original[:4]==[0,36,208,0]
@@ -47,6 +52,7 @@ def run(page):
     mouse.move(317,375)
     mouse.move(787,234,steps=7)
     js("tick(.5)")
+    assert js("onShoulder()")
     moved = js("poseInfo()")
     assert moved[:4]==original[:4] and moved[4]>.75 and moved[5]>.09, moved
     assert js("Math.abs(player.heading)<.001 && player.avatar.angleTo(player.frame)>.75")
@@ -99,6 +105,7 @@ def run(page):
     assert js("!orbit.portrait")
     key.press('e')
     js('tick(.244)')
+    assert js("onShoulder()")
     assert js('thunder.net.visible && thunder.net.geometry.drawRange.count>0 && player.spread>.7')
     key.press('e')
     js('tick(1.01)')
@@ -148,6 +155,7 @@ def run(page):
             key.press("Space")
             js("tick(1.03)")
             assert js("player.pos.distanceTo(start)===0 && !player.warp && !rift.group.visible && player.score===0 && player.distance===3000 && Math.abs(cam.fov-57)<.01")
+            assert js("onShoulder()"), (zone,direction)
     print("20 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
     for zoom in [.56,3.2]:
         js("z=>{fresh();orbit.range=z;tick(.04)}",zoom)
@@ -156,7 +164,8 @@ def run(page):
         assert js("cam.position.distanceTo(player.pos)>7 && cam.position.distanceTo(player.pos)<14")
         js("tick(.82)")
         assert js("orbit.range")==zoom
-        assert js("Math.abs(cam.position.z-player.pos.z-6.70*orbit.range)<.01")
+        assert js("onShoulder()")
+        assert js("Math.abs(cam.position.z-player.pos.z-7.67*orbit.range)<.01")
     print("Camera zoom restoration after both wide and close leaps passed")
     js("fresh(1,false);setView(Math.PI*.5,0);tick(.1);mark()")
     key.press("Space")

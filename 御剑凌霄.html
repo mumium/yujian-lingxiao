@@ -1971,6 +1971,19 @@ function toggleMusic(){
 </script>
 <script>
 // World-space effects, shared by the three spells. All meshes are reused between casts.
+// During an array the camera can be inside the formation. Fade only
+// fragments between the lens and the rider, leaving distant ranks intact.
+const riderDepth={value:0};
+function spellShader(vertex,fragment,uniforms={},options={}){
+ const shaded='uniform float riderDepth;\n'+fragment.replace(/}\s*$/, `
+  if(riderDepth>.01){
+   float z=1./gl_FragCoord.w;
+   gl_FragColor.a*=smoothstep(riderDepth*.84,riderDepth+1.,z);
+   if(gl_FragColor.a<.003)discard;
+  }
+ }`);
+ return shader(vertex,shaded,{...uniforms,riderDepth},options)
+}
 function makeSwordFX(){
  const group=root(scene);
  group.name='青竹剑光';
@@ -2033,7 +2046,7 @@ function makeSwordFX(){
   }
   const g=geo(vertices,indices);g.setAttribute('metal',new G.Float32BufferAttribute(pigment,1));return g
  }
- const bladeMat=shader(`
+ const bladeMat=spellShader(`
   attribute float metal;
   varying vec3 local,style,normalV,eye;
   varying float part;
@@ -2094,7 +2107,7 @@ function makeSwordFX(){
 
  // Raised seals sit in a shared world-space basis. Their luminous enamel
  // is procedural and turns independently of the raised rings and finials.
- const seals=pool(new G.CircleGeometry(1,112),shader(`
+ const seals=pool(new G.CircleGeometry(1,112),spellShader(`
   varying vec2 plane;varying vec3 signal;varying float dist;
   void main(){
    vec4 p=instanceMatrix*vec4(position,1.);
@@ -2136,10 +2149,10 @@ function makeSwordFX(){
    color=mix(mix(vec3(.013,.105,.135),vec3(.28,.14,.045),cloud),color,clamp(glow+l,0.,1.));
    float alpha=clamp(fog+l+glow*.52,0.,1.)*signal.x*smoothstep(.35,3.,dist);
    gl_FragColor=vec4(color,alpha);
-  }`),5,0);
+  }`),6,0);
  Object.assign(seals.material,{side:G.DoubleSide,depthWrite:false,transparent:true,forceSinglePass:true});
  function sealDisc(p,right,deep,r,alpha,clock){
-  if(r<.001||alpha<.01||seals.count>=5)return;
+  if(r<.001||alpha<.01||seals.count>=seals.instanceMatrix.count)return;
   Z.crossVectors(right,deep).normalize();
   obj.quaternion.setFromRotationMatrix(basis.makeBasis(right,deep,Z));
   obj.position.copy(p);obj.scale.setScalar(r);obj.updateMatrix();
@@ -2148,7 +2161,7 @@ function makeSwordFX(){
  }
  // Four phantom blades per sword. A faceted dart with its own taper and
  // emissive ridge lets all 288 apparitions fly in a single instanced draw.
- const copies=pool(new G.OctahedronGeometry(1),shader(`
+ const copies=pool(new G.OctahedronGeometry(1),spellShader(`
   varying vec3 local,color;varying float dist;
   void main(){
    vec4 p=instanceMatrix*vec4(position,1.);
@@ -2171,7 +2184,7 @@ function makeSwordFX(){
 
  // The core and the aura share an extruded hexagonal tube. Smooth radial falloff
  // keeps very thin threads readable against both sunlit clouds and dark cliffs.
- const tubeMat=shader(`
+ const tubeMat=spellShader(`
   attribute vec4 dye;attribute vec3 course;
   varying vec4 shade;varying vec3 radial,sight,direction;
   void main(){
@@ -2232,7 +2245,7 @@ function makeSwordFX(){
   }
  }
  // Reuse the same particle pool for ripples of splinters, stars and water spray.
- const sparks=pool(new G.OctahedronGeometry(1,0),shader(`
+ const sparks=pool(new G.OctahedronGeometry(1,0),spellShader(`
   varying vec3 tint;varying float h,d;
   void main(){
    vec4 q=instanceMatrix*vec4(position,1.);
@@ -2252,7 +2265,7 @@ function makeSwordFX(){
   const i=sparks.count++;sparks.setMatrixAt(i,obj.matrix);sparks.setColorAt(i,tint.set(c).multiplyScalar(brightness))
  }
  // Crystals have a cut quartz core and independently orbiting smaller shards.
- const jewels=pool(new G.OctahedronGeometry(1,0),shader(`
+ const jewels=pool(new G.OctahedronGeometry(1,0),spellShader(`
   varying vec3 N,P,E;varying float debris;
   void main(){
    vec4 world=instanceMatrix*vec4(position,1.);
@@ -2285,7 +2298,7 @@ function makeSwordFX(){
  }
  // A turbulent pulse breaks into a porous shell. Surface position and
  // opacity both use the same direction field, including in lake reflections.
- const pulses=pool(new G.SphereGeometry(1,36,20),shader(noiseGL+`
+ const pulses=pool(new G.SphereGeometry(1,36,20),spellShader(noiseGL+`
    varying vec3 radial,eye,style;
    void main(){
     radial=position;style=instanceColor;
@@ -2317,7 +2330,7 @@ function makeSwordFX(){
   const i=pulses.count++;pulses.setMatrixAt(i,obj.matrix);pulses.instanceColor.setXYZ(i,t,rng(seed)*19,tone)
  }
  // A translucent sphere under the seals provides depth and a cool backdrop even at noon.
- const ether=mesh(group,new G.SphereGeometry(1,48,28),shader(commonVS,commonFS+noiseGL+`
+ const ether=mesh(group,new G.SphereGeometry(1,48,28),spellShader(commonVS,commonFS+noiseGL+`
   uniform float veil;
   void main(){
    vec3 N=normalize(n),eye=normalize(cameraPosition-w);
@@ -2337,7 +2350,7 @@ function makeSwordFX(){
  }
  // Open, fluted curtains connect the glowing sword tips to the high seal.
  // The two volumes move at different rates and can be viewed from inside.
- const curtains=pool(new G.CylinderGeometry(.96,1.16,1,100,12,true),shader(`
+ const curtains=pool(new G.CylinderGeometry(.96,1.16,1,100,12,true),spellShader(`
   varying vec3 co,style;
   void main(){
    co=position;style=instanceColor;
@@ -2368,7 +2381,7 @@ function makeSwordFX(){
  }
  // Turbulent blue flame hugs the edges of the great sword. The sheath is an
  // asymmetric hollow mesh aligned with the blade, with waves along its length.
- const flameSheet=mesh(group,new G.CylinderGeometry(1,1,1,58,74,true),shader(noiseGL+`
+ const flameSheet=mesh(group,new G.CylinderGeometry(1,1,1,58,74,true),spellShader(noiseGL+`
   uniform float time;
   varying vec3 loc,eye,normalV;
   void main(){
@@ -2408,7 +2421,7 @@ function makeSwordFX(){
  }
  // A ring of water is lifted as a broken translucent sheet. The wall
  // folds, tears into droplets and falls as the outer crest travels on.
- const crowns=pool(new G.CylinderGeometry(1,1,1,88,12,true),shader(noiseGL+`
+ const crowns=pool(new G.CylinderGeometry(1,1,1,88,12,true),spellShader(noiseGL+`
   varying vec3 spray,worldPos;
   void main(){
    float a=instanceColor.x,seed=instanceColor.y;
@@ -2569,19 +2582,32 @@ function makeDaGeng(fx,kit){
  }
  function array(c,t,f){
   const {R:X,U:Y,F:Z}=c.f,H=c.radius,D=c.visualSpan;
+  // Thin the converging trails close to the rider, without scaling the array.
+  c.strandSpan=min(D,5+c.point.distanceTo(f.o));
   const open=ramp(.12,.71,t),ready=ramp(.52,1.41,t);
   const pivot=ramp(1.34,2.04,t),fold=ramp(2.13,2.53,t),breakout=ramp(2.52,2.88,t);
   const finish=1-ramp(3.35,DA_GENG.end,t);
   const rise=ramp(0,.32,t);
   const charge=ramp(.87,1.75,t);
   const anchor=c.center.clone().lerp(c.point,ramp(1.96,2.52,t));
-  const above=anchor.clone().addScaledVector(Y,D*.284).addScaledVector(Z,-D*.162);
+  const above=anchor.clone().addScaledVector(Y,D*.266).addScaledVector(Z,-D*.127);
   const canopy=above.clone().lerp(anchor,pivot).addScaledVector(Y,H*.08*sin(Math.PI*pivot));
   const plane=radial(Z,Y,mix(0,-1.57,pivot));
   const extent=mix(.43,1,open);
   const field=rise*(1-ramp(3.17,4.1,t));
   veil(anchor.clone().addScaledVector(Y,D*.16),D*.78,c.type==='array'?.91*field:0);
   invocation(t,f,above,H);
+  // An inner seal on the ground shows the selected point when the
+  // overhead canopy is outside the shoulder camera's field of view.
+  if(c.type==='land'||c.type==='water'){
+   const reach=c.point.distanceTo(c.f.o);
+   const power=(1-ramp(.38,.86,reach/D))*open*(1-ramp(3.2,3.83,t));
+   if(power>.01){
+    const floor=c.point.clone().addScaledVector(Y,c.type==='land'?.81:.13);
+    const r=min(D*.18,2.05+.38*reach)*(.3+.7*open)*(1-.21*fold);
+    seal(floor,X,Z,r,power*.84,-t,true)
+   }
+  }
   const curtain=rise*(1-ramp(1.41,2.09,t));
   fx.curtain(above,Y,D*.35,D*.427,.58*curtain,t,charge*.53);
   fx.curtain(above,Y,D*.19,D*.315,.51*curtain,-t,.85);
@@ -2594,7 +2620,7 @@ function makeDaGeng(fx,kit){
    const b=side*(near?.484:.49)*(1-.63*pivot);
    const sat=anchor.clone().addScaledVector(X,D*b)
     .addScaledVector(Y,D*((near?.171:.128)+.02*sin(t*2+j)))
-    .addScaledVector(Z,(near?-.445:.049)*D).lerp(canopy,pivot);
+    .addScaledVector(Z,(near?-.405:.049)*D).lerp(canopy,pivot);
    const axisZ=radial(Z,Y,-.32+.09*cos(j*4+t));
    seal(sat,X,axisZ,D*(near?.074:.101)*(.43+.57*enter),scale,-t*1.29+j,false);
    if(scale>.05){
@@ -2673,11 +2699,11 @@ function makeDaGeng(fx,kit){
    const angle=fan+TAU*(n*.2)/72+.008*sin(j*8);
    const spoke=radial(X,Y,angle);
    const coord=n===0?head:spoke.clone().addScaledVector(Z,(rng(key+41)-.5)*2.65).normalize();
-   const length=D*(.042+.071*rng(key+13));
+   const length=c.strandSpan*(.042+.071*rng(key+13));
    const offset=(.105+.439*ring)*(1-.99*fold);
    const pos=sword.clone().lerp(anchor.clone().addScaledVector(coord,D*offset),split);
    if(n>0&&fold<1){
-    const r=D*(.0013+.0021*ring)*split;
+    const r=c.strandSpan*(.0013+.0021*ring)*split;
     phantom(pos,coord,length*split*(1-.93*fold),r,split);
     path([pos.clone().addScaledVector(coord,-length*.55),pos,pos.clone().addScaledVector(coord,length*(.62+fold*.32))],
       r*1.55,j%3?gold:ivory,split*.78,swell)
@@ -2691,26 +2717,27 @@ function makeDaGeng(fx,kit){
     const back=front.clone().addScaledVector(coord,-D*min(u*.4,(.064+.15*ring))*fly);
     const bright=fly*(1-ramp(2.79,3.15,t));
     if(n===0&&i%9===0){
-     blade(front,coord,facing,D*.18*fly*burst,1,.95,1.35);
+     blade(front,coord,facing,c.strandSpan*.18*fly*burst,1,.95,1.35);
     }else if(n>0&&fold>=1){
-     phantom(front,coord,length*fly,D*.0026,bright)
+     phantom(front,coord,length*fly,c.strandSpan*.0026,bright)
     }
-    path([front,back],D*(n?.0024:.0045),j%5?ivory:gold,bright,taper);
-    spark(front,coord,D*.00145*bright,D*.019*bright,ivory)
+    path([front,back],c.strandSpan*(n?.0024:.0045),j%5?ivory:gold,bright,taper);
+    spark(front,coord,c.strandSpan*.00145*bright,c.strandSpan*.019*bright,ivory)
    }
   }
  }
  function finale(c,t,f,fade){
   if(t<2.17||fade<=0)return;
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan,O=c.point;
+  const detail=c.strandSpan;
   const flare=ramp(2.18,2.54,t)*(1-ramp(2.54,2.98,t));
   const summon=ramp(2.51,2.92,t);
   const strike=ramp(2.94,DA_GENG.strike,t);
   const split=1-ramp(3.27,3.93,t);
   if(flare>0){
-   flash(O,X,Y,D*.33*flare,ivory,flare);
+   flash(O,X,Y,detail*.33*flare,ivory,flare);
    const charge=clamp((t-2.41)/.52);
-   if(t>2.41)pulse(O,D*(.061+.34*charge),charge,379,1)
+   if(t>2.41)pulse(O,detail*(.061+.34*charge),charge,379,1)
   }
   if(!summon)return;
   const target=O.clone().addScaledVector(Y,D*.56*(1-strike));
@@ -2723,16 +2750,16 @@ function makeDaGeng(fx,kit){
    fx.curtain(summit,Y,D*.144,D*.557,.7*strength,t*2,.85);
    seal(summit,X,Z,D*.267*(.67+.33*summon),strength,t*2.3,true);
    blade(crest,Y.clone().negate(),Z,size,.18,1,3.71,0);
-   path([crest.clone().addScaledVector(Y,size*.45),center,target],size*.103,ivory,.53*strength,swell);
+   path([crest.clone().addScaledVector(Y,size*.45),center,target],min(size*.103,detail*.061),ivory,.53*strength,swell);
    for(let j=0;j<8;j++){
     const phi=j*TAU/8+t*4.2;
     const start=target.clone().addScaledVector(radial(X,Z,phi),D*.013);
     const end=start.clone().addScaledVector(Y,D*.438);
     const mid=start.clone().lerp(end,.54).addScaledVector(radial(X,Z,phi),D*(.066+.041*sin(j)));
-    thunder.arc([start,mid,end],D*.0013,D*.045,57*j+Math.floor(t*11),strength,1,4,6);
+    thunder.arc([start,mid,end],detail*.0013,D*.045,57*j+Math.floor(t*11),strength,1,4,6);
     const curl=curve(18,u=>target.clone().addScaledVector(Y,size*u)
      .addScaledVector(radial(X,Z,phi+5.1*u),size*.107*swell(u)));
-    path(curl,D*.0018,j%3?ice:gold,strength,swell)
+    path(curl,detail*.0018,j%3?ice:gold,strength,swell)
    }
   }
   const hit=ramp(3.12,DA_GENG.strike,t)*fade;
@@ -2741,17 +2768,17 @@ function makeDaGeng(fx,kit){
    const low=O.y-groundAt(O.x,O.z)<D*.06;
    const up=low?UP:Y,side=low?EAST:X,depth=low?FRONT:Z;
    const origin=O.clone().addScaledVector(up,.23);
-   const p=origin.clone().addScaledVector(up,.027*D);
-   flash(p,X,Y,D*(.37+.38*wave),ivory,hit);
+   const p=origin.clone().addScaledVector(up,.027*detail);
+   flash(p,X,Y,detail*(.37+.38*wave),ivory,hit);
    for(let j=0;j<3;j++){
     const radius=D*(.04+(.65-.115*j)*wave);
-    arc(p,side,depth,radius,D*(.009-.002*j),j===1?jade:gold,hit*(1-wave))
+    arc(p,side,depth,radius,detail*(.009-.002*j),j===1?jade:gold,hit*(1-wave))
    }
    for(let i=0;i<220;i++){
     const a=2.39996*i+.53*wave;
     const d=radial(side,depth,a).addScaledVector(up,rng(i)*1.6).normalize();
     const q=p.clone().addScaledVector(d,D*wave*(.1+.53*rng(i+171)));
-    spark(q,d,D*.0025*hit,D*(.017+.041*rng(i*13))*hit,i%3?gold:ice)
+    spark(q,d,detail*.0025*hit,detail*(.017+.041*rng(i*13))*hit,i%3?gold:ice)
    }
    illuminate(at(f,.11,.65,.21),gold,hit*5.6)
   }
@@ -2993,7 +3020,10 @@ function makeSwordPainter(fx){
   flash(p.clone().addScaledVector(f.F,-radius),a,b,radius*.65,0xffc5ff,.86)
  }
  function impact(effect,t){
-  const {point:p,f,size:r,heavy,seed,type}=effect;
+  const {point:p,f,heavy,seed,type}=effect;
+  // The hit radius stays physical. Keep local spray and flash readable
+  // even when the player casts straight down at their feet.
+  const r=effect.array?min(effect.size,1.4+.21*p.distanceTo(player.pos)):effect.size;
   const water=type==='water',gem=type==='crystal',earth=type==='land'||type==='stone';
   const t1=t/(heavy?1.15:water?.94:.65);
   if(t1>=1)return;
@@ -3074,7 +3104,7 @@ const swordArts=(()=>{
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
  const approach=V();
- const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0,elevation:0,shoulder:0,overlook:0,formation:null};
+ const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0};
  let pointer=null,shattered=0,lastImpactSound=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
@@ -3219,7 +3249,7 @@ const swordArts=(()=>{
    if(!heavy)foley.play('hit',.17,1.13+.2*rng(seed));
    if(!crystals.length){$('practice').setAttribute('aria-pressed','false');notify('灵晶尽破　·　再按 T 试剑',1.15)}
   }
-  if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed});
+  if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed,array:all});
   if(type!=='air'||heavy)burstSound(heavy,type)
  }
  function cast(k){
@@ -3392,9 +3422,6 @@ const swordArts=(()=>{
   for(const c of crystals)paint.crystal(c,T-c.born);
   for(const c of casts){
    const t=c.phase;
-   // Open the framing briefly on tall viewports. Overlapping casts share it.
-   const end=[.84,1.29,DA_GENG.strike][c.kind];
-   gesture.wide=max(gesture.wide,ramp(0,.21,t)*(1-ramp(end,end+.51,t)));
    if(c.kind===0){
     gesture.hand=max(gesture.hand,ramp(0,.24,t)*(1-ramp(.52,.84,t)));
     paint.volley(c,t,f)
@@ -3410,17 +3437,15 @@ const swordArts=(()=>{
     const finish=ramp(2.51,2.9,t)*(1-ramp(3.07,3.65,t));
     gesture.seal=ramp(0,.23,t)*(1-ramp(.95,1.48,t));
     gesture.hand=max(gesture.hand,ramp(2.2,2.58,t)*(1-ramp(3.23,3.62,t)));
-    gesture.elevation=(.098*span+.117*finish)*look;
-    gesture.shoulder=ramp(.04,.87,t)*(1-ramp(3.3,4.11,t))*look;
-    gesture.fov+=(5.4*span+3.2*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
-      +7.8*exp(-abs(t-2.57)*9)+6.5*finish+6.3*exp(-abs(t-DA_GENG.strike)*9))*look;
-    gesture.kick+=(.009*exp(-abs(t-2.54)*20)+.026*exp(-abs(t-DA_GENG.strike)*13))*look;
+    // A small vertical allowance for the canopy. The rider stays at the
+    // same shoulder distance and yaw throughout the strike.
+    gesture.elevation=(.059*span+.063*finish)*look;
+    gesture.fov+=(4.2*span+1.8*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
+      +2.1*exp(-abs(t-2.57)*9)+3.5*finish+1.3*exp(-abs(t-DA_GENG.strike)*9))*look;
+    gesture.kick+=(.006*exp(-abs(t-2.54)*20)+.014*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
     c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
-    const near=1-ramp(.64,.99,c.point.distanceTo(f.o)/c.visualSpan);
-    const pitch=surface?ramp(.08,.48,-c.aim.y):0;
-    gesture.overlook=max(near,pitch)*ramp(.02,.69,t)*(1-ramp(3.48,4.14,t))*look;
-    gesture.formation=c;
+    gesture.array=1;
     paint.array(c,t,f)
    }
   }
@@ -3496,6 +3521,7 @@ const thunder=(()=>{
   }`,`
   varying vec3 offset,direction,eye;
   varying float gain,warmth,fade;
+  uniform float riderDepth;
   void main(){
    vec3 lat=cross(direction,eye);
    float d=abs(dot(offset,lat))/max(.00001,length(lat));
@@ -3510,8 +3536,9 @@ const thunder=(()=>{
    vec3 c=mix(tint,mix(vec3(.87,.974,1.),vec3(1.,.97,.71),warmth),core*.94);
    c+=vec3(.13,.12,.17)*core*power;
    float a=(.46*aura+.52*sheath+.97*core)*power*fade;
+   if(warmth>.5&&riderDepth>.01)a*=smoothstep(riderDepth*.84,riderDepth+1.,1./gl_FragCoord.w);
    gl_FragColor=vec4(c,clamp(a,0.,1.));
-  }`,{},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
+  }`,{riderDepth},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
  const net=mesh(field,geometry,material);net.frustumCulled=false;net.renderOrder=6;
  const cosines=Array.from({length:sides},(_,k)=>cos(k*TAU/sides));
  const sines=Array.from({length:sides},(_,k)=>sin(k*TAU/sides));
@@ -4008,7 +4035,7 @@ const rift=(()=>{
   wrapWorld(pos);
   const floor=groundAt(pos.x,pos.z);
   let clear=max(floor+(floor>.01?19:11),floor+14+27*abs(front.y));
-  const arm=max(10.8*clamp(orbit.range,.86,1.31),7.8*orbit.range)*max(1,1.05/max(.85,cam.aspect));
+  const arm=max(12.4*clamp(orbit.range,.86,1.16),8.9*orbit.range)*max(1,1.05/max(.85,cam.aspect));
   for(let i=0;i<16;i++){
    const dx=cos(i*TAU/16),dz=sin(i*TAU/16);
    for(const r of [5,12,22,36]){
@@ -4328,38 +4355,27 @@ function cameraPose(p){
  const center=p.pos.clone().addScaledVector(UP,close?1.41+p.spread*.17:1.04+p.spread*.10);
  // Temporarily frame the cut for the shockwave. Keep the player's wheel
  // setting, including any new zoom input during the recoil.
- const range=p.warp?mix(clamp(orbit.range,.86,1.31),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
- let d=(6.25+.63*p.boost+.45*p.spread)*range*max(1,1.05/a);
- d*=cinema.distance*(1+.145*cast.shoulder);
- const height=d*(close?.007:.137);
- cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+cast.shoulder*.218*d*min(1,cam.aspect));
+ const range=p.warp?mix(clamp(orbit.range,.86,1.16),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
+ const d=(6.25+.63*p.boost+1.42*p.spread)*range*max(1,1.05/a)*cinema.distance;
+ // A fixed shoulder line in the camera's horizontal frame, independent
+ // of banking, attack direction, and the rider's movement or facing.
+ const baseFov=close?57:clamp(360/Math.PI*Math.atan(.51/cam.aspect),57,96);
+ const field=baseFov+15*p.boost+5*p.dive+6*p.hit;
+ const halfWidth=d*Math.tan(field*Math.PI/360)*cam.aspect;
+ const shoulder=min(d*.38,halfWidth*(close?.18:.31-.063*p.spread));
+ const height=d*(close?.007:.14);
+ cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+shoulder);
  if(clearCameraArm(center)){
   cam.up.copy(UP);
-  const offset=min(height,.14*cam.position.distanceTo(center));
-  cam.lookAt(probe.copy(center).addScaledVector(u,offset))
+  const dist=cam.position.distanceTo(center);
+  const offset=min(height,.14*dist);
+  cam.lookAt(probe.copy(center).addScaledVector(u,offset).addScaledVector(r,min(shoulder,dist*shoulder/d)))
  }else cam.quaternion.copy(p.frame);
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
- // A low or steep cast needs room above the impact. The camera eases
- // out behind the rider, leaving both the aim and movement frame untouched.
- if(cast.overlook>0){
-  const c=cast.formation,amount=cast.overlook,size=c.visualSpan;
-  const view=cam.quaternion.clone();
-  const back=c.point.clone().addScaledVector(c.f.F,-size*.77).addScaledVector(c.f.R,-size*.056);
-  back.y=max(center.y+3,c.point.y+size*.99,groundAt(back.x,back.z)+5);
-  cam.position.lerp(back,amount);
-  clearCameraArm(center);
-  cam.up.copy(UP);
-  cam.lookAt(probe.copy(c.point).addScaledVector(UP,size*.208));
-  cam.rotateX(-cast.kick);cam.rotateZ(cast.kick*.38);
-  cam.quaternion.slerp(view,1-amount)
- }
- cam.fov=57+cast.fov+15*p.boost+5*p.dive+6*p.hit+cinema.fov;
- if(cast.wide>0&&cam.aspect<1.1){
-  const field=360/Math.PI*Math.atan(.542/cam.aspect);
-  cam.fov=mix(cam.fov,clamp(field,cam.fov,106),cast.wide)
- }
- cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=field+min(cast.fov,5)+cinema.fov;
+ cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ riderDepth.value=cast.array?boom.subVectors(center,cam.position).dot(cam.getWorldDirection(probe)):0
 }
 
 </script>

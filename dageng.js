@@ -64,19 +64,32 @@ function makeDaGeng(fx,kit){
  }
  function array(c,t,f){
   const {R:X,U:Y,F:Z}=c.f,H=c.radius,D=c.visualSpan;
+  // Thin the converging trails close to the rider, without scaling the array.
+  c.strandSpan=min(D,5+c.point.distanceTo(f.o));
   const open=ramp(.12,.71,t),ready=ramp(.52,1.41,t);
   const pivot=ramp(1.34,2.04,t),fold=ramp(2.13,2.53,t),breakout=ramp(2.52,2.88,t);
   const finish=1-ramp(3.35,DA_GENG.end,t);
   const rise=ramp(0,.32,t);
   const charge=ramp(.87,1.75,t);
   const anchor=c.center.clone().lerp(c.point,ramp(1.96,2.52,t));
-  const above=anchor.clone().addScaledVector(Y,D*.284).addScaledVector(Z,-D*.162);
+  const above=anchor.clone().addScaledVector(Y,D*.266).addScaledVector(Z,-D*.127);
   const canopy=above.clone().lerp(anchor,pivot).addScaledVector(Y,H*.08*sin(Math.PI*pivot));
   const plane=radial(Z,Y,mix(0,-1.57,pivot));
   const extent=mix(.43,1,open);
   const field=rise*(1-ramp(3.17,4.1,t));
   veil(anchor.clone().addScaledVector(Y,D*.16),D*.78,c.type==='array'?.91*field:0);
   invocation(t,f,above,H);
+  // An inner seal on the ground shows the selected point when the
+  // overhead canopy is outside the shoulder camera's field of view.
+  if(c.type==='land'||c.type==='water'){
+   const reach=c.point.distanceTo(c.f.o);
+   const power=(1-ramp(.38,.86,reach/D))*open*(1-ramp(3.2,3.83,t));
+   if(power>.01){
+    const floor=c.point.clone().addScaledVector(Y,c.type==='land'?.81:.13);
+    const r=min(D*.18,2.05+.38*reach)*(.3+.7*open)*(1-.21*fold);
+    seal(floor,X,Z,r,power*.84,-t,true)
+   }
+  }
   const curtain=rise*(1-ramp(1.41,2.09,t));
   fx.curtain(above,Y,D*.35,D*.427,.58*curtain,t,charge*.53);
   fx.curtain(above,Y,D*.19,D*.315,.51*curtain,-t,.85);
@@ -89,7 +102,7 @@ function makeDaGeng(fx,kit){
    const b=side*(near?.484:.49)*(1-.63*pivot);
    const sat=anchor.clone().addScaledVector(X,D*b)
     .addScaledVector(Y,D*((near?.171:.128)+.02*sin(t*2+j)))
-    .addScaledVector(Z,(near?-.445:.049)*D).lerp(canopy,pivot);
+    .addScaledVector(Z,(near?-.405:.049)*D).lerp(canopy,pivot);
    const axisZ=radial(Z,Y,-.32+.09*cos(j*4+t));
    seal(sat,X,axisZ,D*(near?.074:.101)*(.43+.57*enter),scale,-t*1.29+j,false);
    if(scale>.05){
@@ -168,11 +181,11 @@ function makeDaGeng(fx,kit){
    const angle=fan+TAU*(n*.2)/72+.008*sin(j*8);
    const spoke=radial(X,Y,angle);
    const coord=n===0?head:spoke.clone().addScaledVector(Z,(rng(key+41)-.5)*2.65).normalize();
-   const length=D*(.042+.071*rng(key+13));
+   const length=c.strandSpan*(.042+.071*rng(key+13));
    const offset=(.105+.439*ring)*(1-.99*fold);
    const pos=sword.clone().lerp(anchor.clone().addScaledVector(coord,D*offset),split);
    if(n>0&&fold<1){
-    const r=D*(.0013+.0021*ring)*split;
+    const r=c.strandSpan*(.0013+.0021*ring)*split;
     phantom(pos,coord,length*split*(1-.93*fold),r,split);
     path([pos.clone().addScaledVector(coord,-length*.55),pos,pos.clone().addScaledVector(coord,length*(.62+fold*.32))],
       r*1.55,j%3?gold:ivory,split*.78,swell)
@@ -186,26 +199,27 @@ function makeDaGeng(fx,kit){
     const back=front.clone().addScaledVector(coord,-D*min(u*.4,(.064+.15*ring))*fly);
     const bright=fly*(1-ramp(2.79,3.15,t));
     if(n===0&&i%9===0){
-     blade(front,coord,facing,D*.18*fly*burst,1,.95,1.35);
+     blade(front,coord,facing,c.strandSpan*.18*fly*burst,1,.95,1.35);
     }else if(n>0&&fold>=1){
-     phantom(front,coord,length*fly,D*.0026,bright)
+     phantom(front,coord,length*fly,c.strandSpan*.0026,bright)
     }
-    path([front,back],D*(n?.0024:.0045),j%5?ivory:gold,bright,taper);
-    spark(front,coord,D*.00145*bright,D*.019*bright,ivory)
+    path([front,back],c.strandSpan*(n?.0024:.0045),j%5?ivory:gold,bright,taper);
+    spark(front,coord,c.strandSpan*.00145*bright,c.strandSpan*.019*bright,ivory)
    }
   }
  }
  function finale(c,t,f,fade){
   if(t<2.17||fade<=0)return;
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan,O=c.point;
+  const detail=c.strandSpan;
   const flare=ramp(2.18,2.54,t)*(1-ramp(2.54,2.98,t));
   const summon=ramp(2.51,2.92,t);
   const strike=ramp(2.94,DA_GENG.strike,t);
   const split=1-ramp(3.27,3.93,t);
   if(flare>0){
-   flash(O,X,Y,D*.33*flare,ivory,flare);
+   flash(O,X,Y,detail*.33*flare,ivory,flare);
    const charge=clamp((t-2.41)/.52);
-   if(t>2.41)pulse(O,D*(.061+.34*charge),charge,379,1)
+   if(t>2.41)pulse(O,detail*(.061+.34*charge),charge,379,1)
   }
   if(!summon)return;
   const target=O.clone().addScaledVector(Y,D*.56*(1-strike));
@@ -218,16 +232,16 @@ function makeDaGeng(fx,kit){
    fx.curtain(summit,Y,D*.144,D*.557,.7*strength,t*2,.85);
    seal(summit,X,Z,D*.267*(.67+.33*summon),strength,t*2.3,true);
    blade(crest,Y.clone().negate(),Z,size,.18,1,3.71,0);
-   path([crest.clone().addScaledVector(Y,size*.45),center,target],size*.103,ivory,.53*strength,swell);
+   path([crest.clone().addScaledVector(Y,size*.45),center,target],min(size*.103,detail*.061),ivory,.53*strength,swell);
    for(let j=0;j<8;j++){
     const phi=j*TAU/8+t*4.2;
     const start=target.clone().addScaledVector(radial(X,Z,phi),D*.013);
     const end=start.clone().addScaledVector(Y,D*.438);
     const mid=start.clone().lerp(end,.54).addScaledVector(radial(X,Z,phi),D*(.066+.041*sin(j)));
-    thunder.arc([start,mid,end],D*.0013,D*.045,57*j+Math.floor(t*11),strength,1,4,6);
+    thunder.arc([start,mid,end],detail*.0013,D*.045,57*j+Math.floor(t*11),strength,1,4,6);
     const curl=curve(18,u=>target.clone().addScaledVector(Y,size*u)
      .addScaledVector(radial(X,Z,phi+5.1*u),size*.107*swell(u)));
-    path(curl,D*.0018,j%3?ice:gold,strength,swell)
+    path(curl,detail*.0018,j%3?ice:gold,strength,swell)
    }
   }
   const hit=ramp(3.12,DA_GENG.strike,t)*fade;
@@ -236,17 +250,17 @@ function makeDaGeng(fx,kit){
    const low=O.y-groundAt(O.x,O.z)<D*.06;
    const up=low?UP:Y,side=low?EAST:X,depth=low?FRONT:Z;
    const origin=O.clone().addScaledVector(up,.23);
-   const p=origin.clone().addScaledVector(up,.027*D);
-   flash(p,X,Y,D*(.37+.38*wave),ivory,hit);
+   const p=origin.clone().addScaledVector(up,.027*detail);
+   flash(p,X,Y,detail*(.37+.38*wave),ivory,hit);
    for(let j=0;j<3;j++){
     const radius=D*(.04+(.65-.115*j)*wave);
-    arc(p,side,depth,radius,D*(.009-.002*j),j===1?jade:gold,hit*(1-wave))
+    arc(p,side,depth,radius,detail*(.009-.002*j),j===1?jade:gold,hit*(1-wave))
    }
    for(let i=0;i<220;i++){
     const a=2.39996*i+.53*wave;
     const d=radial(side,depth,a).addScaledVector(up,rng(i)*1.6).normalize();
     const q=p.clone().addScaledVector(d,D*wave*(.1+.53*rng(i+171)));
-    spark(q,d,D*.0025*hit,D*(.017+.041*rng(i*13))*hit,i%3?gold:ice)
+    spark(q,d,detail*.0025*hit,detail*(.017+.041*rng(i*13))*hit,i%3?gold:ice)
    }
    illuminate(at(f,.11,.65,.21),gold,hit*5.6)
   }

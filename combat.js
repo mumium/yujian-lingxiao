@@ -9,7 +9,7 @@ const swordArts=(()=>{
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
  const approach=V();
- const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0,elevation:0,shoulder:0,overlook:0,formation:null};
+ const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0};
  let pointer=null,shattered=0,lastImpactSound=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
@@ -154,7 +154,7 @@ const swordArts=(()=>{
    if(!heavy)foley.play('hit',.17,1.13+.2*rng(seed));
    if(!crystals.length){$('practice').setAttribute('aria-pressed','false');notify('灵晶尽破　·　再按 T 试剑',1.15)}
   }
-  if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed});
+  if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed,array:all});
   if(type!=='air'||heavy)burstSound(heavy,type)
  }
  function cast(k){
@@ -327,9 +327,6 @@ const swordArts=(()=>{
   for(const c of crystals)paint.crystal(c,T-c.born);
   for(const c of casts){
    const t=c.phase;
-   // Open the framing briefly on tall viewports. Overlapping casts share it.
-   const end=[.84,1.29,DA_GENG.strike][c.kind];
-   gesture.wide=max(gesture.wide,ramp(0,.21,t)*(1-ramp(end,end+.51,t)));
    if(c.kind===0){
     gesture.hand=max(gesture.hand,ramp(0,.24,t)*(1-ramp(.52,.84,t)));
     paint.volley(c,t,f)
@@ -345,17 +342,15 @@ const swordArts=(()=>{
     const finish=ramp(2.51,2.9,t)*(1-ramp(3.07,3.65,t));
     gesture.seal=ramp(0,.23,t)*(1-ramp(.95,1.48,t));
     gesture.hand=max(gesture.hand,ramp(2.2,2.58,t)*(1-ramp(3.23,3.62,t)));
-    gesture.elevation=(.098*span+.117*finish)*look;
-    gesture.shoulder=ramp(.04,.87,t)*(1-ramp(3.3,4.11,t))*look;
-    gesture.fov+=(5.4*span+3.2*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
-      +7.8*exp(-abs(t-2.57)*9)+6.5*finish+6.3*exp(-abs(t-DA_GENG.strike)*9))*look;
-    gesture.kick+=(.009*exp(-abs(t-2.54)*20)+.026*exp(-abs(t-DA_GENG.strike)*13))*look;
+    // A small vertical allowance for the canopy. The rider stays at the
+    // same shoulder distance and yaw throughout the strike.
+    gesture.elevation=(.059*span+.063*finish)*look;
+    gesture.fov+=(4.2*span+1.8*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
+      +2.1*exp(-abs(t-2.57)*9)+3.5*finish+1.3*exp(-abs(t-DA_GENG.strike)*9))*look;
+    gesture.kick+=(.006*exp(-abs(t-2.54)*20)+.014*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
     c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
-    const near=1-ramp(.64,.99,c.point.distanceTo(f.o)/c.visualSpan);
-    const pitch=surface?ramp(.08,.48,-c.aim.y):0;
-    gesture.overlook=max(near,pitch)*ramp(.02,.69,t)*(1-ramp(3.48,4.14,t))*look;
-    gesture.formation=c;
+    gesture.array=1;
     paint.array(c,t,f)
    }
   }

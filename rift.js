@@ -231,7 +231,7 @@ const rift=(()=>{
   wrapWorld(pos);
   const floor=groundAt(pos.x,pos.z);
   let clear=max(floor+(floor>.01?19:11),floor+14+27*abs(front.y));
-  const arm=max(10.8*clamp(orbit.range,.86,1.31),7.8*orbit.range)*max(1,1.05/max(.85,cam.aspect));
+  const arm=max(12.4*clamp(orbit.range,.86,1.16),8.9*orbit.range)*max(1,1.05/max(.85,cam.aspect));
   for(let i=0;i<16;i++){
    const dx=cos(i*TAU/16),dz=sin(i*TAU/16);
    for(const r of [5,12,22,36]){
