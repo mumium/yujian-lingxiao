@@ -126,7 +126,9 @@ function modelWing(s){
     let width=(u-.5)*2*b*(f>.97?notch:1);
     pt.x+=sin(a)*width;pt.y+=-.19*sin(v*Math.PI)-cos(a)*width;
     pt.z+=b*(1-f)*.34+.046*sin(v*Math.PI)+.046*t;
-    let col=C(dark?0x183769:0x1867aa).lerp(C(dark?0x69e1fc:0xb7faff),clamp(pow(v,.98)+.14*f));
+    const from=s<0?(dark?0x0c504e:0x188072):(dark?0x281856:0x3b42ae);
+    const to=s<0?(dark?0x71f9c4:0xd2ffec):(dark?0x9caaff:0xc6e8ff);
+    let col=C(from).lerp(C(to),clamp(pow(v,.98)+.14*f));
     if(f<.1||f>.98)col=C(dark?0xffd97c:0xd7fbff);
     if(v>.87)col.lerp(C(0xffffff),.79);
     return [pt.x,pt.y,pt.z,col]
@@ -142,7 +144,7 @@ function modelWing(s){
   let base=V(-.09,.018,.21+i*.036);
   tube(elbow,i%2?jade:trim,[base,V(.34,.139+i*.026,.26),V(.98,.337,.33),V(1.45,.69,.5)],.031-i*.008)
  }
- ell(elbow,trim,.04,.014,.238,.127,.141,.071);ell(elbow,flat(0x92ffff),.045,.018,.293,.063,.093,.042);
+ ell(elbow,trim,.04,.014,.238,.127,.141,.071);ell(elbow,flat(s<0?0x9bffcd:0xc4aeff),.045,.018,.293,.063,.093,.042);
  const tip=root(elbow,2.436,1.32,1.3);
  wings.push({s,shoulder,elbow,pinions,tip});
 }

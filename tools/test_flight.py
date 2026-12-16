@@ -39,6 +39,7 @@ def run(page):
          window.atDistance=player.distance
         }
     }""")
+    assert js("foley.loaded && $('loadTrack').getAttribute('aria-valuenow')==='100' && $('loadNumber').textContent==='100%'")
     original = js("poseInfo()")
     js("tick(5)")
     assert js("poseInfo()") == original and original[:4]==[0,36,208,0]
@@ -101,7 +102,7 @@ def run(page):
     assert js('thunder.net.visible && thunder.net.geometry.drawRange.count>0 && player.spread>.7')
     key.press('e')
     js('tick(1.01)')
-    assert js('!thunder.net.visible')
+    assert js("!thunder.net.visible && windCurls.every(v=>!v.m.visible)")
     print("360 orbit, return, portrait and wing discharge passed")
 
     js("fresh();mark()")
@@ -179,11 +180,13 @@ def run(page):
     key.press("e")
     js("tick(.27);tick(.034)")
     assert js("dischargeU.value.every(d=>d.z>.25) && thunder.net.visible")
-    js("window.wetSpot=dischargeU.value[0].clone()")
+    assert js("windCurls.every(v=>v.m.visible) && wings[0].s===-1 && wings[1].s===1")
+    assert js("thunder.net.geometry.attributes.position.array[0]>player.pos.x")
+    js("window.wetSpot=dischargeU.value[1].clone()")
     key.down("w")
     js("tick(.041)")
     key.up("w")
-    assert js("dischargeU.value[0].x===wetSpot.x && dischargeU.value[0].y===wetSpot.y && player.pos.z<208")
+    assert js("dischargeU.value[1].x===wetSpot.x && dischargeU.value[1].y===wetSpot.y && player.pos.z<208")
     key.press("Space")
     js("tick(.11)")
     assert js("dischargeU.value.every(d=>d.z===0)")

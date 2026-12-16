@@ -77,6 +77,39 @@ function lightStream(color,idx){
  }`,{hue:{value:C(color).convertLinearToSRGB()},opacity:{value:1},role:{value:idx}},
  {side:G.DoubleSide,depthWrite:false,transparent:true,blending:G.AdditiveBlending,forceSinglePass:true})
 }
+// Streamlines follow the left elbow and the vortex shed at the feather tips.
+const windCurls=Array.from({length:11},(_,i)=>{
+ const mat=lightStream(i%3===0?0x60ffd0:0xe2fff5,4);
+ return {...pipe(dynamic,54,6,mat),mat,points:Array.from({length:55},()=>V())}
+});
+function wingWind(p,t,tip,side,up){
+ const open=ramp(.31,.87,p.spread),speed=clamp(p.speed/130);
+ const swell=max(1-ramp(.05,.7,t-p.wingAt),p.warp?1-ramp(.04,.62,rift.age(p)):0);
+ const back=V(0,0,1).applyQuaternion(flight.quaternion);
+ const joint=wings[0].elbow.localToWorld(V(.01,.16,.26));
+ for(let i=0;i<windCurls.length;i++){
+  const {m,points,mat,update}=windCurls[i];
+  m.visible=open>.01;
+  if(!m.visible)continue;
+  const main=i<3,wisp=i>=7;
+  const cycle=t*(.71+.46*speed+rng(i+34)*.33)+i*.267;
+  const u=cycle%1,phase=i*2.4-t*(2.9+.66*speed);
+  const strength=open*(main?.9:.97*sin(Math.PI*u));
+  mat.uniforms.opacity.value=strength*(wisp?.94:.86);
+  for(let j=0;j<=54;j++){
+   const q=j/54,v=main?q:u*.71+q*(wisp?.15:.42);
+   const a=phase+v*(6.6+2.1*rng(i+3));
+   const d=(.22+.33*v+.18*sin(v*3.14))*(1+i*.046+.46*swell);
+   const h=clamp(v*1.8);
+   const lat=(.72+speed*.56+1.52*swell)*v*v;
+   points[j].lerpVectors(joint,tip,1-(1-h)**2)
+     .addScaledVector(side,-lat-.37*d*cos(a))
+     .addScaledVector(up,d*.82*sin(a)-v*v*.34)
+     .addScaledVector(back,d*cos(a)+v*v*(1.58+speed*3.52+swell*1.1))
+  }
+  update(points,v=>(wisp?.027:main?.039:.023)*(1+.37*swell)*strength*pow(max(0,sin(v*Math.PI)),.72))
+ }
+}
 function forgeEffects(){
  for(let i=0;i<13;i++){
   let wing=i>10;
@@ -93,6 +126,7 @@ function flow(p,t,dt){
  lake.material.uniforms.intensity.value=clamp(p.speed/52);
  let tips=wings.map(wing=>wing.tip.getWorldPosition(V()));
  let fwd=p.motion,side=EAST.clone().applyQuaternion(flight.quaternion),up=UP.clone().applyQuaternion(flight.quaternion);
+ wingWind(p,t,tips[0],side,up);
  let power=clamp(p.speed/23),charge=p.boost+p.hit*.41;
  for(const o of streams){
   let {i,curve,history,mat,wing}=o,s=i%2?1:-1;
@@ -113,7 +147,7 @@ function flow(p,t,dt){
   const drawn=min(1,(history.length-1)/12);
   const radius=wing?.12:i===0?.23:i===1?.11:i<5?.02:.009;
   mat.uniforms.opacity.value=(wing?.28:i<2?.48:.67)*amp*power;
-  mat.uniforms.hue.value.copy(C(wing?0x799fff:p.wing?(i%3?0xad83ff:0x4abfff):[0x0affad,0x14ffc6,0xb6fff8,0x08dffc,0xffe39c][i%5])).convertLinearToSRGB();
+  mat.uniforms.hue.value.copy(C(wing?(s<0?0x64ffca:0x9884ff):p.wing?(i%3?0xad83ff:0x4abfff):[0x0affad,0x14ffc6,0xb6fff8,0x08dffc,0xffe39c][i%5])).convertLinearToSRGB();
   for(let j=0;j<=84;j++){
    let u=j/84,k=pow(u,1.38)*min(wing?34:74,history.length-1);
    let d=curve[j],last=history.length-1;
@@ -125,7 +159,7 @@ function flow(p,t,dt){
    d.y=max(.04,d.y)
   }
   o.update(curve,v=>radius*(1-v*.91)*(1+charge*.47)*(wing?min(1,v*14)*(.78+.57*sin(v*8)):1));
-  if(wing&&history.length>9)thunder.wake(curve,t,i,amp*power*(.44+.64*charge))
+  if(wing&&s>0&&history.length>9)thunder.wake(curve,t,i,amp*power*(.44+.64*charge))
  }
  thunder.step(p,t,tips);
  rift.render(p,t);

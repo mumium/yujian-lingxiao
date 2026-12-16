@@ -14,80 +14,66 @@ tau = np.pi * 2
 hz = lambda note: 440 * 2 ** ((note - 69) / 12)
 time = lambda dur: np.arange(round(SR * dur)) / SR
 
-def band(n, lo, hi):
-    filt = signal.butter(2, [lo, hi], fs=SR, btype="bandpass", output="sos")
-    a = signal.sosfilt(filt, rng.standard_normal(n))
-    return a / (a.std() + 1e-9)
+# Source performances and adaptation credits in notes/README.md.
+from scipy.io import wavfile
+bank = {}
+for path in sorted(Path(__file__).with_name('notes').glob('*.wav')):
+    name, key = path.stem.split('_')
+    sr, y = wavfile.read(path)
+    assert sr == SR
+    bank.setdefault(name, {})[float(key)] = y.astype(float)/32768
 
-def put(at, wave, pan=0):
-    # Wrap all decays (including reverb) over the bar line.
-    start = round(SR * tick * at) % N
-    size = min(N - start, len(wave))
-    for dest, scale in zip(out, np.sqrt([.5 - pan*.5, .5 + pan*.5])):
-        dest[start:start + size] += scale * wave[:size]
-        if size < len(wave):
-            dest[:len(wave)-size] += scale * wave[size:]
+def sustain(y, length, key, decay):
+    # Overlap at a whole number of periods. Keep the pick and breath transient.
+    period = SR/hz(key)
+    hop = round(round(.38*len(y)/period)*period)
+    cross = min(hop//2, round(.068*SR))
+    loop = y[-hop-cross:]
+    blend = np.sin(np.linspace(0,np.pi/2,cross))**2
+    while len(y)<length+1:
+        extra = loop*decay
+        y[-cross:] += blend*(extra[:cross]-y[-cross:])
+        y = np.concatenate((y, extra[cross:]))
+        loop = extra
+    return y
 
-def env(t, a, b):
-    return np.sin(np.clip(t / a, 0, 1) * np.pi / 2)**2 * np.sin(np.clip((t[-1]-t)/b, 0, 1) * np.pi / 2)**2
+def play(inst, beat, note, length, vol, pan, scoop=0):
+    start = round(SR*(tick*beat + rng.uniform(-.012,.012)))
+    key = min(bank[inst], key=lambda k:abs(note-k))
+    data = bank[inst][key].copy()
+    flute = inst in ('dizi','dongxiao')
+    dur = length*tick
+    t = time(dur)
+    # Late vibrato, breath intonation, slides and pressing the zheng string.
+    bend = rng.normal(0,.022)+.043*np.sin(tau*t*rng.uniform(4.4,5.5))*np.clip((t-.13)*3,0,1)
+    if flute:
+        bend += scoop*np.exp(-t*29)-.21*np.exp(-t*32)-.15*np.exp(-(dur-t)*18)
+    elif scoop:
+        bend += scoop*np.minimum(np.maximum(0,(t-.12)*4),1)
+    pos = np.cumsum(2**((note-key+bend)/12))
+    data = sustain(data,int(pos[-1])+1,key,1 if flute else .45)
+    y = np.interp(pos,np.arange(len(data)),data)
+    if flute:
+        y /= max(.11,np.std(y))
+        attack = min(.085 if inst=='dongxiao' else .049,dur*.24)
+        env = np.sin(1.57*np.clip(t/attack,0,1))*np.sin(1.57*np.clip((dur-t)/min(.14,dur*.33),0,1))
+        y *= env*(.88+.12*np.sin(3.13*t/dur))*.53
+    else:
+        y *= (1.39 if inst=='pipa' else 1.52)/max(.13,np.std(y[:5600]))
+        y *= np.exp(-t*(1.64 if inst=='pipa' else .74))*np.minimum(1,(dur-t)/min(.085,dur*.36))
+    # Small placement and dynamics differences between successive fingers.
+    pan += rng.uniform(-.06,.06)
+    y *= vol*rng.uniform(.9,1.06)
+    out[:,(np.arange(len(y))+start)%N] += np.array([[np.sqrt(1-pan)],[np.sqrt(1+pan)]])*y
 
-def string(at, key, vol=1, pan=-.34, slide=0):
-    # Movable-bridge zither: short nail contact, detuned partials and left hand pressure.
-    f = hz(key + rng.normal(0,.025))
-    t = time(4.0 if f < 300 else 2.9)
-    decay = .71 * (320/f)**.37
-    bend = slide * .05946 * np.clip((t-.12)/.19,0,1)**1.4
-    phase = tau*f*np.cumsum(1 + bend + .004*np.exp(-t*32) + .0016*np.sin(t*31)*(t>.22))/SR
-    y = np.zeros_like(t)
-    point = rng.uniform(.128,.22)
-    for k in range(1, min(15, int(13600 / f))):
-        length = decay / (1 + .27*(k-1)**1.28)
-        gain = np.sin(np.pi*point*k) / (k**1.24 * np.sin(np.pi*point))
-        y += gain * np.sin(k * phase * np.sqrt(1+.000108*k*k) + .1*k) * np.exp(-t / length)
-    y += .17 * np.sin(phase * 1.002) * np.exp(-t/(decay*1.36))
-    y += .103 * band(len(t), 1250,5600) * np.exp(-t * 90)
-    put(at+rng.normal(0,.022), y * env(t,.002,.4) * .227 * vol,pan)
+def zheng(t,n,v,bend=0):
+    play('guzheng',t,n,6 if n<68 else 3.5,v,-.39,bend)
 
-def flute(at,key,length,vol=1,scoop=0,pan=.09):
-    dur = tick*length
-    t = time(dur+.085)
-    f = hz(key + rng.normal(0,.015))
-    slow = np.interp(t,np.arange(0,t[-1]+.12,.11),rng.normal(0,.0016,len(np.arange(0,t[-1]+.12,.11))))
-    vib = np.sin(2*np.pi*(rng.uniform(4.67,5.34)*t+.075*np.sin(t*6))) * np.minimum(t*2,1)
-    breath = (.62*band(len(t),680,2600) + .36*band(len(t),2600,7000))
-    drift = 1+slow+.0049*vib+(.059*scoop-.0075)*np.exp(-t*23)-.008*np.exp((t-t[-1])*16)
-    phase = tau*f*np.cumsum(drift)/SR + breath*.015
-    level = env(t, min(.105,dur*.26), min(.22,dur*.43)) * (.97+.032*vib+.042*np.sin(t*9.4))
-    y = np.sin(phase) + .25*level*np.sin(2*phase+.6)+.145*np.sin(3*phase-.3)+.036*np.sin(4*phase)+.017*np.sin(5*phase)
-    y += (.063+.15*np.exp(-t*18))*breath
-    put(at, y*level*.198*vol,pan)
+def lute(t,n,v,roll=1):
+    for finger in range(roll):
+        delay = finger*.23+rng.uniform(-.018,.018)
+        play('pipa',t+delay,n,1.64 if finger==roll-1 else .51,v*(1 if finger%5==0 else .58),.43)
 
-def bowed(at, key, length, vol, pan):
-    # Independent bow attacks, vibrato and slow drift across the string section.
-    t = time(length * tick + 1.52)
-    f = hz(key)
-    for i in range(4):
-        drift = .0028*np.sin(t*rng.uniform(23,33)+i) + .0022*np.sin(t*2.4+i*4)
-        ph = (tau*f/SR)*np.cumsum(1 + (i-1.5)*.0036 + drift) + 4*i
-        y = np.zeros_like(t)
-        for k,gain in enumerate([1,.53,.27,.21,.11,.086,.056,.034,.02],1):
-            y += gain*np.sin(ph*k+i*.3*k)
-        put(at-1.4+rng.uniform(-.3,.3),y*env(t,1.23,1.79)*vol*.042,pan+(i-1.5)*.22)
-
-def gong(at, key, volume):
-    t = time(5.9)
-    y = sum(a*np.sin(tau*r*hz(key)*t)*np.exp(-t*r*.62)
-            for r,a in [(1,1),(1.004,.5),(2.02,.33),(2.71,.23),(4.09,.14),(5.43,.057)])
-    put(at,y*env(t,.012,.83)*.062*volume,.51)
-
-def drum(at,vol):
-    t = time(2.4)
-    phase = tau*(55*t + .91*(1-np.exp(-t*65)))
-    y = np.sin(phase) + .37*np.sin(phase*1.54) + .18*np.sin(phase*2.13)
-    y += .23*band(len(t),104,802)*np.exp(-t*22)
-    put(at, y*env(t,.004,.4)*np.exp(-t*3.8)*.34*vol,-.04)
-
-# D gong pentatonic with occasional IV and suspended dominant harmonies.
 chords = {
 'D':(38,45,52,54,57,62,64,69), 'B':(35,42,50,54,57,62,66,69),
 'G':(31,38,47,50,57,59,62,69), 'A':(33,40,47,50,52,57,64,71),
@@ -100,44 +86,6 @@ patterns = [
  [(0,1),(1,3),(2,4),(4,6),(5,5)],
  [(0,0),(1.5,2),(2,3),(3,4),(4.5,5)],
  [(0,1),(1,3),(2,4),(3,6),(4,5),(5,4)]]
-for part, bars in enumerate(sections):
-    heat = [.25,.50,.62,.82,1,.94,.76,.61,.30][part]
-    for j,c in enumerate(bars):
-        bar = part*8+j
-        t = bar*6
-        notes = chords[c]
-        if j%2==0 or bars[j-1]!=c:
-            length = 12 if j%2==0 and bars[j+1]==c else 6
-            for k,pan,vol in [(0,-.18,1.49),(1,.33,.68),(3,-.12,.83),(4,.06,.59)]:
-                bowed(t, notes[k],length,vol*heat,pan)
-            if part in (3,4,5,6):
-                bowed(t+1,notes[5],length,.52*heat,.31)
-        if part==0 and j<4 or part==8 and j>=4:
-            string(t,notes[0]+12,.85)
-            if j%2==0:
-                string(t+.18,notes[4],.68)
-                string(t+2,notes[5],.4)
-            continue
-        line = patterns[(j+part)%4] if part not in (4,5) or j%2 else patterns[3]
-        for beat,k in line:
-            string(t+beat,notes[k],(.82 if beat==0 else .42)*rng.uniform(.82,1.11),-.45 + .09*(k%2))
-        if part in (3,4,5,6):
-            drum(t,heat*(.96 if j%2==0 else .69))
-            if j%2 or part==4:
-                drum(t+3,heat*.46)
-            if j in (3,7):
-                drum(t+5,heat*.32)
-                drum(t+5.5,heat*.18)
-        if part in (4,5) and j%2==0:
-            for pos,index in enumerate([2,3,4,5,6,7]):
-                string(t+pos*.51,notes[index]+12,.21,.61)
-    if part in (0,3,4,6,8):
-        gong(part*48+.12,78 if part in (0,4) else 81,1 if part!=6 else .58)
-    if part in (1,3,4,6,8):
-        for i,key in enumerate([50,54,57,59,62,64,66,69,71,74,76]):
-            string(part*48-1.43+i*.126,key,.31-i*.008,.65-i*.089)
-
-
 # Each phrase lasts eight measures. Silence between figures leaves space for wind.
 theme = [
  [(0,62,3),(3.5,66,1),(5,69,3),(10.5,71,1),(12,74,4),(17,71,1),(18,69,4),
@@ -157,21 +105,45 @@ theme = [
  [(0,71,5,-2),(6,69,2),(8,66,1),(9,64,2),(12,69,4),(16,71,1),(17,69,1),(18,64,4),
   (24,62,2),(26,64,1),(27,66,4),(31,69,1),(32,71,1),(33,69,2),(36,66,4),(42,64,4)],
  [(0,59,3),(3,62,1),(5,66,4),(11,64,1),(12,69,5),(18,64,3),(22,66,1),(23,64,1),(24,62,6)]]
-for section, phrase in enumerate(theme):
-    for onset,key,length,*ornament in phrase:
-        at = section*48+onset
-        if section in (0,3):
-            string(at,key,.95,.12,2 if length>=4 and key in (62,69) else 0)
-            if length>=3:
-                string(at+.13,key+12,.33,.33)
-        else:
-            flute(at,key,length,rng.uniform(.81,.98)*(.83 if key>=78 else 1),*ornament)
-            if section in (4,5,6) and length>=3:
-                string(at-.04,key-12,.77,.26)
-    if section in (1,2,5,7):
-        for dt,key in [(21,74),(22,71),(22.7,69),(23.2,64)]:
-            string(section*48+dt,key,.43,.55)
 
+# A free opening, antiphonal bamboo flutes and a livelier middle section.
+for section, phrase in enumerate(theme):
+    for j, c in enumerate(sections[section]):
+        t=section*48+j*6
+        notes=chords[c]
+        zheng(t,notes[0]+(12 if notes[0]<38 else 0),.48)
+        if section==8 and j>4:continue
+        figure=patterns[(j+section)%4]
+        for pos,idx in figure[1:]:
+            if section in (0,8) and idx==4:continue
+            zheng(t+pos,notes[idx],.25 if idx!=3 else .36)
+        if j%2==1:
+            lute(t+.5, notes[5],.34,5 if j==3 else 1)
+            lute(t+3.35, notes[4],.29)
+        if section in (2,3,4,5,6):
+            lute(t+.07,notes[2],.29)
+            lute(t+2,notes[5],.26)
+            lute(t+4,notes[6],.33,6 if j%3==1 else 1)
+        if j==7 and section not in (7,8):
+            for k,n in enumerate([50,54,57,59,62,64,66,69,71,74,76,78]):
+                zheng(t+4.36+k*.132,n,.17+k*.008)
+    for onset,key,length,*ornament in phrase:
+        at=section*48+onset
+        if section==0 and onset==0:
+            for k,n in enumerate([50,57,62,66,69]): zheng(.18+k*.21,n,.42)
+            continue
+        if section==3 or section==8 and onset>=23:
+            zheng(at,key,.69,2 if length>=4 and key==62 else 0)
+            lute(at+.12,key,.32,8 if length>=4 else 1)
+            continue
+        high = (section in (2,4,5,6) or section==0 and onset>=24 or section==1 and onset>33)
+        n=key+(12 if high and section in (0,1,2) else 0)
+        if length>=3 and high:
+            play('dizi',at-.25,n+2,.25,.45,.09)
+        play('dizi' if high else 'dongxiao',at,n,length+.07,.75 if high else 1.01,
+             .12 if high else -.07,ornament[0]*.55 if ornament else 0)
+        if length>=3.5:
+            lute(at+length-.69,key-12,.32,5 if high else 1)
 # Reflections from opposite sides of a valley, followed by a diffuse stereo tail.
 def cyclic(a, impulse):
     c = signal.oaconvolve(a,impulse)
@@ -185,15 +157,14 @@ for channel in (0,1):
     ir = rng.normal(size=len(t))*np.exp(-t*1.43)*np.minimum(t*16,1)
     ir = signal.sosfilt(signal.butter(2,[195,5750],fs=SR,btype="bandpass",output="sos"),ir)
     ir[:round(.036*SR)] = 0
-    ir *= .34/np.linalg.norm(ir)
+    ir *= .49/np.linalg.norm(ir)
     mix[channel] += cyclic((out[channel]+out[1-channel])*.5,ir.astype(np.float32))
     filt = signal.butter(2,[34,14100],fs=SR,btype="bandpass",output="sos")
     mix[channel] = signal.sosfilt(filt,np.r_[mix[channel,-SR:],mix[channel]])[SR:]
-mix = np.tanh(mix*.151/mix.std())
+mix = np.tanh(mix*.134/mix.std())
 mix *= .89 / np.max(np.abs(mix))
 root = Path(__file__).resolve().parents[1]
 print("Peak and RMS",np.max(np.abs(mix)),mix.std(),flush=True)
 subprocess.run([get_ffmpeg_exe(),'-v','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','pipe:0',
                 '-codec:a','libmp3lame','-b:a','192k','-metadata','title=云外行舟','-metadata','album=御剑凌霄',
                 str(root/'assets'/'yunwai.mp3')],input=mix.T.astype('<f4').tobytes(),check=True)
-

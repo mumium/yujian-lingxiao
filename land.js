@@ -61,7 +61,7 @@ vec3 species(vec2 p){
 // Taper only distant silhouettes into the horizon. Otherwise the edge
 // of the last terrain tile draws a flat, haze-coloured wall against the sky.
 const landVS=commonVS.replace('n=normalize',`
- float farEdge=smoothstep(940.,1330.,distance(w.xz,cameraPosition.xz));
+ float farEdge=smoothstep(1240.,1730.,distance(w.xz,cameraPosition.xz));
  w.y=mix(w.y,min(w.y,-2.),farEdge);
  n=normalize`);
 const landMat=shader(landVS,commonFS+noiseGL+floralGL+dischargeGL+`
@@ -92,12 +92,12 @@ const landMat=shader(landVS,commonFS+noiseGL+floralGL+dischargeGL+`
   col=mix(vec3(.76,.68,.46),col,smoothstep(.0,4.,w.y+grain));
   col*=mix(vec3(1.),vec3(.38,.50,.78),night);
   col*=1.-.42*exp(-.31*dot(w.xz-pilot.xz,w.xz-pilot.xz)-.13*abs(w.y-pilot.y));
-  float fog=smoothstep(95.,1320.,dist);
+  float fog=smoothstep(120.,1710.,dist);
   fog+=k*.53*exp(-abs(w.y-84.)*.019)*smoothstep(22.,190.,dist);
   vec3 airLight=mix(haze,haze*vec3(.75,.9,1.07),smoothstep(70.,370.,w.y));
   col+=spill(p,grain2)*.63;
   col=mix(col,airLight,min(.78+.13*night,fog));
-  gl_FragColor=vec4(mix(col,haze,smoothstep(1080.,1360.,dist)),1.);
+  gl_FragColor=vec4(mix(col,haze,smoothstep(1410.,1770.,dist)),1.);
  }`,{discharge:dischargeU,cliffTex:wallMap,pilot:pilotU});
 function makeLand(){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)heights[j*N+i]=elevation((i-N/2)*spacing,(j-N/2)*spacing);
@@ -207,7 +207,7 @@ function makeFields(){
   vec3 worldPos=vec3(p.x,h-.025,p.y)+q;
   vec3 grass=mix(vec3(.12,.21,.046),vec3(.78,.78,.27),min(1.,position.y))*(.74+.34*seed.z+.1*gust);
   dye=part<.5?grass:part<1.5?mix(species(p),vec3(1.,.945,.77),step(.81,seed.z))*(.91+position.x*.9+position.z*.48):part<2.5?vec3(1.,.61,.045):vec3(1.,.92,.67);
-  fog=smoothstep(52.,265.,length(pos));
+  fog=smoothstep(79.,332.,length(pos));
   gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
  }`;
  for(let kind=0;kind<4;kind++){
@@ -236,7 +236,7 @@ function makeFields(){
    strip([0,0,0],[0,.77,0],.011,0);
    for(let j=0;j<7;j++)strip([0,.72+j*.044,0],[.056+.042*sin(j*4.),.83+j*.047,.05*cos(j*4.)],.024,3)
   }
-  const count=[43000,31000,10800,40000][kind],reach=[42,61,68,135][kind];
+  const count=[50500,39400,12800,49000][kind],reach=[51,80,87,176][kind];
   for(let j=0;j<count;j++){let k=j*7+kind*11;seeds.push(rng(k)*2*reach,rng(k+1)*2*reach,rng(k+2))}
   const g=new G.InstancedBufferGeometry();g.setIndex(indices);g.setAttribute('position',new G.Float32BufferAttribute(xyz,3));
   g.setAttribute('part',new G.Float32BufferAttribute(part,1));g.setAttribute('seed',new G.InstancedBufferAttribute(new Float32Array(seeds),3));g.instanceCount=count;
@@ -249,5 +249,8 @@ function makeFields(){
 function landFrame(p){
  pilotU.value.copy(p.pos);windU.value.copy(p.motion);
  flurry.visible=region(p.pos)===3;
- for(const m of fieldMeshes)m.visible=region(p.pos)===4&&p.pos.y<174;
+ const [snow,west]=climate(p.pos.x,p.pos.z);
+ const meadow=snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;
+ const nearShore=hypot(localAxis(p.pos.x),localAxis(p.pos.z))>810;
+ for(const m of fieldMeshes)m.visible=meadow&&nearShore;
 }

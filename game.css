@@ -5,9 +5,17 @@ body{margin:0;background:#063c52;color:#fff9e6;font-family:"STKaiti","KaiTi","So
 canvas,#shade,#hud,#loader{position:fixed;inset:0;width:100%;height:100%}
 #world{cursor:crosshair}.mouselook #world{cursor:none}
 #shade{background:linear-gradient(180deg,#011a32a8,transparent 19%,transparent 71%,#001b3088 95%,#001725bb);pointer-events:none}
-#loader{background:#062e41;display:grid;place-content:center;font:4rem Brush;letter-spacing:.18em;color:var(--gold);transition:opacity .45s;pointer-events:none}
-#loader{text-align:center}
-#loadingStatus{padding:1.25rem 1rem 0;font:1rem/1.65 "STKaiti","KaiTi",serif;letter-spacing:.08em;color:#cef0ea}
+#loader{z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 66%,#23575a,#0a3040 57%,#041924);color:#ffe4af;transition:opacity .5s .23s}
+.peak{position:absolute;bottom:0;width:100%;height:42%;opacity:.65;mask-image:linear-gradient(to bottom,#000,transparent 105%)}
+.arrival{width:min(76vw,420px);text-align:center;position:relative;transform:translateY(-5%)}
+.sigil{height:clamp(56px,13vh,115px);color:#edcd8e;filter:drop-shadow(0 0 12px #74fbd855)}
+.game-title{font:clamp(40px,min(9vw,10vh),88px)/1.25 Brush,"STKaiti","KaiTi",serif;letter-spacing:.14em;padding-left:.14em;text-shadow:0 4px 16px #021e2e;margin:1vh auto 6vh}
+.loading-track{border:1px solid #e4c88b99;padding:2px;height:9px;background:#061d28;position:relative}
+.loading-track:before,.loading-track:after{content:"";width:7px;height:7px;transform:rotate(45deg);position:absolute;top:0;background:#e7cd99}
+.loading-track:before{left:-14px}.loading-track:after{right:-14px}
+#loadFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#39988c,#8aedcc,#efffe1);box-shadow:0 0 12px #78ffdc;transition:width .22s ease-out}
+.load-caption{display:flex;justify-content:space-between;gap:1em;margin-top:1.2em;color:#bde3d9;font:clamp(13px,1.1rem,18px)/1.6 "STKaiti","KaiTi",serif;letter-spacing:.1em;text-align:left}
+#loadNumber{font-variant-numeric:tabular-nums;color:#fbe4ae}
 #hud{pointer-events:none;text-shadow:0 2px 4px #061828,0 0 10px #042739b3;transition:opacity .28s}
 .hide #hud,.hide #shade,.hide #toast{opacity:0!important}.hide #world{cursor:none}.hide #hud button{pointer-events:none}
 header,nav,.goal,.meter,aside,#hint,#toast{position:absolute}

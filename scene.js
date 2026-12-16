@@ -7,11 +7,11 @@ const smooth=(x,y,rate,dt)=>mix(x,y,1-exp(-rate*dt));
 const UP=V(0,1,0),FRONT=V(0,0,-1),EAST=V(1,0,0);
 const renderer=new G.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
 G.DefaultLoadingManager.onProgress=(_,done,total)=>{
- $('loadingStatus').textContent=done<total?'正在载入贴图　'+done+' / '+total:'正在准备场景与角色'
+ loading.update(18+Math.min(15,done)*4,'正在载入山水与人物')
 };
 renderer.autoClear=true;
 const scene=new G.Scene(),cam=new G.PerspectiveCamera(60,1,.06,8000);
-scene.fog=new G.Fog(0xffedce,160,1360);
+scene.fog=new G.Fog(0xffedce,195,1770);
 const hemi=new G.HemisphereLight(0xe1f5ff,0x6eb9cb,1.78),sun=new G.DirectionalLight(0xffdb9c,3.12),rim=new G.DirectionalLight(0xb9efff,1.05);
 sun.position.set(.43,.57,-.82);rim.position.set(-.4,.45,.8);scene.add(hemi,sun,rim);
 const root=(parent,x=0,y=0,z=0)=>{let g=new G.Group();parent.add(g);g.position.set(x,y,z);return g};
@@ -85,7 +85,7 @@ void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*
 const commonFS=`
 varying vec3 w,n; varying vec2 st;
 uniform float time,night,rush;uniform vec3 haze;
-float mist(){return smoothstep(90.,1000.,length(cameraPosition-w));}
+float mist(){return smoothstep(115.,1320.,length(cameraPosition-w));}
 `;
 const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
 const mirror=cam.clone();let reflectionFrame=0;
@@ -106,6 +106,7 @@ const dischargeGL=`
     if(r2>36.)continue;
     float corona=hit.z/(1.+r2*1.94);
     float core=hit.z*exp(-r2*17.);
+    if(j==0){light+=vec3(.09,.56,.38)*corona*.57;continue;}
     light+=vec3(.16,.42,1.)*corona*(1.25+roughness)+vec3(.78,.94,1.)*core;
    }
    return light;
@@ -194,6 +195,12 @@ async function weather(){
    float rr=dot(ray,ray);
    if(rr>36.)continue;
    float len=sqrt(rr);
+   if(j==0){
+    float gust=exp(-abs(len-.28-4.4*hit.w)*2.8)*hit.z;
+    slope+=(ray+.54*vec2(-ray.y,ray.x))/(len+.01)*gust*.69;
+    foam+=gust*(.22+.28*max(0.,r+q));
+    continue;
+   }
    float phase=len-6.4*hit.w+.088*s-.09*r;
    float band=exp(-abs(phase)*4.6)*(1.-smoothstep(.04,.68,hit.w));
    slope+=ray/(len+.01)*cos(22.*phase)*.48*band;
@@ -217,7 +224,7 @@ async function weather(){
   col*=1.-.29*exp(-.36*dot(tail,tail)-pilot.y*.19);
   col+=spill(p,s+q*1.8);
   // The last terrain tiles blend into the same atmosphere as open water.
-  gl_FragColor=vec4(mix(col,haze,smoothstep(630.,1360.,d)),1.);
+  gl_FragColor=vec4(mix(col,haze,smoothstep(820.,1770.,d)),1.);
  }`,{discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}}));
 }
 function lightRealm(isNight){

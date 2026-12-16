@@ -1,10 +1,35 @@
+// Fixed sample boundaries in tools/sounds.py. Decode once without opening
+// a live output device. Input still unlocks audio through enableAudio().
+const foley=(()=>{
+ const cues={draw:0,pass:1,cleave:2,hit:3,wing:4,bolt:5,jump:6};
+ let bank;
+ const ready=(async()=>{
+  if(!window.OfflineAudioContext)return;
+  try{
+   const bytes=await (await fetch('assets/foley.mp3')).arrayBuffer();
+   bank=await new OfflineAudioContext(2,1,48000).decodeAudioData(bytes)
+  }catch(e){console.warn('音效未能载入',e)}
+ })();
+ function play(name,level=1,rate=1,pan=0,delay=0){
+  if(!bank||!sound||paused)return;
+  const src=ac.createBufferSource(),gain=ac.createGain();
+  src.buffer=bank;src.playbackRate.value=rate;gain.gain.value=level;
+  src.connect(gain);
+  if(pan&&ac.createStereoPanner){
+   const stereo=ac.createStereoPanner();stereo.pan.value=pan;
+   gain.connect(stereo).connect(master)
+  }else gain.connect(master);
+  src.start(ac.currentTime+delay,cues[name]*1.25,name==='jump'?4.48:1.245)
+ }
+ return {ready,play,get loaded(){return !!bank}}
+})();
 // Keep a single loop across realm changes and fades. Decode only after audio is enabled.
 const score={level:0,previous:.6,loading:false,source:null,channel:null,tone:null,scene:''};
 async function startScore(){
  if(!ac||!score.level||score.loading||score.source)return;
  score.loading=true;
  try{
-  const data=await (await fetch('assets/yunwai.mp3')).arrayBuffer();
+  const data=await (await fetch('assets/yunwai.mp3?v=wind2')).arrayBuffer();
   const track=await ac.decodeAudioData(data);
   const src=ac.createBufferSource();
   src.buffer=track;src.loop=true;

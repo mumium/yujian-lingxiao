@@ -9,8 +9,8 @@ const swordArts=(()=>{
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
  const approach=V();
- const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0,elevation:0,shoulder:0};
- let pointer=null,shattered=0,lastChime=-1;
+ const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0,elevation:0,shoulder:0,overlook:0,formation:null};
+ let pointer=null,shattered=0,lastImpactSound=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
   // Use a stroke, so updating the timer doesn't rebuild a filtered gradient.
@@ -20,7 +20,7 @@ const swordArts=(()=>{
  }
  function clearHold(){pointer=null}
  function clear(resetTimers=false){
-  casts.length=impacts.length=crystals.length=0;shattered=0;lastChime=-1;
+  casts.length=impacts.length=crystals.length=0;shattered=0;lastImpactSound=-1;
   clearHold();fx.hide();$('practice').setAttribute('aria-pressed','false');
   for(const key of Object.keys(gesture))gesture[key]=0;
   if(resetTimers)for(const s of skills)s.until=0
@@ -96,7 +96,7 @@ const swordArts=(()=>{
    crystals.push({point:dest,size,born:T,side,f})
   }
   $('practice').setAttribute('aria-pressed','true');toastTime=0;
-  chime(587,.75,.055);chime(880,1,.034,.11)
+  foley.play('draw',.105,1.27)
  }
  function inSight(f,reach){
   return crystals.filter(c=>{
@@ -107,18 +107,6 @@ const swordArts=(()=>{
  // Sample and synthesise only during playback. These layers follow the same master
  // volume, pause and mute controls as wind and music.
  let noise=null;
- function chime(freq,duration,gain,delay=0,ratio=1){
-  if(!sound||paused)return;
-  const t=ac.currentTime+delay;
-  for(const [multiple,volume,decay] of [[1,1,1],[2.013,.28,.64],[3.83,.10,.37]]){
-   const voice=ac.createOscillator(),volumeNode=ac.createGain(),end=t+duration*decay;
-   voice.frequency.setValueAtTime(freq*multiple,t);
-   voice.frequency.exponentialRampToValueAtTime(freq*multiple*ratio,end);
-   volumeNode.gain.setValueAtTime(.00001,t);volumeNode.gain.exponentialRampToValueAtTime(gain*volume,t+.018);
-   volumeNode.gain.exponentialRampToValueAtTime(.00001,end);
-   voice.connect(volumeNode).connect(master);voice.start(t);voice.stop(end+.01)
-  }
- }
  function rushSound(from,to,seconds,amount,delay=0){
   if(!sound||paused)return;
   if(!noise){
@@ -133,29 +121,24 @@ const swordArts=(()=>{
   src.connect(band).connect(vol).connect(master);src.start(t,Math.random()*.16);src.stop(t+seconds+.01)
  }
  function summonSound(k){
-  const pitch=[880,330,587.33][k];
-  chime(pitch,.83,.078,0,k===0?1.08:1.5);
-  rushSound(390,2970,k===0?.38:.84,.17);
-  if(k===2)for(let i=0;i<4;i++)chime([440,587.33,659.25,880][i],1.2,.051,i*.095)
+  if(k===0)foley.play('draw',.36,1.13+.09*rng(T));
+  else if(k===1)foley.play('draw',.51,.72);
+  else for(let i=0;i<3;i++)foley.play('draw',.31-i*.03,1.08-.126*i,(i-1)*.63,i*.126)
  }
  function burstSound(heavy,type){
-  if(T-lastChime<.092&&!heavy)return;
-  lastChime=T;
+  if(T-lastImpactSound<.092&&!heavy)return;
+  lastImpactSound=T;
   if(type==='water'){
    // A low splash followed by higher, shorter beads of water.
    rushSound(680,138,heavy?.92:.58,heavy?.63:.30);
    rushSound(3970,740,.69,heavy?.19:.113,.051);
-   for(let i=0;i<5;i++)chime(190+rng(i+T)*410,.078+rng(i+57)*.082,.018,i*.059,1.6)
   }else if(type==='stone'||type==='land'){
    rushSound(680,65,.54,heavy?.51:.18);
-   if(type==='stone')chime(644,.32,.048,0,.52)
+   if(type==='stone'&&!heavy)foley.play('hit',.16,1.28)
   }else{
    rushSound(heavy?940:1490,heavy?46:134,heavy?.84:.38,heavy?.49:.12)
   }
-  if(heavy){
-   chime(135,.92,.185,0,.26);
-   chime(type==='array'?587.3:293.66,1.35,.068,.03,1.009)
-  }
+  if(heavy)foley.play('hit',.56,.78)
  }
  function hit(point,f,size,type,heavy,seed,all=false){
   const radius=heavy?size*1.23:size*.78;
@@ -168,7 +151,7 @@ const swordArts=(()=>{
    crystals.splice(j,1);shattered++;broken++
   }
   if(broken){
-   chime(880+shattered*73,1.2,.085);chime(1396.91,.85,.052,.06);
+   if(!heavy)foley.play('hit',.17,1.13+.2*rng(seed));
    if(!crystals.length){$('practice').setAttribute('aria-pressed','false');notify('灵晶尽破　·　再按 T 试剑',1.15)}
   }
   if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed});
@@ -204,7 +187,9 @@ const swordArts=(()=>{
   c.rate=clamp((c.windup-c.phase)*speed/distance,c.rate,c.kind===2?2.85:2.1)
  }
  function anchorArray(c,p){
-  const f=frame(p);c.f=f;
+  const f=frame(p);c.aim=f.F;
+  // Use yaw alone for the formation. The original view ray only selects the hit.
+  c.f={o:f.o,R:f.R,U:UP.clone(),F:V().crossVectors(UP,f.R).normalize()};
   const reach=min(665,142+p.speed*2.55);
   const lock=inSight(f,655)[0];
   c.lock=lock;
@@ -212,13 +197,12 @@ const swordArts=(()=>{
   const wall=trace(f.o,dest,nearby(f,655));
   if(wall)dest.copy(wall.point);
   const d=f.o.distanceTo(dest);
-  const pull=wall?min(d*.19,26):0;
-  const center=dest.clone().addScaledVector(f.F,-pull);
-  pace(c,p,center,DA_GENG.strike,.30);
-  c.span=clamp(d-pull,8,530);
-  c.radius=clamp((d-pull)*.242,2,127);
+  const center=dest.clone();
+  pace(c,p,dest,DA_GENG.strike,.30);
+  c.span=clamp(d*1.12,158,555);
+  c.radius=c.span*.242;
   c.center=center;c.point=dest;c.type=wall?.kind||'array';
-  if(!lock)center.addScaledVector(f.U,c.radius*.12);
+  if(!lock)center.y+=c.radius*.12;
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
  }
  function release(c,i,p){
@@ -237,9 +221,11 @@ const swordArts=(()=>{
   c.shots.push(s);
   if(giant){
    s.edges=Array.from({length:12},()=>start);
-   chime(147,1.22,.18,0,.27);rushSound(2860,74,.83,.49);chime(739.99,1.06,.091,.03,.71)
-  }else if(i%4===0){
-   rushSound(3150,390,.36,.135);chime(1174.66+i*36,.48,.043,0,.63)
+   foley.play('cleave',.69,.86)
+  }else{
+   // The two edges of each pair arrive from opposite sides in the stereo field.
+   const pair=4-abs(i-4);
+   foley.play('pass',i===4?.39:i%2?.11:.21,.94+.36*rng(71*i+T),.18*(i-4),.014*pair)
   }
  }
  function sweep(s){
@@ -294,28 +280,28 @@ const swordArts=(()=>{
    const age=c.phase;
    if(c.kind===2){
     if(age>=.54&&c.stage===0){
-     c.stage=1;chime(293.66,1.85,.11);rushSound(430,2210,.93,.175)
+     c.stage=1;foley.play('cleave',.25,.82);rushSound(430,1610,.93,.11)
     }
     if(age>=1.43&&c.stage===1){
      c.stage=2;
-     for(let j=0;j<4;j++)chime([587.33,739.99,880,1174.66][j],.83,.052,j*.095/c.rate,1.02);
+     for(let j=0;j<7;j++)foley.play('pass',j%2?.11:.24,.76+.49*rng(j+33),.76*cos(j*2.66),j*.097/c.rate);
      rushSound(701,4210,1.1/c.rate,.22)
     }
     if(age>=2.13&&c.stage===2){
-     c.stage=3;chime(231,.54,.085,0,2);rushSound(3700,640,.53/c.rate,.21)
+     c.stage=3;foley.play('draw',.29,1.24);rushSound(3700,640,.53/c.rate,.21)
     }
     if(age>=2.53&&c.stage===3){
-     c.stage=4;chime(1174.66,.87,.059);rushSound(3270,127,1.03/c.rate,.37);
-     chime(110,.89,.12,0,.43)
+     c.stage=4;foley.play('cleave',.53,.85);
+     foley.play('pass',.29,.64,-.23,.33/c.rate)
     }
     if(age>=DA_GENG.strike&&c.stage===4){
-     c.stage=5;c.rate=1;hit(c.point,c.f,c.radius*.87,c.type,true,251,true);chime(988,1.33,.112);
-     rushSound(388,47,1.17,.49);chime(122,.85,.12,.05,.27)
+     c.stage=5;c.rate=1;hit(c.point,c.f,c.radius*.87,c.type,true,251,true);
+     foley.play('bolt',.42,.67,-.22,.048);rushSound(388,47,1.17,.33)
     }
     if(age>DA_GENG.end)casts.splice(i,1);
    }else{
     const giant=c.kind===1,number=giant?1:9;
-    if(giant&&age>.52&&!c.stage){c.stage=1;chime(196,1.03,.13,0,2);chime(784,.8,.065)}
+    if(giant&&age>.52&&!c.stage){c.stage=1;foley.play('draw',.39,.91,.27)}
     while(c.shots.length<number&&age>=(giant?1.04:.345+c.shots.length*.024)){
      release(c,giant?4:[0,8,1,7,2,6,3,5,4][c.shots.length],p)
     }
@@ -354,7 +340,7 @@ const swordArts=(()=>{
     gesture.kick+=.021*exp(-abs(t-1.075)*18);
     paint.giant(c,t,f)
    }else{
-    const look=ramp(.35,.91,c.f.F.dot(f.F));
+    const look=ramp(.35,.91,c.aim.dot(f.F));
     const span=ramp(.01,.58,t)*(1-ramp(1.4,2.14,t));
     const finish=ramp(2.51,2.9,t)*(1-ramp(3.07,3.65,t));
     gesture.seal=ramp(0,.23,t)*(1-ramp(.95,1.48,t));
@@ -364,7 +350,12 @@ const swordArts=(()=>{
     gesture.fov+=(5.4*span+3.2*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
       +7.8*exp(-abs(t-2.57)*9)+6.5*finish+6.3*exp(-abs(t-DA_GENG.strike)*9))*look;
     gesture.kick+=(.009*exp(-abs(t-2.54)*20)+.026*exp(-abs(t-DA_GENG.strike)*13))*look;
-    c.visualSpan=clamp(c.point.distanceTo(f.o),c.span*.28,c.span);
+    const surface=c.type!=='array';
+    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
+    const near=1-ramp(.64,.99,c.point.distanceTo(f.o)/c.visualSpan);
+    const pitch=surface?ramp(.08,.48,-c.aim.y):0;
+    gesture.overlook=max(near,pitch)*ramp(.02,.69,t)*(1-ramp(3.48,4.14,t))*look;
+    gesture.formation=c;
     paint.array(c,t,f)
    }
   }

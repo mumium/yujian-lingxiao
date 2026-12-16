@@ -212,6 +212,20 @@ def run(page):
     assert js("!a.casts.length && !a.fx.copies.count && !a.fx.seals.count && !a.gesture.shoulder")
     print("Fixed array while retreating, water strike and mid-split leap passed")
 
+    for zone in (1,4):
+        js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+3;setView(.15,-1.38)}""",zone)
+        key.press("l")
+        js("tick(1.1)")
+        assert js("""a.casts[0].f.U.equals(UP) && a.casts[0].visualSpan>=158 &&
+            a.gesture.overlook>.95 && cam.position.distanceTo(player.pos)>80 &&
+            a.fx.blades.count===72 && a.fx.seals.count===5""")
+        js("tick(2.16)")
+        assert js("""a.fx.blades.count===1 && a.fx.blades.instanceMatrix.array[5]<-90 &&
+            a.impacts.some(i=>i.heavy && i.point.equals(a.casts[0].point))""")
+        js("tick(1.32)")
+        assert js("!a.gesture.overlook && cam.position.distanceTo(player.pos)<10")
+    print("Vertical sky strike and camera recovery over close water and grass passed")
+
     js("startCase(1);setView(0,-.60)")
     key.down("w")
     key.press("j")

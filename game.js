@@ -84,7 +84,9 @@ async function start(){
  const readyArts=Promise.all([swordArts.fx.group,thunder.field,rift.group].map(g=>renderer.compileAsync(g,cam,scene)));
  renderer.setRenderTarget(null);
  try{
-  await Promise.all([weather(),swordsmanReady,readyArts])
+  await Promise.all([weather(),swordsmanReady,readyArts,foley.ready]);
+  loading.update(83,'正在凝聚云海');
+  await new Promise(requestAnimationFrame)
  }finally{
   G.DefaultLoadingManager.onProgress=undefined
  }
@@ -95,10 +97,12 @@ async function start(){
  swordArts.fx.prime();
  thunder.clear();
  makeLand();makeWorld();modelRider();forgeEffects();reset();resize();rift.prime();
+ loading.update(94,'正在展开仙境');
+ await new Promise(requestAnimationFrame);
  draw(0);ready=true;last=performance.now();
- requestAnimationFrame(frame);$('loader').style.opacity=0
+ requestAnimationFrame(frame);loading.update(100,'仙境已就绪');$('loader').style.opacity=0
 }
 start().catch(e=>{
- $('loadingStatus').textContent='场景加载失败，请检查网络和浏览器硬件加速后刷新';
+ loading.error('场景加载失败，请检查网络和硬件加速后刷新');
  console.error(e)
 })

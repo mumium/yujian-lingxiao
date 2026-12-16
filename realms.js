@@ -12,17 +12,17 @@ function wrapWorld(pos){
   g.position.x=o.x+PERIOD*Math.round((pos.x-o.x)/PERIOD);
   g.position.z=o.z+PERIOD*Math.round((pos.z-o.z)/PERIOD);
   const dx=g.position.x-pos.x,dz=g.position.z-pos.z;
-  g.visible=dx*dx+dz*dz<(g.userData.land?1570*1570:1230*1230)
+  g.visible=dx*dx+dz*dz<(g.userData.land?2040*2040:1720*1720)
  }
  updateLevels(pos,false)
 }
 function updateLevels(pos,reflectionPass){
  for(let a of lods){
-  let dist=a.g.position.distanceToSquared(pos)/Math.max(.66,quality);
+  let dist=a.g.position.distanceToSquared(pos)/(1.44*Math.max(.66,quality));
   a.near.visible=!reflectionPass && dist<a.radius*a.radius;
   a.far.visible=!a.near.visible
  }
- for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius
+ for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.44
 }
 const cliff=shader(commonVS,commonFS+noiseGL+`
 uniform sampler2D stone;

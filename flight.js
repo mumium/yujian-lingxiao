@@ -41,8 +41,9 @@ function notify(txt,span=1.6){$('toast').textContent=txt;toastTime=span}
 function toggleWing(){
  if(paused||player.warp)return;
  player.wing=!player.wing;player.wingAt=player.wing?T:-20;
- updateControls();tone(player.wing?440:330,.9,.074,player.wing?880:220);
- if(player.wing)rift.crackle(.7,.11)
+ updateControls();
+ if(player.wing)foley.play('wing',.59);
+ else foley.play('pass',.21,.75,-.36)
 }
 
 function warp(){
@@ -53,7 +54,7 @@ function warp(){
  rift.jump(p);
  updateControls();toastTime=0;
 }
-let ac,master,wind,filter,sound=false,muted=false;
+let ac,master,wind,filter,wingBreeze,sound=false,muted=false;
 let suspendTimer;
 function syncAudio(){
  clearTimeout(suspendTimer);
@@ -70,6 +71,11 @@ function enableAudio(){
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const src=ac.createBufferSource();src.buffer=buffer;src.loop=true;filter=ac.createBiquadFilter();
   wind=ac.createGain();wind.gain.value=0;filter.type='lowpass';src.connect(filter).connect(wind).connect(master);src.start();
+  const gust=ac.createBiquadFilter();gust.type='bandpass';gust.frequency.value=1440;gust.Q.value=.82;
+  wingBreeze=ac.createGain();wingBreeze.gain.value=0;src.connect(gust).connect(wingBreeze);
+  if(ac.createStereoPanner()){
+   const left=ac.createStereoPanner();left.pan.value=-.66;wingBreeze.connect(left).connect(master)
+  }else wingBreeze.connect(master);
  }
  sound=true;muted=false;syncAudio();startScore();$('audio').classList.remove('silent')
 }
@@ -175,6 +181,7 @@ function step(dt){
  testGates(p,positionBefore,dt);swordArts.step(p,dt);
  if(sound){
   filter.frequency.setTargetAtTime(320+p.speed*4.4+(p.pos.y<3?780:0)+p.warp*1480,ac.currentTime,.08);
+  wingBreeze.gain.setTargetAtTime(p.spread*(.012+.048*clamp(p.speed/140))*(.82+.18*sin(T*5.7)),ac.currentTime,.08);
   wind.gain.setTargetAtTime(.009+.126*clamp(p.speed/140)+p.warp*.25+(p.pos.y<3?.09*p.coast:0),ac.currentTime,.08)
  }
 }
@@ -257,6 +264,20 @@ function cameraPose(p){
  }else cam.quaternion.copy(p.frame);
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
+ // A low or steep cast needs room above the impact. The camera eases
+ // out behind the rider, leaving both the aim and movement frame untouched.
+ if(cast.overlook>0){
+  const c=cast.formation,amount=cast.overlook,size=c.visualSpan;
+  const view=cam.quaternion.clone();
+  const back=c.point.clone().addScaledVector(c.f.F,-size*.77).addScaledVector(c.f.R,-size*.056);
+  back.y=max(center.y+3,c.point.y+size*.99,groundAt(back.x,back.z)+5);
+  cam.position.lerp(back,amount);
+  clearCameraArm(center);
+  cam.up.copy(UP);
+  cam.lookAt(probe.copy(c.point).addScaledVector(UP,size*.208));
+  cam.rotateX(-cast.kick);cam.rotateZ(cast.kick*.38);
+  cam.quaternion.slerp(view,1-amount)
+ }
  cam.fov=57+cast.fov+15*p.boost+5*p.dive+6*p.hit+cinema.fov;
  if(cast.wide>0&&cam.aspect<1.1){
   const field=360/Math.PI*Math.atan(.542/cam.aspect);

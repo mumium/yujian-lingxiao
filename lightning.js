@@ -173,8 +173,8 @@ const thunder=(()=>{
   const flare=.64+.59*pow(max(0.,cos(T*47+seed)),2)+rng(key+31)*.24;
   arc(anchors,width*widthScale,strength*.62,key,energy*flare,1,small?3:4,small?3:10)
  }
- const lamps=[-1,1].map(()=>{
-  const light=new G.PointLight(0x78bfff,0,8.4,1.7);scene.add(light);return light
+ const lamps=[-1,1].map(s=>{
+  const light=new G.PointLight(s<0?0x68ffce:0x8e99ff,0,8.4,1.7);scene.add(light);return light
  });
  // A leader from a low feather leaves a contact point on the real surface.
  // The contact doesn't follow the wing. Fast passes stretch and break the
@@ -195,10 +195,15 @@ const thunder=(()=>{
    q.y=groundAt(q.x,q.z)+.053;
    if(start.y<q.y+.6||start.distanceTo(q)>11){c.born=-10;return 0}
    c.seed=seed;c.born=t;
-   rift.crackle((.18+.16*p.boost)*open)
+   if(side>0)rift.crackle((.18+.16*p.boost)*open)
   }
   const age=t-c.born;
   if(age<0||age>.63)return 0;
+  // Left downwash lifts a ring of water without producing an arc.
+  if(side<0){
+   dischargeU.value[i].set(c.point.x,c.point.z,open*(1-ramp(.1,.62,age)),age);
+   return 0
+  }
   const seed=c.seed,hit=c.point,len=start.distanceTo(hit),reach=clamp(age/.024);
   const power=pulse(age,seed)*open*(1-ramp(6.,13.,len));
   if(age>.017)dischargeU.value[i].set(hit.x,hit.z,power*1.29+.74*exp(-age*7.45),age);
@@ -236,6 +241,11 @@ const thunder=(()=>{
    const tip=tips[i];
    const contact=wing.elbow.localToWorld(V(.84,-.41,1.26));
    const shock=groundStroke(i,p,t,contact,tangent,open);
+   if(s<0){
+    lamps[i].position.copy(joint).addScaledVector(forward,-.5);
+    lamps[i].intensity=open*(.82+.21*sin(t*5)+1.93*surge);
+    continue
+   }
    let brightest=.75*shock;
    for(let j=0;j<3;j++){
     const period=[.429,.624,.89][j]+i*.057;

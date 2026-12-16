@@ -178,7 +178,8 @@ const rift=(()=>{
     const id=j*83+jumpId*119,phase=a-j*.006;
     const power=ramp(0,.042,phase)*(1-ramp(.126+.07*rng(id),.337,phase));
     if(!power)continue;
-    const phi=j*TAU/9+1.4*u+rng(id+17)*.24;
+    if(j>=5)continue;
+    const phi=-1.43+j*.51+.26*u+rng(id+17)*.16;
     const point=(offset,r,z)=>origin.clone().addScaledVector(side,cos(phi+offset)*r)
       .addScaledVector(sky,sin(phi+offset)*r).addScaledVector(front,z);
     const radius=1.99+12*u;
@@ -217,65 +218,11 @@ const rift=(()=>{
   if(!p.warp)clear();else cameraImpulse(p)
  }
  function setMirroring(on){group.visible=active&&!on}
- let noiseBank;
- function mixLayer(out,t,pan,duration){
-  if(!pan||!ac.createStereoPanner){out.connect(master);return}
-  const stereo=ac.createStereoPanner();
-  stereo.pan.setValueAtTime(pan*.24,t);
-  stereo.pan.linearRampToValueAtTime(pan,t+duration*.45);
-  out.connect(stereo).connect(master)
- }
- function sweep(start,end,duration,gain,delay,sharpness=1,pan=0,attack=.016){
-  if(!sound||paused)return;
-  if(!noiseBank){
-   noiseBank=ac.createBuffer(1,Math.ceil(ac.sampleRate*1.5),ac.sampleRate);
-   const data=noiseBank.getChannelData(0);
-   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-  }
-  const s=ac.createBufferSource(),filter=ac.createBiquadFilter(),out=ac.createGain(),t=ac.currentTime+delay;
-  s.buffer=noiseBank;filter.type='bandpass';filter.Q.value=sharpness;
-  filter.frequency.setValueAtTime(start,t);filter.frequency.exponentialRampToValueAtTime(end,t+duration);
-  out.gain.setValueAtTime(.00001,t);out.gain.exponentialRampToValueAtTime(gain,t+min(attack,duration*.61));
-  out.gain.exponentialRampToValueAtTime(.00001,t+duration);
-  s.connect(filter).connect(out);mixLayer(out,t,pan,duration);s.start(t,Math.random()*.12);s.stop(t+duration+.04)
- }
  function crackle(power,delay=0){
-  if(!sound||paused)return;
-  for(let i=0;i<7;i++){
-   const start=delay+rng(13*i+31)*.21;
-   sweep(2500+rng(i+12)*4600,380+rng(i*4.8)*930,.035+.079*rng(i+27),power*(.061+.13*rng(i*3)),start,.63)
-  }
-  sweep(400,70,.77,.36*power,delay+.055,.48)
+  foley.play('bolt',power*.61,.93+.13*rng(T),.13,delay)
  }
- // The sound follows the lens: an inward hiss, the pressure change as
- // the scene breaks open, then the separated tails of the two sides.
- function foldSound(){
-  if(!sound||paused)return;
-  function gliss(from,to,amp,delay,peak,length,pan=0){
-   const tone=ac.createOscillator(),out=ac.createGain(),t=ac.currentTime+delay;
-   tone.frequency.setValueAtTime(from,t);
-   tone.frequency.exponentialRampToValueAtTime(to,t+length*.64);
-   out.gain.setValueAtTime(.00001,t);
-   out.gain.linearRampToValueAtTime(amp,t+peak);
-   out.gain.exponentialRampToValueAtTime(.00001,t+length);
-   tone.connect(out);mixLayer(out,t,pan,length);tone.start(t);tone.stop(t+length+.02)
-  }
-  sweep(210,5330,.17,.41,0,.82,0,.076);
-  gliss(138,700,.092,0,.062,.18);
-  gliss(185,35,.21,.084,.014,.31);
-  gliss(85,31,.22,.103,.029,1.08);
-  sweep(1450,78,.91,.43,.091,.54);
-  sweep(234,41,1.37,.63,.16,.53,0,.051);
-  crackle(.83,.057);
-  for(let s of [-1,1]){
-   sweep(680,88,1.16,.29,.19+s*.025,.54,s*.76,.068);
-   for(let i=0;i<4;i++){
-    const k=jumpId*137+i*67+s*11;
-    const hz=[2349,3136,3520,4698][i]*(1+s*.003);
-    gliss(hz*1.08,hz*.95,.009+.01*rng(k+37),.074+rng(k)*.21,.009,.63+rng(k+19)*.72,s*.95)
-   }
-  }
- }
+ // The aperture transient is 117 ms into the cue, aligned to maximum recoil.
+ function foldSound(){foley.play('jump',.86,.985+.031*rng(jumpId))}
  // Check both sides of a ridge and the space swept by the camera on recoil.
  // Moving the landing point vertically keeps the azimuth exact. Nothing along
  // the 3 km cut participates in simulation, collision or gate scoring.

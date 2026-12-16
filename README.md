@@ -4,15 +4,24 @@
 
 在湖上悬停，御剑穿过仙宫，或展开风雷翅跃入月夜雪岭。用鼠标环视，按 WASD 自由飞行，松键即可悬停。
 
+[![左风右雷，贴水展翅](previews/wind-thunder.jpg)](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/wind-thunder.mp4)
+
+**[新版实机演示 · 18 秒](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/wind-thunder.mp4)**　·　[试听《云外行舟》](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/assets/yunwai.mp3)　·　[近地施展大庚剑阵](previews/sky-strike.jpg)
+
 **[下载离线游戏 · 单文件 HTML](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**　·　[飞行与跃迁演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/space-leap.mp4)　·　[剑诀演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/sword-arts.mp4)
+
+<details>
+<summary>观看早期版本演示</summary>
 
 | [![风雷翅掠水放电](previews/discharge.jpg)](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/space-leap.mp4) | [![巨剑术](previews/giant.jpg)](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/sword-arts.mp4) |
 |:---:|:---:|
 | 风雷翅与破空跃迁 · 21 秒 | 青竹蜂云剑、巨剑术与大庚剑阵 · 22 秒 |
 
+</details>
+
 下载后双击 **[御剑凌霄.html](御剑凌霄.html)** 即可离线运行，无需另下素材或视频。推荐使用开启硬件加速的桌面版 Edge 或 Chrome。首次打开会加载昼夜两套全景图和三维网格。按 **F** 全屏，按 **Esc** 查看操作和设置。
 
-三段实机视频均为 1080p、60 帧，含游戏原声。可在本地打开 [飞行演示](previews/space-leap.mp4)、[剑诀演示](previews/sword-arts.mp4) 和 [大庚剑阵演示](previews/dageng.mp4)。
+[新版演示](previews/wind-thunder.mp4)为 1080p、60 帧，包含游戏原声。前几版的演示保留在 previews 文件夹里，旧版双翼与配乐和当前游戏有所不同。
 
 ## 第一次试飞
 
@@ -46,9 +55,10 @@
 - **按下空格时就到达新位置。** 方向由当前镜头决定。跃迁约 3 千米，自动展翅并切换昼夜，冷却 6 秒。灵环是可选目标，连穿九环可刷新跃迁。跳过的灵环不计分。
 - 接近地面或高空边界时，超出高度范围的路程会折算到水平方向。抵达处若有山脊、飞峰或屋顶，会抬高落点给人物和镜头留出空间。
 - 原来的山水会留在裂开的空间碎片上，随后沿四周散开。镜头先拉开、再回弹，约 0.78 秒后回稳并恢复滚轮设置的镜距。按着移动键会从落点直接续飞，松着键会留在落点。约 0.17 秒后可以接剑诀。
-- 翼根、翼肘和羽尖之间的放电会先行分叉，再沿同一条路径回闪。贴近地面时电弧可以落地，掠过水面时击中处有蓝光与波纹。开启巨剑术时剑身周围会出现金色电弧。
+- **左风右雷。** 左翼的青白色气流绕过羽尖，掠水时形成旋涡。破空时可以听到气流内收、空间撕裂、雷声与逐渐散去的余响。
+- 右翼的翼根、翼肘和羽尖之间的放电会先行分叉，再沿同一条路径回闪。贴近地面时电弧可以落地，掠过水面时击中处有蓝光与波纹。开启巨剑术时剑身周围会出现金色电弧。
 
-[风雷翅实机演示](previews/space-leap.mp4)中前两次跃迁为正常速度，最后一次从花原跃入雪岭时放慢到约四分之一速度，便于观察空间碎片和镜头回弹。
+[早期风雷翅演示](previews/space-leap.mp4)中前两次跃迁为正常速度，最后一次从花原跃入雪岭时放慢到约四分之一速度，便于观察空间碎片和镜头回弹。
 
 ## 飞行中出剑
 
@@ -71,7 +81,7 @@
 
 [![七十二剑悬于主阵和四座副阵之间](previews/array.jpg)](previews/dageng.mp4)
 
-[观看 15 秒实机演示](previews/dageng.mp4) · [三百六十道剑光](previews/dageng-rays.jpg) · [巨剑落雷](previews/dageng-strike.jpg)
+[观看初版剑阵演示](previews/dageng.mp4) · [三百六十道剑光](previews/dageng-rays.jpg) · [巨剑落雷](previews/dageng-strike.jpg)
 
 按 **2** 到雾隐千峰，悬停时按 **T** 召出灵晶，再按 **L**。也可以按 **1** 回到湖上，向下看着水面直接按 **L**，看巨剑落水时激起的水花和波纹。
 
@@ -82,7 +92,7 @@
 | 约 2.5 秒 | 剑光收至一点，再向四周迸射。上空展开第二重阵盘 |
 | 约 3.24 秒 | 巨剑缠着金色雷弧落下，冲击波沿命中处扩散。余光在约 4.14 秒时消退 |
 
-出招后可继续飞行和转动镜头。转头不会改变阵心，回头还能看到原处的剑阵。演示依次展示月夜试剑、湖面落剑和雪山冲刺。
+阵盘从命中点正上方展开，巨剑始终竖直落下。近地施法时主阵直径至少约 102 米，镜头会拉远，并在落剑后回到原来的镜距。出招后可继续飞行和转动镜头。转头不会改变阵心，回头还能看到原处的剑阵。演示依次展示月夜试剑、湖面落剑和雪山冲刺。
 
 ### 设计参考
 
@@ -105,7 +115,9 @@
 
 ## 飞行配乐
 
-首次按飞行键或点击画面后，游戏会循环播放两分钟的原创配乐[《云外行舟》](assets/yunwai.mp3)。这首曲子用合成筝、箫、弦乐和低鼓编排。悬停和月夜时音色放柔，空间跃迁时音乐短暂降低，给破空声和雷声留出空间。切换地区时音乐继续播放，暂停后可从原处接续。
+首次按飞行键或点击画面后，游戏会循环播放两分钟的原创配乐[《云外行舟》](assets/yunwai.mp3)。洞箫与竹笛轮流领奏，古筝铺底，琵琶以短句和轮指回应。悬停和月夜时音色放柔，空间跃迁时音乐短暂降低，给破空声和雷声留出空间。切换地区时音乐继续播放，暂停后可从原处接续。
+
+民乐单音采样改编自 Zhen Li、Hao Zhou、Shusong Xing 和 Binhui Wang 的 [China traditional music instrument dataset](https://doi.org/10.5281/zenodo.8012071)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。截取、调音与处理说明见[采样清单](tools/notes/README.md)。剑诀使用分层的金属摩擦、刃鸣、掠空与重击声。音效由 [tools/sounds.py](tools/sounds.py) 生成，游戏从 [foley.mp3](assets/foley.mp3) 分段播放。
 
 按 B 单独开关音乐，按 M 开关全部声音。Esc 菜单里的背景音乐音量默认为 60%，可以调到 0 保留风声等音效。配乐已经嵌入离线版。曲谱及合成代码见 [tools/score.py](tools/score.py)，仅重新生成音频时需要 Python、NumPy、SciPy 和 imageio-ffmpeg。
 
@@ -125,7 +137,7 @@
 - [美术素材与完整提示词](美术素材.md)
 - [Three.js MIT 许可](assets/three.LICENSE) 与 [Ma Shan Zheng 字体许可](assets/brush.LICENSE)
 
-修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、dageng.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
+修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、dageng.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。GitHub Pages 从 main 分支根目录提供网页，.nojekyll 让静态文件原样发布。更新已缓存的脚本、样式和配乐时同步更新引用中的版本参数。加载条按资源完成数和场景初始化阶段推进，首次绘制完成后达到 100%。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
 
 ## 离线验证
 

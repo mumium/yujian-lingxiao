@@ -72,10 +72,10 @@ function makeDaGeng(fx,kit){
   const anchor=c.center.clone().lerp(c.point,ramp(1.96,2.52,t));
   const above=anchor.clone().addScaledVector(Y,D*.284).addScaledVector(Z,-D*.162);
   const canopy=above.clone().lerp(anchor,pivot).addScaledVector(Y,H*.08*sin(Math.PI*pivot));
-  const plane=radial(Z,Y,mix(-.115,-1.57,pivot));
+  const plane=radial(Z,Y,mix(0,-1.57,pivot));
   const extent=mix(.43,1,open);
   const field=rise*(1-ramp(3.17,4.1,t));
-  veil(anchor.clone().addScaledVector(Y,D*.16),D*.78,.91*field);
+  veil(anchor.clone().addScaledVector(Y,D*.16),D*.78,c.type==='array'?.91*field:0);
   invocation(t,f,above,H);
   const curtain=rise*(1-ramp(1.41,2.09,t));
   fx.curtain(above,Y,D*.35,D*.427,.58*curtain,t,charge*.53);
@@ -208,15 +208,15 @@ function makeDaGeng(fx,kit){
    if(t>2.41)pulse(O,D*(.061+.34*charge),charge,379,1)
   }
   if(!summon)return;
-  const target=O.clone().addScaledVector(Y,D*(.456-.456*strike));
+  const target=O.clone().addScaledVector(Y,D*.56*(1-strike));
   const summit=O.clone().addScaledVector(Y,D*.438);
-  const size=D*.558*summon*split;
+  const size=D*.616*summon*split;
   const crest=target.clone().addScaledVector(Y,size*.54);
   const center=target.clone().addScaledVector(Y,size*.54*.77);
   const strength=summon*split;
   if(strength>.01){
    fx.curtain(summit,Y,D*.144,D*.557,.7*strength,t*2,.85);
-   seal(summit,X,radial(Z,Y,-.21),D*.267*(.67+.33*summon),strength,t*2.3,true);
+   seal(summit,X,Z,D*.267*(.67+.33*summon),strength,t*2.3,true);
    blade(crest,Y.clone().negate(),Z,size,.18,1,3.71,0);
    path([crest.clone().addScaledVector(Y,size*.45),center,target],size*.103,ivory,.53*strength,swell);
    for(let j=0;j<8;j++){
