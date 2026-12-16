@@ -6,6 +6,9 @@ const ease=t=>t*t*(3-2*t),rng=i=>{let v=sin(i*478.2+3.3)*74193.11;return v-Math.
 const smooth=(x,y,rate,dt)=>mix(x,y,1-exp(-rate*dt));
 const UP=V(0,1,0),FRONT=V(0,0,-1),EAST=V(1,0,0);
 const renderer=new G.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
+G.DefaultLoadingManager.onProgress=(_,done,total)=>{
+ $('loadingStatus').textContent=done<total?'正在载入贴图　'+done+' / '+total:'正在准备场景与角色'
+};
 renderer.autoClear=true;
 const scene=new G.Scene(),cam=new G.PerspectiveCamera(60,1,.06,8000);
 scene.fog=new G.Fog(0xffedce,160,1360);

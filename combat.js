@@ -8,7 +8,8 @@ const swordArts=(()=>{
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
- const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0};
+ const approach=V();
+ const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,wide:0,elevation:0,shoulder:0};
  let pointer=null,shattered=0,lastChime=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
@@ -196,26 +197,29 @@ const swordArts=(()=>{
  }
  function updateRate(c,p){
   if(!c.focus||c.phase>=c.windup)return;
-  const distance=max(1,c.focus.distanceTo(p.pos)-c.margin);
-  c.rate=clamp((c.windup-c.phase)*p.speed/distance,c.rate,2.1)
+  // Only motion towards the formation should shorten the sequence.
+  const range=approach.subVectors(c.focus,p.pos).length();
+  const speed=c.kind===2?p.speed*max(0,approach.dot(p.motion)/max(.001,range)):p.speed;
+  const distance=max(1,range-c.margin);
+  c.rate=clamp((c.windup-c.phase)*speed/distance,c.rate,c.kind===2?2.85:2.1)
  }
  function anchorArray(c,p){
   const f=frame(p);c.f=f;
   const reach=min(665,142+p.speed*2.55);
   const lock=inSight(f,655)[0];
+  c.lock=lock;
   const dest=lock?lock.point.clone():offset(f,0,0,reach);
   const wall=trace(f.o,dest,nearby(f,655));
   if(wall)dest.copy(wall.point);
   const d=f.o.distanceTo(dest);
   const pull=wall?min(d*.19,26):0;
   const center=dest.clone().addScaledVector(f.F,-pull);
-  pace(c,p,center,2.47,.30);
+  pace(c,p,center,DA_GENG.strike,.30);
+  c.span=clamp(d-pull,8,530);
   c.radius=clamp((d-pull)*.242,2,127);
   c.center=center;c.point=dest;c.type=wall?.kind||'array';
   if(!lock)center.addScaledVector(f.U,c.radius*.12);
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
-  c.axis=f.U.clone().multiplyScalar(.812).addScaledVector(f.F,.584);
-  c.depth=f.F.clone().multiplyScalar(.812).addScaledVector(f.U,-.584)
  }
  function release(c,i,p){
   const giant=c.kind===1,f=frame(p);
@@ -289,14 +293,26 @@ const swordArts=(()=>{
    c.phase=c.kind===0?T-c.born:c.phase+dt*c.rate;
    const age=c.phase;
    if(c.kind===2){
-    if(age>=.78&&c.stage===0){
-     c.stage=1;chime(293.66,1.71,.12);chime(880,1.21,.085,.048);rushSound(430,2210,.8,.22)
+    if(age>=.54&&c.stage===0){
+     c.stage=1;chime(293.66,1.85,.11);rushSound(430,2210,.93,.175)
     }
-    if(age>=1.58&&c.stage===1){c.stage=2;rushSound(701,4210,1.08,.24);chime(658,1.24,.06,0,1.99)}
-    if(age>=2.47&&c.stage===2){
-     c.stage=3;hit(c.point,c.f,c.radius*.87,c.type,true,251,true);chime(988,1.33,.112)
+    if(age>=1.43&&c.stage===1){
+     c.stage=2;
+     for(let j=0;j<4;j++)chime([587.33,739.99,880,1174.66][j],.83,.052,j*.095/c.rate,1.02);
+     rushSound(701,4210,1.1/c.rate,.22)
     }
-    if(age>3.17)casts.splice(i,1);
+    if(age>=2.13&&c.stage===2){
+     c.stage=3;chime(231,.54,.085,0,2);rushSound(3700,640,.53/c.rate,.21)
+    }
+    if(age>=2.53&&c.stage===3){
+     c.stage=4;chime(1174.66,.87,.059);rushSound(3270,127,1.03/c.rate,.37);
+     chime(110,.89,.12,0,.43)
+    }
+    if(age>=DA_GENG.strike&&c.stage===4){
+     c.stage=5;c.rate=1;hit(c.point,c.f,c.radius*.87,c.type,true,251,true);chime(988,1.33,.112);
+     rushSound(388,47,1.17,.49);chime(122,.85,.12,.05,.27)
+    }
+    if(age>DA_GENG.end)casts.splice(i,1);
    }else{
     const giant=c.kind===1,number=giant?1:9;
     if(giant&&age>.52&&!c.stage){c.stage=1;chime(196,1.03,.13,0,2);chime(784,.8,.065)}
@@ -312,7 +328,8 @@ const swordArts=(()=>{
    }
   }
   for(let i=impacts.length-1;i>=0;i--)if(T-impacts[i].born>1.16)impacts.splice(i,1);
-  if(crystals.length&&crystals.every(c=>c.point.distanceTo(p.pos)>780)){
+  if(crystals.length&&crystals.every(c=>c.point.distanceTo(p.pos)>780)&&
+     !casts.some(c=>c.lock&&c.phase<DA_GENG.strike&&crystals.includes(c.lock))){
    crystals.length=0;$('practice').setAttribute('aria-pressed','false')
   }
  }
@@ -325,7 +342,7 @@ const swordArts=(()=>{
   for(const c of casts){
    const t=c.phase;
    // Open the framing briefly on tall viewports. Overlapping casts share it.
-   const end=[.84,1.29,2.53][c.kind];
+   const end=[.84,1.29,DA_GENG.strike][c.kind];
    gesture.wide=max(gesture.wide,ramp(0,.21,t)*(1-ramp(end,end+.51,t)));
    if(c.kind===0){
     gesture.hand=max(gesture.hand,ramp(0,.24,t)*(1-ramp(.52,.84,t)));
@@ -337,9 +354,17 @@ const swordArts=(()=>{
     gesture.kick+=.021*exp(-abs(t-1.075)*18);
     paint.giant(c,t,f)
    }else{
-    gesture.seal=ramp(0,.38,t)*(1-ramp(.97,1.4,t));
-    gesture.fov+=3.8*ramp(0,.51,t)*(1-ramp(1.65,2.5,t));
-    gesture.kick+=.012*exp(-abs(t-2.47)*17);
+    const look=ramp(.35,.91,c.f.F.dot(f.F));
+    const span=ramp(.01,.58,t)*(1-ramp(1.4,2.14,t));
+    const finish=ramp(2.51,2.9,t)*(1-ramp(3.07,3.65,t));
+    gesture.seal=ramp(0,.23,t)*(1-ramp(.95,1.48,t));
+    gesture.hand=max(gesture.hand,ramp(2.2,2.58,t)*(1-ramp(3.23,3.62,t)));
+    gesture.elevation=(.098*span+.117*finish)*look;
+    gesture.shoulder=ramp(.04,.87,t)*(1-ramp(3.3,4.11,t))*look;
+    gesture.fov+=(5.4*span+3.2*ramp(1.28,1.91,t)*(1-ramp(2.18,2.48,t))
+      +7.8*exp(-abs(t-2.57)*9)+6.5*finish+6.3*exp(-abs(t-DA_GENG.strike)*9))*look;
+    gesture.kick+=(.009*exp(-abs(t-2.54)*20)+.026*exp(-abs(t-DA_GENG.strike)*13))*look;
+    c.visualSpan=clamp(c.point.distanceTo(f.o),c.span*.28,c.span);
     paint.array(c,t,f)
    }
   }

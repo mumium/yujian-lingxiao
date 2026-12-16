@@ -6,6 +6,8 @@ canvas,#shade,#hud,#loader{position:fixed;inset:0;width:100%;height:100%}
 #world{cursor:crosshair}.mouselook #world{cursor:none}
 #shade{background:linear-gradient(180deg,#011a32a8,transparent 19%,transparent 71%,#001b3088 95%,#001725bb);pointer-events:none}
 #loader{background:#062e41;display:grid;place-content:center;font:4rem Brush;letter-spacing:.18em;color:var(--gold);transition:opacity .45s;pointer-events:none}
+#loader{text-align:center}
+#loadingStatus{padding:1.25rem 1rem 0;font:1rem/1.65 "STKaiti","KaiTi",serif;letter-spacing:.08em;color:#cef0ea}
 #hud{pointer-events:none;text-shadow:0 2px 4px #061828,0 0 10px #042739b3;transition:opacity .28s}
 .hide #hud,.hide #shade,.hide #toast{opacity:0!important}.hide #world{cursor:none}.hide #hud button{pointer-events:none}
 header,nav,.goal,.meter,aside,#hint,#toast{position:absolute}

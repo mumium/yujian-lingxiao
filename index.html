@@ -69,7 +69,16 @@
 <button id="resume">继续飞行</button><button id="reset">重新出发</button>
 <div class="credit">角色改编自 <a href="https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167" target="_blank" rel="noopener">xiamilisite · wuxia chinese swordman</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
 </dialog>
-<div id="loader">御剑凌霄</div>
+<div id="loader">御剑凌霄<small id="loadingStatus" role="status">正在载入仙境，初次进入请稍候</small></div>
+<script>
+document.getElementById('world').addEventListener('webglcontextcreationerror',()=>{
+ document.getElementById('loadingStatus').textContent='无法启动 WebGL，请开启浏览器硬件加速后刷新'
+});
+window.addEventListener('error',e=>{
+ if(e.target instanceof HTMLScriptElement)
+  document.getElementById('loadingStatus').textContent='游戏脚本加载失败，请检查网络后刷新'
+},true);
+</script>
 <script src="assets/three.min.js"></script>
 <script src="scene.js"></script>
 <script src="realms.js"></script>
@@ -79,6 +88,7 @@
 <script src="magic.js"></script>
 <script src="music.js"></script>
 <script src="swordfx.js"></script>
+<script src="dageng.js"></script>
 <script src="swordarts.js"></script>
 <script src="combat.js"></script>
 <script src="lightning.js"></script>

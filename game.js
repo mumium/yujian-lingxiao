@@ -83,7 +83,11 @@ async function start(){
  renderer.setRenderTarget(mainTarget);
  const readyArts=Promise.all([swordArts.fx.group,thunder.field,rift.group].map(g=>renderer.compileAsync(g,cam,scene)));
  renderer.setRenderTarget(null);
- await Promise.all([weather(),swordsmanReady,readyArts]);
+ try{
+  await Promise.all([weather(),swordsmanReady,readyArts])
+ }finally{
+  G.DefaultLoadingManager.onProgress=undefined
+ }
  // Upload both sets of sky textures before the first day/night leap.
  // The night panoramas would otherwise stall the very first impact frame.
  for(const panorama of skies)renderer.initTexture(panorama);
@@ -94,4 +98,7 @@ async function start(){
  draw(0);ready=true;last=performance.now();
  requestAnimationFrame(frame);$('loader').style.opacity=0
 }
-start().catch(e=>{$('loader').textContent='场景加载失败，请确认浏览器已开启硬件加速';console.error(e.stack)})
+start().catch(e=>{
+ $('loadingStatus').textContent='场景加载失败，请检查网络和浏览器硬件加速后刷新';
+ console.error(e)
+})

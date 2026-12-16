@@ -1,5 +1,7 @@
 # 御剑凌霄 · 3D 自由飞行
 
+**[▶ 在线试玩《御剑凌霄》](https://mumium.github.io/yujian-lingxiao/)**　打开链接即可游玩，无需安装或登录。首次进入需加载约 33 MB 的模型和贴图，建议使用开启硬件加速的桌面浏览器。
+
 在湖上悬停，御剑穿过仙宫，或展开风雷翅跃入月夜雪岭。用鼠标环视，按 WASD 自由飞行，松键即可悬停。
 
 **[下载离线游戏 · 单文件 HTML](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**　·　[飞行与跃迁演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/space-leap.mp4)　·　[剑诀演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/sword-arts.mp4)
@@ -10,7 +12,7 @@
 
 下载后双击 **[御剑凌霄.html](御剑凌霄.html)** 即可离线运行，无需另下素材或视频。推荐使用开启硬件加速的桌面版 Edge 或 Chrome。首次打开会加载昼夜两套全景图和三维网格。按 **F** 全屏，按 **Esc** 查看操作和设置。
 
-两段实机视频均为 1080p、60 帧，含游戏原声。克隆仓库后可在本地打开 [飞行演示](previews/space-leap.mp4) 和 [剑诀演示](previews/sword-arts.mp4)。
+三段实机视频均为 1080p、60 帧，含游戏原声。可在本地打开 [飞行演示](previews/space-leap.mp4)、[剑诀演示](previews/sword-arts.mp4) 和 [大庚剑阵演示](previews/dageng.mp4)。
 
 ## 第一次试飞
 
@@ -58,16 +60,35 @@
 |---|---|---|---|
 | **J** | 青竹蜂云剑 | 九剑从两袖展开，依次离身，分头追击前方灵晶。长按连续出剑 | 0.79 秒 |
 | **K** | 巨剑术 | 群剑聚成一柄青色巨剑，金雷和淡蓝光焰沿剑刃流动。挥斩后弧形剑气继续飞向远处 | 3.6 秒 |
-| **L** | 大庚剑阵 | 三十六把飞剑分化成一百零八道剑光，隐剑后金丝从多面收紧，最后集中爆发 | 5.8 秒 |
+| **L** | 大庚剑阵 | 七十二柄青剑倒悬，每柄分出四道剑影。三百六十道剑光合拢后迸射，金雷巨剑从天而降 | 5.8 秒 |
 
 - **御剑和展翅都能出招。** 可点按画面下方的技能按钮，也可按住青竹蜂云剑的图标连发。三招独立冷却，能接连发动。暂停会冻结冷却。
 - 飞剑和巨剑蓄势时随镜头瞄准，离身后沿各自的轨迹飞行。没有灵晶时，J 默认向前飞约 568 米，K 的剑气飞约 515 米。遇到山壁、宫殿、桥面或水面会提前命中。巨剑的剑气擦过湖面时，触水的刃尖会激起水花，悬空的部分仍会向前推进。云雾和灵环可穿过。
 - **大庚剑阵在按下 L 时选定阵心。** 高速接近目标时会加快收阵。镜头前方的试剑灵晶会吸引剑光。切换仙境或跃迁会清掉原地的灵晶与剑诀，冷却继续计算。
 - 灵晶是可选的练习目标。建筑和地形有命中特效，结构保持原样。没有强制战斗，也不影响穿环计分。
 
+### 大庚剑阵
+
+[![七十二剑悬于主阵和四座副阵之间](previews/array.jpg)](previews/dageng.mp4)
+
+[观看 15 秒实机演示](previews/dageng.mp4) · [三百六十道剑光](previews/dageng-rays.jpg) · [巨剑落雷](previews/dageng-strike.jpg)
+
+按 **2** 到雾隐千峰，悬停时按 **T** 召出灵晶，再按 **L**。也可以按 **1** 回到湖上，向下看着水面直接按 **L**，看巨剑落水时激起的水花和波纹。
+
+| 悬停施法时间 | 画面 |
+|---|---|
+| 约 0.6 秒 | 主阵和四座副阵次第展开。七十二柄青剑分三层倒悬，金光从剑尖亮起 |
+| 约 2.0 秒 | 剑锋转向阵心，每柄本剑分出四道剑影，共有 72 + 288 道剑光 |
+| 约 2.5 秒 | 剑光收至一点，再向四周迸射。上空展开第二重阵盘 |
+| 约 3.24 秒 | 巨剑缠着金色雷弧落下，冲击波沿命中处扩散。余光在约 4.14 秒时消退 |
+
+出招后可继续飞行和转动镜头。转头不会改变阵心，回头还能看到原处的剑阵。演示依次展示月夜试剑、湖面落剑和雪山冲刺。
+
 ### 设计参考
 
-青竹蜂云剑的出袖与群攻参考[《初试神通》](https://www.biquge2026.com/book/fanrenxiuxianchuan/681.html)，九剑齐用的灵感来自[第 94 集剧情资料](https://rmji.wiki/zh/episodes/94/)。巨剑聚形、金色电弧和淡蓝光焰参考[《破阵大战（六）》](https://www.piaotia.com/html/0/760/369330.html)。剑阵结合[大庚剑阵资料](https://rmji.wiki/zh/formations/aureate-sword-formation/)、[《剑阵初展》](https://cn.ttkan.co/novel/pagea/fanrenxiuxianchuan-wangyu_786.html)和[《困魔》](https://www.bidutuijian.com/books/FanRenXiuXianChuan/0853.html)中的分光、隐剑与金丝合围。每轮数量、剑气形状、射程、冷却和灵晶均为本作的玩法设计。剑身、特效、动作与剑鸣由游戏实时生成。
+青竹蜂云剑的出袖与群攻参考[《初试神通》](https://www.biquge2026.com/book/fanrenxiuxianchuan/681.html)，九剑齐用的灵感来自[第 94 集剧情资料](https://rmji.wiki/zh/episodes/94/)。巨剑聚形、金色电弧和淡蓝光焰参考[《破阵大战（六）》](https://www.piaotia.com/html/0/760/369330.html)。剑身、特效、动作与剑鸣由游戏实时生成。
+
+大庚剑阵参考古月方源__Official 的[《大庚剑阵剑谱》](https://www.bilibili.com/video/BV1YxUTzEEon/)，取材于[青剑倒悬与多重阵盘](https://www.bilibili.com/video/BV1YxUTzEEon/?t=19)、[七十二剑分化出三百六十道剑光](https://www.bilibili.com/video/BV1YxUTzEEon/?t=52)和[巨剑天降](https://www.bilibili.com/video/BV1YxUTzEEon/?t=75)。游戏采用一座主阵、四座副阵和适合高速飞行的施法节奏，阵纹、剑身与雷光均由代码绘制。
 
 ## 快速进入四处仙境
 
@@ -98,13 +119,13 @@
 
 ## 文件
 
-- [青竹蜂云剑](previews/volley.jpg)、[巨剑术](previews/giant.jpg)、[大庚剑阵](previews/array.jpg)、[金丝合围](previews/filaments.jpg)、[九剑击水](previews/splash.jpg)、[剑气掠湖](previews/skim.jpg)
+- [青竹蜂云剑](previews/volley.jpg)、[巨剑术](previews/giant.jpg)、[大庚剑阵](previews/array.jpg)、[分光](previews/dageng-rays.jpg)、[落剑](previews/dageng-strike.jpg)、[九剑击水](previews/splash.jpg)、[剑气掠湖](previews/skim.jpg)
 - [雾隐千峰](previews/mist.jpg)、[玉龙雪岭](previews/snow.jpg)、[锦花原](previews/meadow.jpg)
 - [进入仙境](previews/open.jpg)、[风雷翅](previews/wings.jpg)、[贴水加速](previews/dive.jpg)、[穿越宫门](previews/gate.jpg)、[人物近景](previews/portrait.jpg)、[月夜](previews/moon.jpg)、[空间碎裂](previews/fracture.jpg)、[跃入月夜](previews/leap.jpg)、[掠水放电](previews/discharge.jpg)
 - [美术素材与完整提示词](美术素材.md)
 - [Three.js MIT 许可](assets/three.LICENSE) 与 [Ma Shan Zheng 字体许可](assets/brush.LICENSE)
 
-修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
+修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、dageng.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
 
 ## 离线验证
 
@@ -118,4 +139,4 @@ python tools/test_sword_arts.py
 
 在 PowerShell 中先执行 `$env:GAME_STRESS="1"`，再运行飞行测试，可额外抽查 180 个跃迁落点，覆盖不同高度、朝向和镜距。
 
-[飞行测试](tools/test_flight.py)验证不按键悬停、鼠标环视、镜头相对移动、双指分工、锁定和释放鼠标、菜单、配乐、贴水放电，以及四个起点、五种朝向的瞬间跃迁。[剑诀测试](tools/test_sword_arts.py)覆盖三招的蓄势、锁定、连发、地形与建筑命中，以及不同速度下的命中和跃迁后的清理。
+[飞行测试](tools/test_flight.py)验证不按键悬停、鼠标环视、镜头相对移动、双指分工、锁定和释放鼠标、菜单、配乐、贴水放电，以及四个起点、五种朝向的瞬间跃迁。[剑诀测试](tools/test_sword_arts.py)覆盖三招的蓄势、锁定、连发、地形与建筑命中，七十二柄本剑和二百八十八道剑影的数量、冲刺与后退时的命中、分光时跃迁后的清理。

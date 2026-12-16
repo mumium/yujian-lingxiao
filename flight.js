@@ -247,16 +247,16 @@ function cameraPose(p){
  // setting, including any new zoom input during the recoil.
  const range=p.warp?mix(clamp(orbit.range,.86,1.31),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
  let d=(6.25+.63*p.boost+.45*p.spread)*range*max(1,1.05/a);
- d*=cinema.distance;
+ d*=cinema.distance*(1+.145*cast.shoulder);
  const height=d*(close?.007:.137);
- cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway);
+ cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+cast.shoulder*.218*d*min(1,cam.aspect));
  if(clearCameraArm(center)){
   cam.up.copy(UP);
   const offset=min(height,.14*cam.position.distanceTo(center));
   cam.lookAt(probe.copy(center).addScaledVector(u,offset))
  }else cam.quaternion.copy(p.frame);
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
- cam.rotateX(-cast.kick+cinema.pitch);
+ cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
  cam.fov=57+cast.fov+15*p.boost+5*p.dive+6*p.hit+cinema.fov;
  if(cast.wide>0&&cam.aspect<1.1){
   const field=360/Math.PI*Math.atan(.542/cam.aspect);
