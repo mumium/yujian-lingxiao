@@ -1,0 +1,121 @@
+# 御剑凌霄 · 3D 自由飞行
+
+在湖上悬停，御剑穿过仙宫，或展开风雷翅跃入月夜雪岭。用鼠标环视，按 WASD 自由飞行，松键即可悬停。
+
+**[下载离线游戏 · 单文件 HTML](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**　·　[飞行与跃迁演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/space-leap.mp4)　·　[剑诀演示](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/sword-arts.mp4)
+
+| [![风雷翅掠水放电](previews/discharge.jpg)](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/space-leap.mp4) | [![巨剑术](previews/giant.jpg)](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/previews/sword-arts.mp4) |
+|:---:|:---:|
+| 风雷翅与破空跃迁 · 21 秒 | 青竹蜂云剑、巨剑术与大庚剑阵 · 22 秒 |
+
+下载后双击 **[御剑凌霄.html](御剑凌霄.html)** 即可离线运行，无需另下素材或视频。推荐使用开启硬件加速的桌面版 Edge 或 Chrome。首次打开会加载昼夜两套全景图和三维网格。按 **F** 全屏，按 **Esc** 查看操作和设置。
+
+两段实机视频均为 1080p、60 帧，含游戏原声。克隆仓库后可在本地打开 [飞行演示](previews/space-leap.mp4) 和 [剑诀演示](previews/sword-arts.mp4)。
+
+## 第一次试飞
+
+进入仙境后，剑修会停在湖面上空。直接移动鼠标就能绕着人物看景。看向湖心的金色灵环，按住 **W** 飞过去，稍微向下转镜头就能俯冲。松开移动键，人物立即悬停，镜头仍然可以转动。
+
+按 **E** 展开风雷翅，沿湖面低飞，观察电弧在水上留下的光斑和涟漪。按住 **W + Shift** 冲刺，再抬头看向开阔处按 **空格**。想慢慢看清破空效果，可以先松开移动键，悬停时也能跃迁。
+
+| 输入 | 动作 |
+|---|---|
+| 移动鼠标 | 水平环视，上移抬头，下移低头。无需按住鼠标键 |
+| W / S | 沿镜头朝向前进或后退，包括俯仰方向 |
+| A / D | 沿镜头的水平左右方向横移。可与 W、S 组合，斜飞速度保持一致 |
+| R / X | 垂直上升或下降 |
+| Shift | 移动时加速。单独按住仍会悬停 |
+| E / 空格 | 御剑与风雷翅切换，或向镜头前方破空跃迁 |
+| C / Q | 按住 C 刹停并将镜头回正到身后，移动时按 Q 翻滚 |
+| 单击画面 / Tab | 锁定或释放鼠标。锁定后可以连续转身，不受窗口边缘限制 |
+| 按住 Alt | 暂停鼠标转向，方便移到界面按钮上 |
+| 方向键 / 滚轮 | 调整镜头朝向或镜距 |
+| V | 切换人物近景，移动、出剑或跃迁时退出近景 |
+| J / K / L / T | 青竹蜂云剑、巨剑术、大庚剑阵、试剑灵晶 |
+| 数字键 1–4 | 切换四处仙境 |
+| H / F | 隐藏界面或全屏 |
+| B / M | 单独开关背景音乐或开关全部声音 |
+| Esc 或 P | 暂停、查看操作、调整画质与灵敏度、重新出发 |
+
+触屏上，在左侧按住并滑动控制移动，在右侧滑动转镜头，左右手可以同时操作。抬起左手即悬停。右下角可切换风雷翅、跃迁或释放剑诀。
+
+## 风雷翅与破空跃迁
+
+- **按下空格时就到达新位置。** 方向由当前镜头决定。跃迁约 3 千米，自动展翅并切换昼夜，冷却 6 秒。灵环是可选目标，连穿九环可刷新跃迁。跳过的灵环不计分。
+- 接近地面或高空边界时，超出高度范围的路程会折算到水平方向。抵达处若有山脊、飞峰或屋顶，会抬高落点给人物和镜头留出空间。
+- 原来的山水会留在裂开的空间碎片上，随后沿四周散开。镜头先拉开、再回弹，约 0.78 秒后回稳并恢复滚轮设置的镜距。按着移动键会从落点直接续飞，松着键会留在落点。约 0.17 秒后可以接剑诀。
+- 翼根、翼肘和羽尖之间的放电会先行分叉，再沿同一条路径回闪。贴近地面时电弧可以落地，掠过水面时击中处有蓝光与波纹。开启巨剑术时剑身周围会出现金色电弧。
+
+[风雷翅实机演示](previews/space-leap.mp4)中前两次跃迁为正常速度，最后一次从花原跃入雪岭时放慢到约四分之一速度，便于观察空间碎片和镜头回弹。
+
+## 飞行中出剑
+
+![试剑界面](previews/actions.jpg)
+
+开局悬停时，按 **T** 在镜头前召出三枚试剑灵晶，再按 **J** 看九剑分头追击。击碎后可以重新召出，按 **T** 也可以收起。顶部会显示击破数、目标方向和距离，绿色对勾表示至少有一枚灵晶进入锁定范围。在云阙仙洲向下转动镜头，再按 **J**，能看到飞剑落进湖水。
+
+| 按键 | 剑诀 | 表现 | 冷却 |
+|---|---|---|---|
+| **J** | 青竹蜂云剑 | 九剑从两袖展开，依次离身，分头追击前方灵晶。长按连续出剑 | 0.79 秒 |
+| **K** | 巨剑术 | 群剑聚成一柄青色巨剑，金雷和淡蓝光焰沿剑刃流动。挥斩后弧形剑气继续飞向远处 | 3.6 秒 |
+| **L** | 大庚剑阵 | 三十六把飞剑分化成一百零八道剑光，隐剑后金丝从多面收紧，最后集中爆发 | 5.8 秒 |
+
+- **御剑和展翅都能出招。** 可点按画面下方的技能按钮，也可按住青竹蜂云剑的图标连发。三招独立冷却，能接连发动。暂停会冻结冷却。
+- 飞剑和巨剑蓄势时随镜头瞄准，离身后沿各自的轨迹飞行。没有灵晶时，J 默认向前飞约 568 米，K 的剑气飞约 515 米。遇到山壁、宫殿、桥面或水面会提前命中。巨剑的剑气擦过湖面时，触水的刃尖会激起水花，悬空的部分仍会向前推进。云雾和灵环可穿过。
+- **大庚剑阵在按下 L 时选定阵心。** 高速接近目标时会加快收阵。镜头前方的试剑灵晶会吸引剑光。切换仙境或跃迁会清掉原地的灵晶与剑诀，冷却继续计算。
+- 灵晶是可选的练习目标。建筑和地形有命中特效，结构保持原样。没有强制战斗，也不影响穿环计分。
+
+### 设计参考
+
+青竹蜂云剑的出袖与群攻参考[《初试神通》](https://www.biquge2026.com/book/fanrenxiuxianchuan/681.html)，九剑齐用的灵感来自[第 94 集剧情资料](https://rmji.wiki/zh/episodes/94/)。巨剑聚形、金色电弧和淡蓝光焰参考[《破阵大战（六）》](https://www.piaotia.com/html/0/760/369330.html)。剑阵结合[大庚剑阵资料](https://rmji.wiki/zh/formations/aureate-sword-formation/)、[《剑阵初展》](https://cn.ttkan.co/novel/pagea/fanrenxiuxianchuan-wangyu_786.html)和[《困魔》](https://www.bidutuijian.com/books/FanRenXiuXianChuan/0853.html)中的分光、隐剑与金丝合围。每轮数量、剑气形状、射程、冷却和灵晶均为本作的玩法设计。剑身、特效、动作与剑鸣由游戏实时生成。
+
+## 快速进入四处仙境
+
+按数字键 **1–4**，或在 Esc 菜单选地点。也可以从湖心直接向西飞往雾隐千峰，向东去锦花原，沿南北方向飞向雪岭。数字键会重置位置和航向，保留当前昼夜、御剑或展翅状态、里程和穿环成绩。
+
+| 按键 | 地点 | 玩法 |
+|---|---|---|
+| 1 | 云阙仙洲 | 按住 W 穿环和宫门，在桥前压低镜头贴水穿桥 |
+| 2 | 雾隐千峰 | 穿过两侧的石峰与云带，再升到峰顶仙宫 |
+| 3 | 玉龙雪岭 | 对准山口俯冲，沿林线飞行或越过雪峰 |
+| 4 | 锦花原 | 朝花田略微低头，按 W 贴地掠过，回头看气流压弯草浪 |
+
+水平灵敏度默认 60%，垂直默认 45%。Esc 菜单可分别调节两个方向的灵敏度，浏览器允许时自动记录。原生画质默认开启，渲染像素总数上限约等于 3840 × 2160，帧率不足可取消勾选以恢复动态分辨率。
+
+## 飞行配乐
+
+首次按飞行键或点击画面后，游戏会循环播放两分钟的原创配乐[《云外行舟》](assets/yunwai.mp3)。这首曲子用合成筝、箫、弦乐和低鼓编排。悬停和月夜时音色放柔，空间跃迁时音乐短暂降低，给破空声和雷声留出空间。切换地区时音乐继续播放，暂停后可从原处接续。
+
+按 B 单独开关音乐，按 M 开关全部声音。Esc 菜单里的背景音乐音量默认为 60%，可以调到 0 保留风声等音效。配乐已经嵌入离线版。曲谱及合成代码见 [tools/score.py](tools/score.py)，仅重新生成音频时需要 Python、NumPy、SciPy 和 imageio-ffmpeg。
+
+## 实现与边界
+
+使用 Three.js 和 WebGL 实时渲染。三维地形按 4800 米的水平周期延展，远处的天幕是环绕绘景。水平航向可以连续旋转，俯仰最大约 84 度，飞行高度约为 0.65 到 865 米，仪表显示离地高度。跃迁按 3000 米累计里程。碰撞使用近似包围体，宫殿内部没有布置可探索的房间。
+
+剑修有分段关节和动态衣摆、发束，双翼共 90 片飞羽。水面使用镜像相机。遁光、雷弧、破空碎片和冲击波都有三维几何体。镜头特效包括泛光、环境遮蔽和加速时的边缘模糊。关闭原生画质后引擎会按帧耗时调整分辨率、远景细节和倒影刷新频率。极近距离仍可能看到头发或衣片穿插。
+
+角色源自 xiamilisite 的 [wuxia chinese swordman](https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 改编。游戏在原始网格上添加了骨骼蒙皮、面部与衣料纹样、护肩、腰饰、发束、飞行披挂和动作。详细来源见美术素材文档。
+
+## 文件
+
+- [青竹蜂云剑](previews/volley.jpg)、[巨剑术](previews/giant.jpg)、[大庚剑阵](previews/array.jpg)、[金丝合围](previews/filaments.jpg)、[九剑击水](previews/splash.jpg)、[剑气掠湖](previews/skim.jpg)
+- [雾隐千峰](previews/mist.jpg)、[玉龙雪岭](previews/snow.jpg)、[锦花原](previews/meadow.jpg)
+- [进入仙境](previews/open.jpg)、[风雷翅](previews/wings.jpg)、[贴水加速](previews/dive.jpg)、[穿越宫门](previews/gate.jpg)、[人物近景](previews/portrait.jpg)、[月夜](previews/moon.jpg)、[空间碎裂](previews/fracture.jpg)、[跃入月夜](previews/leap.jpg)、[掠水放电](previews/discharge.jpg)
+- [美术素材与完整提示词](美术素材.md)
+- [Three.js MIT 许可](assets/three.LICENSE) 与 [Ma Shan Zheng 字体许可](assets/brush.LICENSE)
+
+修改 index.html、game.css、scene.js、realms.js、land.js、rider.js、character.js、magic.js、music.js、lightning.js、rift.js、swordfx.js、swordarts.js、combat.js、flight.js、controls.js、game.js 或 assets 中的素材后，运行 `node build.mjs` 重新生成独立文件。本地开发可用 HTTP 静态服务器打开 index.html。直接从文件系统打开 index.html 会跳转到已打包版本。
+
+## 离线验证
+
+两套测试使用 Python、Playwright 和本机 Edge。运行游戏本身无需安装 Python。先构建离线版，再从项目根目录运行下列命令。设置环境变量 `GAME_BROWSER=chrome` 可改用本机 Chrome。
+
+```powershell
+node build.mjs
+python tools/test_flight.py
+python tools/test_sword_arts.py
+```
+
+在 PowerShell 中先执行 `$env:GAME_STRESS="1"`，再运行飞行测试，可额外抽查 180 个跃迁落点，覆盖不同高度、朝向和镜距。
+
+[飞行测试](tools/test_flight.py)验证不按键悬停、鼠标环视、镜头相对移动、双指分工、锁定和释放鼠标、菜单、配乐、贴水放电，以及四个起点、五种朝向的瞬间跃迁。[剑诀测试](tools/test_sword_arts.py)覆盖三招的蓄势、锁定、连发、地形与建筑命中，以及不同速度下的命中和跃迁后的清理。

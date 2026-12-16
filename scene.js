@@ -1,0 +1,368 @@
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('world'),G=THREE,V=(...a)=>new G.Vector3(...a),C=x=>new G.Color(x);
+const TAU=2*Math.PI,{sin,cos,abs,min,max,hypot,exp,sqrt,atan2,pow}=Math;
+const clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t*t*(3-2*t),rng=i=>{let v=sin(i*478.2+3.3)*74193.11;return v-Math.floor(v)};
+const smooth=(x,y,rate,dt)=>mix(x,y,1-exp(-rate*dt));
+const UP=V(0,1,0),FRONT=V(0,0,-1),EAST=V(1,0,0);
+const renderer=new G.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
+renderer.autoClear=true;
+const scene=new G.Scene(),cam=new G.PerspectiveCamera(60,1,.06,8000);
+scene.fog=new G.Fog(0xffedce,160,1360);
+const hemi=new G.HemisphereLight(0xe1f5ff,0x6eb9cb,1.78),sun=new G.DirectionalLight(0xffdb9c,3.12),rim=new G.DirectionalLight(0xb9efff,1.05);
+sun.position.set(.43,.57,-.82);rim.position.set(-.4,.45,.8);scene.add(hemi,sun,rim);
+const root=(parent,x=0,y=0,z=0)=>{let g=new G.Group();parent.add(g);g.position.set(x,y,z);return g};
+const world=root(scene),air=root(scene),dynamic=root(scene);
+const flat=(color,opt)=>new G.MeshBasicMaterial({color,...opt});
+const gloss=(color,opt)=>new G.MeshPhongMaterial({color,shininess:27,specular:0x34373a,...opt});
+const mesh=(g,geo,mat,x=0,y=0,z=0)=>{const m=new G.Mesh(geo,mat);g.add(m);m.position.set(x,y,z);return m};
+const ballGeo=new G.SphereGeometry(1,20,14),boxGeo=new G.BoxGeometry(),ico=new G.IcosahedronGeometry(1,0);
+function ell(parent,mat,x,y,z,a,b,d){
+ let m=mesh(parent,ballGeo,mat,x,y,z);m.scale.set(a,b,d);return m
+}
+function rod(parent,mat,a,b,r,t=r,n=10){
+ const v=b.clone().sub(a),m=mesh(parent,new G.CylinderGeometry(t,r,v.length(),n),mat);
+ m.position.lerpVectors(a,b,.5);m.quaternion.setFromUnitVectors(UP,v.normalize());return m
+}
+function tube(parent,mat,pts,r,n=16,rad=6){
+ return mesh(parent,new G.TubeGeometry(new G.CatmullRomCurve3(pts),n,r,rad,false),mat)
+}
+function geo(pos,idx,col,uv){
+ let g=new G.BufferGeometry();g.setAttribute('position',new G.Float32BufferAttribute(pos,3));
+ if(col)g.setAttribute('color',new G.Float32BufferAttribute(col,3));
+ if(uv)g.setAttribute('uv',new G.Float32BufferAttribute(uv,2));
+ if(idx)g.setIndex(idx);g.computeVertexNormals();return g
+}
+function surface(nx,ny,fn){
+ const pos=[],idx=[],col=[],uv=[];
+ for(let i=0;i<=ny;i++)for(let j=0;j<=nx;j++){
+  let u=j/nx,v=i/ny,[x,y,z,c]=fn(u,v,i,j);
+  pos.push(x,y,z);uv.push(u,v);if(c)col.push(c.r,c.g,c.b);
+  let k=i*(nx+1)+j;if(i*j)idx.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1)
+ }
+ return geo(pos,idx,col.length?col:null,uv)
+}
+// Bake static architectural and plant details into one indexed mesh per landmark.
+const stoneMat=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,shininess:10,specular:0x252525});
+const beamGeo=new G.CylinderGeometry(1,1,1,7),coneGeo=new G.CylinderGeometry(.06,1,1,7);
+class Batch{
+ constructor(){this.v=[];this.c=[];this.i=[];this.uv=[];this.tiles=[]}
+ put(g,color,x,y,z,sx=1,sy=1,sz=1,q=null){
+  const id=color===0x12455a?1:color===0xb62e17?2:color===0x681c13?3:color===0xf4b753?4:0;
+  const uv=g.attributes.uv;
+  let p=g.attributes.position.array,n=this.v.length/3,base=C(color),v=V();
+  for(let i=0;i<p.length;i+=3){
+   v.set(p[i]*sx,p[i+1]*sy,p[i+2]*sz);if(q)v.applyQuaternion(q);
+   this.v.push(x+v.x,y+v.y,z+v.z);this.c.push(base.r,base.g,base.b);
+   this.uv.push(uv?uv.getX(i/3):0,uv?uv.getY(i/3):0);this.tiles.push(id)
+  }
+  if(g.index)for(const k of g.index.array)this.i.push(n+k);
+  else for(let i=0;i<p.length/3;i++)this.i.push(n+i)
+ }
+ box(...a){this.put(boxGeo,...a)}
+ bar(color,a,b,r,cone=false){
+  let v=b.clone().sub(a),o=a.clone().lerp(b,.5);
+  this.put(cone?coneGeo:beamGeo,color,o.x,o.y,o.z,r,v.length(),r,new G.Quaternion().setFromUnitVectors(UP,v.normalize()))
+ }
+ finish(group,mat=stoneMat){let g=geo(this.v,this.i,this.c,this.uv);g.setAttribute('finish',new G.Float32BufferAttribute(this.tiles,1));return mesh(group,g,mat)}
+}
+const clockU={value:0},nightU={value:0},haze={value:new G.Color().setRGB(.92,.89,.81)},rushU={value:0};
+function shader(vertexShader,fragmentShader,uniforms={},opt={}){
+ fragmentShader=fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2));}');
+ return new G.ShaderMaterial({vertexShader,fragmentShader,uniforms:{time:clockU,night:nightU,haze,rush:rushU,...uniforms},...opt})
+}
+const noiseGL=`
+float hash(vec2 p){vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));h+=dot(h,h.yzx+19.19);return fract((h.x+h.y)*h.z);}
+float noise(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);}
+float fb(vec2 p){return .56*noise(p)+.27*noise(2.13*p+14.)+.12*noise(4.31*p)+.05*noise(9.4*p+27.);}
+`;
+const commonVS=`
+varying vec3 w,n; varying vec2 st;
+void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*normal);st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+const commonFS=`
+varying vec3 w,n; varying vec2 st;
+uniform float time,night,rush;uniform vec3 haze;
+float mist(){return smoothstep(90.,1000.,length(cameraPosition-w));}
+`;
+const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
+const mirror=cam.clone();let reflectionFrame=0;
+let lake,sky;
+// The most recent splashes share the lake shader. [world x, z, scale, age].
+// [contact x, z, glow, seconds since the strike]. The points are fixed in
+// the world as the rider pulls away from a discharge over the surface.
+const dischargeU={value:[new G.Vector4(0,0,0,0),new G.Vector4(0,0,0,0)]};
+const dischargeGL=`
+  uniform vec4 discharge[2];
+  vec3 spill(vec2 p,float roughness){
+   vec3 light=vec3(0.);
+   for(int j=0;j<2;j++){
+    vec4 hit=discharge[j];
+    if(hit.z<.002)continue;
+    vec2 ray=p-hit.xy;
+    float r2=dot(ray,ray);
+    if(r2>36.)continue;
+    float corona=hit.z/(1.+r2*1.94);
+    float core=hit.z*exp(-r2*17.);
+    light+=vec3(.16,.42,1.)*corona*(1.25+roughness)+vec3(.78,.94,1.)*core;
+   }
+   return light;
+  }`;
+const swordWaves={count:{value:0},data:{value:Array.from({length:12},()=>new G.Vector4())}};
+const skyTex=['assets/pan1.png','assets/pan2.png','assets/pan3.png','assets/pan4.png','assets/pan5.png','assets/pan6.png','assets/pan7.png','assets/pan8.png'].map(url=>new G.TextureLoader().loadAsync(url));
+let skies;
+async function weather(){
+ skies=await Promise.all(skyTex);
+ for(let tex of skies)tex.anisotropy=8;
+ await mapsReady;
+ sky=mesh(scene,new G.SphereGeometry(5000,48,24),shader(commonVS,commonFS+noiseGL+`
+ uniform sampler2D north,east,south,west;
+ // 2048 pixels per quadrant with 62 pixels of bleed on either edge.
+ vec3 panel(sampler2D img,float a,float y){
+  float delta=mod(a+2.,4.)-2.;
+  float x=.5+delta*(2048./2172.);
+  return texture2D(img,clamp(vec2(x,y),.001,.999)).rgb*(1.-smoothstep(.472,.528,abs(delta)));
+ }
+ void main(){
+  vec3 d=normalize(w-cameraPosition);
+  float az=atan(d.x,-d.z)*.636619772;
+  float y=.105+log(max(.0001,(1.+d.y)/max(.0001,length(d.xz))))*1.80083;
+  vec3 col=panel(north,az,y)+panel(east,az-1.,y)+panel(south,az-2.,y)+panel(west,az-3.,y);
+  vec2 overhead=d.xz/(.18+max(.02,d.y));
+  float silk=fb(overhead*vec2(2.,5.)+vec2(.005*time,0.));
+  vec3 zen=mix(vec3(.075,.37,.54),vec3(.035,.062,.18),night);
+  zen+=mix(vec3(.52,.46,.38),vec3(.05,.09,.23),night)*(.55*(1.-d.y)+smoothstep(.32,.93,silk)*.72);
+  vec2 star=overhead*134.;float f=hash(floor(star));
+  zen+=night*step(.985,f)*(1.-smoothstep(.01,.17,length(fract(star)-.5)))*.87;
+  col=mix(col,zen,smoothstep(.79,1.,y));
+  col=mix(haze,col,smoothstep(.0,.20,y));
+  // Project both bearings into the same focal plane, independent of FOV and aspect.
+  vec3 v=mat3(viewMatrix)*d;
+  vec3 light=mat3(viewMatrix)*normalize(vec3(mix(.25,-.29,night),.28,-1.));
+  vec2 xy=(v.xy/max(.001,-v.z)-light.xy/max(.001,-light.z))/mix(.052,.094,night);
+  float r=length(xy);
+  if(light.z<-.01&&r<6.){
+   vec3 tint=mix(vec3(1.,.68,.26),vec3(.47,.76,1.),night);
+   col+=tint*(.32*exp(-abs(r-1.)*2.)+.15*exp(-r*.65));
+   float maria=fb(xy*4.3+fb(xy*7.))* .73+.27*fb(xy*34.);
+   float craters=smoothstep(.32,.72,maria);
+   vec3 moon=mix(vec3(.59,.74,.87),vec3(1.,.989,.90),craters);
+   moon+=.14*pow(min(r,1.),6.);
+   col=mix(col,mix(vec3(1.,1.,.875),moon,night),1.-smoothstep(.992,1.007,r));
+  }
+  gl_FragColor=vec4(col,1.);
+ }`,{north:{},east:{},south:{},west:{}},{side:G.BackSide,depthWrite:false}));
+ sky.renderOrder=-100;
+ const water=new G.PlaneGeometry(8800,8800);water.rotateX(-Math.PI/2);
+ lake=mesh(scene,water,shader(commonVS,commonFS+noiseGL+dischargeGL+`
+ uniform vec4 strikes[12];uniform int strikeCount;
+ uniform sampler2D env;uniform vec2 res;uniform vec3 pilot,course;uniform float intensity;
+ void main(){
+  vec3 eye=normalize(cameraPosition-w);
+  float d=distance(w,cameraPosition);
+  float t=time*.7;
+  vec2 p=w.xz;float small=1.-smoothstep(14.,180.,d);
+  float r=fb(p*vec2(.38,1.4)+vec2(.2,t))-.5;
+  float q=fb(p.yx*vec2(.28,.14)-t*.43)-.5;
+  float s=noise(p*vec2(3.,10.)-t)-.5;
+  vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;
+  uv+=vec2(r*.024,q*.028+r*.052+s*.04*small)*(.22+.78*small);
+  // Local wave fronts push the actual reflection in opposite directions.
+  vec2 slope=vec2(0.);
+  float foam=0.;
+  for(int i=0;i<12;i++){
+   if(i>=strikeCount)break;
+   vec4 h=strikes[i];
+   vec2 diff=(p-h.xy)/h.z;
+   float dist2=dot(diff,diff);
+   if(dist2>6.)continue;
+   float len=sqrt(dist2);
+   float phase=len-(1.-pow(1.-h.w,2.))*1.93+.13*r+.081*s;
+   float cut=(1.-h.w)*smoothstep(0.,.07,h.w);
+   float band=exp(-abs(phase+.13)*4.7)*cut;
+   slope+=diff/(len+.02)*sin(17.*phase+.87*q)*band;
+   float front=1.-smoothstep(.01,.124,abs(phase));
+   float curl=(.5+.5*cos(27.*phase))*band;
+   foam+=((.55+.7*front)*curl+.5*front*cut)*smoothstep(-.41,.29,s+r*1.3+q);
+  }
+  for(int j=0;j<2;j++){
+   vec4 hit=discharge[j];
+   if(hit.z<.002)continue;
+   vec2 ray=p-hit.xy;
+   float rr=dot(ray,ray);
+   if(rr>36.)continue;
+   float len=sqrt(rr);
+   float phase=len-6.4*hit.w+.088*s-.09*r;
+   float band=exp(-abs(phase)*4.6)*(1.-smoothstep(.04,.68,hit.w));
+   slope+=ray/(len+.01)*cos(22.*phase)*.48*band;
+   foam+=band*(.24+.31*max(0.,r+q));
+  }
+  uv+=(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xy*.052;
+  vec3 ref=texture2D(env,clamp(uv,.002,.998)).rgb;
+  ref=pow(ref,vec3(.454545));vec3 sea=mix(vec3(.019,.325,.344),vec3(.017,.052,.158),night);
+  vec3 col=mix(sea,ref,.32+.67*pow(1.-abs(eye.y),3.));
+  vec3 N=normalize(vec3(q*.21+.63*slope.x,1.,r*.42+s*.18*small+.63*slope.y));
+  col+=vec3(.55,.93,1.)*(min(foam,1.2)+dot(slope,slope)*.56);
+  float glitter=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(mix(.25,-.29,night),.28,-1.)))),220.);
+  col+=vec3(1.,.87,.53)*glitter*(1.5-night);
+  col+=vec3(.69,.98,1.)*(r*.17+q*.14+.65*smoothstep(.38,.57,r+s*.58)*small);
+  vec2 tail=w.xz-pilot.xz;
+  float behind=-dot(tail,course.xz);
+  float side=abs(dot(tail,vec2(-course.z,course.x)));
+  float wave=abs(side-behind*.65-r*.47);
+  float wake=intensity*(1.-smoothstep(.8,5.,pilot.y))*smoothstep(-.55,.6,behind)*(1.-smoothstep(2.,19.,behind));
+  col+=vec3(.67,.98,1.)*wake*(1.-smoothstep(.0,1.1,wave))*(.84+q+s);
+  col*=1.-.29*exp(-.36*dot(tail,tail)-pilot.y*.19);
+  col+=spill(p,s+q*1.8);
+  // The last terrain tiles blend into the same atmosphere as open water.
+  gl_FragColor=vec4(mix(col,haze,smoothstep(630.,1360.,d)),1.);
+ }`,{discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}}));
+}
+function lightRealm(isNight){
+ nightU.value=isNight;
+ ['north','east','south','west'].forEach((name,i)=>sky.material.uniforms[name].value=skies[i*2+1-isNight]);
+ hemi.color.set(isNight?0x8ba7fa:0xe1f5ff);hemi.intensity=isNight?1.1:1.78;
+ sun.color.set(isNight?0xd2deff:0xffdb9c);sun.intensity=isNight?1.8:3.12;
+ rim.intensity=isNight?.62:1.05;
+ scene.fog.color.set(isNight?0x5a7aca:0xd3d2c1);
+ haze.value.copy(scene.fog.color).convertLinearToSRGB();
+}
+function renderWorld(){
+ sky.position.copy(cam.position);lake.position.set(cam.position.x,0,cam.position.z);
+ if(lake.visible&&(quality>.76||reflectionFrame++%2===0||paused||player.warp)){
+  const flip=v=>{v.y*=-1;return v};
+  mirror.position.copy(flip(cam.position.clone()));
+  mirror.up.copy(flip(UP.clone().applyQuaternion(cam.quaternion))).negate();
+  mirror.lookAt(flip(FRONT.clone().applyQuaternion(cam.quaternion)).add(mirror.position));
+  mirror.projectionMatrix.copy(cam.projectionMatrix);
+  sky.position.copy(mirror.position);
+  updateLevels(player.pos,true);lake.visible=dynamic.visible=false;
+  rift.setMirroring(true);
+  renderer.setRenderTarget(reflection);renderer.render(scene,mirror);renderer.setRenderTarget(null);
+  updateLevels(player.pos,false);lake.visible=dynamic.visible=true;rift.setMirroring(false);sky.position.copy(cam.position)
+ }
+ renderer.setRenderTarget(mainTarget);renderer.render(scene,cam);postProcess()
+}
+
+const craftMap={value:null},wallMap={value:null},suitMaps=[];
+const mapsReady=Promise.all(['assets/craft.png','assets/cliffs.png'].map(x=>new G.TextureLoader().loadAsync(x))).then(([atlas,wall])=>{
+ wall.wrapS=wall.wrapT=G.RepeatWrapping;wall.anisotropy=6;wallMap.value=wall;craftMap.value=atlas;atlas.anisotropy=8;
+ for(let i=0;i<4;i++){
+  let map=atlas.clone();map.colorSpace=G.SRGBColorSpace;map.repeat.set(.493,i===0?-.493:.493);
+  map.offset.set(.003+.5*(i%2),i===0?.997:i===1?.503:.003);
+  map.needsUpdate=true;suitMaps.push(map)
+ }
+});
+stoneMat.onBeforeCompile=s=>{
+ s.uniforms.craft=craftMap;
+ s.vertexShader='attribute float finish;varying vec3 tileUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n tileUV=vec3(uv,finish);');
+ s.fragmentShader='uniform sampler2D craft;varying vec3 tileUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 c=tileUV.xy;float matID=tileUV.z;
+ if(matID==1.){
+  vec2 uvq=vec2(fract(c.x*3.),c.y);
+  diffuseColor.rgb=pow(texture2D(craft,.505+uvq*.49).rgb,vec3(2.2))*1.45;
+ }else if(matID>1.5&&matID<3.5){
+  vec2 uvq=vec2(fract(c.x*3.),fract(c.y));
+  vec3 panel=texture2D(craft,.004+uvq*.492).rgb;
+  diffuseColor.rgb=mix(diffuseColor.rgb,pow(panel,vec3(2.2)),matID==2.?.65:.42);
+ }else if(matID==4.){
+  diffuseColor.rgb*=.72+.37*texture2D(craft,.004+c*.492).g;
+ }`)
+};
+const buffer=(w,h)=>new G.WebGLRenderTarget(w,h,{depthBuffer:false});
+const mainTarget=new G.WebGLRenderTarget(1,1,{samples:0}),bloomA=buffer(1,1),bloomB=buffer(1,1);
+mainTarget.depthTexture=new G.DepthTexture(1,1,G.UnsignedIntType);
+const screenCam=new G.OrthographicCamera(-1,1,1,-1,0,1),screen=new G.Scene();
+const stageVS='varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const blur=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{img:{value:null},delta:{value:new G.Vector2()},pick:{value:0}},fragmentShader:`
+ varying vec2 coord;
+ uniform vec2 delta;uniform sampler2D img;uniform float pick;
+ void main(){
+  vec3 color=vec3(0.);
+  for(int i=-5;i<=5;i++){
+   float t=float(i);vec3 f=texture2D(img,coord+delta*t).rgb;
+   float bright=max(max(f.r,f.g),f.b);
+   color+=f*mix(1.,smoothstep(.57,1.,bright),pick)*exp(-t*t*.062)*.148;
+  }
+  gl_FragColor=vec4(color,1.);
+ }`});
+const lensU={value:V()};
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+ varying vec2 coord;
+ uniform sampler2D img,bloom;
+ uniform float rush,night;uniform vec3 jump;
+ uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
+ float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
+ void main(){
+  vec2 v=coord-.5;
+  float r=length(v);
+  // Refraction is restricted to the departure impulse. The focal point
+  // remains readable; the horizon at the edges stretches past the player.
+  float border=smoothstep(.06,.64,r);
+  float pinch=(jump.x*.095-jump.z*.037)*border;
+  vec2 uv=clamp(coord-v*pinch,.001,.999);
+  vec3 color=texture2D(img,uv).rgb;
+  if(jump.y>.001){
+   float split=jump.y*border;
+   vec2 ray=v*.024*split;
+   color.r=texture2D(img,clamp(uv+ray,.001,.999)).r;
+   color.b=texture2D(img,clamp(uv-ray,.001,.999)).b;
+   vec3 sum=vec3(0.);
+   for(int j=1;j<=8;j++)sum+=texture2D(img,uv-v*split*.018*float(j)).rgb;
+   color=mix(color,sum*.125,split*.7);
+   color+=vec3(.076,.125,.24)*split*split;
+  }
+  vec2 dir=v*rush*.013*smoothstep(.145,.62,r);
+  if(rush>.02&&r>.15&&getZ(uv)<860.){
+   // Preserve the hot cores of local discharges. Otherwise each high-
+   // contrast stroke repeats once per radial blur tap at the screen edge.
+   vec3 sum=color;
+   float weight=1.;
+   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   for(int j=0;j<10;j++){
+    vec3 tint=texture2D(img,uv-dir*(float(j)+jitter)*.52).rgb;
+    float k=1.-.92*smoothstep(.71,.97,max(tint.b,tint.r));
+    sum+=tint*k;weight+=k;
+   }
+   float keep=.92*smoothstep(.71,.99,max(color.b,color.r));
+   color=mix(sum/weight,color,keep);
+  }
+  if(rush<.26||r<.23){
+   vec3 a=texture2D(img,uv+vec2(pixel.x,0.)).rgb;
+   vec3 b=texture2D(img,uv-vec2(pixel.x,0.)).rgb;
+   vec3 c=texture2D(img,uv+vec2(0.,pixel.y)).rgb;
+   vec3 d=texture2D(img,uv-vec2(0.,pixel.y)).rgb;
+   vec3 avg=(a+b+c+d)*.25;
+   color=mix(color,avg,smoothstep(.06,.56,length(color-avg))*.36);
+  }
+  float z=getZ(uv);
+  float shade=0.;
+  if(z<470.&&quality>.69){
+   for(int i=1;i<=14;i++){
+    float j=float(i);float a=j*2.39996;
+    vec2 occ=uv+vec2(.63*cos(a),sin(a))*(.0014+j*.00125);
+    float k=(z-getZ(occ))/z;
+    shade+=smoothstep(.002,.028,k)*(1.-smoothstep(.045,.165,k));
+   }
+  }
+  color*=1.-shade*.047;
+  vec3 halo=texture2D(bloom,uv).rgb;
+  color+=halo*(.52+.26*rush+.16*night);
+  color=pow(max(color,vec3(0.)),vec3(.45));
+  color=1.07*color/(.96+.16*color);color=mix(vec3(dot(color,vec3(.299,.587,.114))),color,1.27);
+  color*=mix(vec3(1.055,1.015,.98),vec3(.96,1.015,1.1),night);
+  color+=vec3(.006,.016,.032)*(1.-color);
+  color*=1.-.3*r*r;
+  gl_FragColor=vec4(color,1.);
+ }`});
+const screenQuad=mesh(screen,new G.PlaneGeometry(2,2),blur);
+function postProcess(){
+ screenQuad.material=blur;
+ let w=bloomA.width,h=bloomA.height;
+ function pass(source,dest,x,y,pick){
+  blur.uniforms.img.value=source.texture;blur.uniforms.delta.value.set(x/w,y/h);blur.uniforms.pick.value=pick;
+  renderer.setRenderTarget(dest);renderer.render(screen,screenCam)
+ }
+ pass(mainTarget,bloomB,.56,0,1);pass(bloomB,bloomA,0,.56,0);
+ if(quality>.69){pass(bloomA,bloomB,1.32,0,0);pass(bloomB,bloomA,0,1.32,0)}
+ screenQuad.material=finalGrade;renderer.setRenderTarget(null);renderer.render(screen,screenCam)
+}

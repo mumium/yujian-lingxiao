@@ -1,0 +1,412 @@
+// World-space effects, shared by the three spells. All meshes are reused between casts.
+function makeSwordFX(){
+ const group=root(scene);
+ group.name='青竹剑光';
+ group.visible=false;
+
+ // One master mesh. The blade is a lenticular jade crystal with a bright bevel,
+ // engraved lozenges, bamboo nodes, curled wing guards and a suspended jewel.
+ function carveSword(){
+  const vertices=[],indices=[],pigment=[];
+  function point(x,y,z,c){
+   vertices.push(x,y,z);pigment.push(c);return pigment.length-1
+  }
+  function strip(rows){
+   let last;
+   for(const line of rows){
+    if(last)for(let j=1;j<line.length;j++)indices.push(last[j-1],last[j],line[j],last[j-1],line[j],line[j-1]);
+    last=line
+   }
+  }
+  function facet(x,y,z,dx,dy,dz,id){
+   const n=point(x,y+dy,z,id);
+   point(x+dx,y,z,id);point(x,y,z+dz,id+.33);point(x-dx,y,z,id);point(x,y,z-dz,id+.33);point(x,y-dy,z,id);
+   for(let j=0;j<4;j++)indices.push(n,n+j+1,n+1+(j+1)%4,n+5,n+1+(j+1)%4,n+j+1);
+  }
+  function turn(rows,sides=10){
+   strip(rows.map(([y,r,shade])=>Array.from({length:sides+1},(_,i)=>{
+    const phi=TAU*i/sides;return point(r*cos(phi),y,r*sin(phi),shade)
+   })))
+  }
+  const profile=[[-.282,.025],[-.241,.045],[-.181,.037],[-.154,.042],[-.13,.036],
+    [.16,.031],[.355,.026],[.436,.015],[.54,.00015]];
+  const bevel=[[-1,0,3],[-.9,.36,2],[-.72,.6,.35],[-.18,.94,.76],[-.09,1,2],[0,1.08,3],
+   [.09,1,2],[.18,.94,.76],[.72,.6,.53],[.9,.36,2],[1,0,3]];
+  for(const s of [-1,1]){
+   strip(profile.map(([y,r])=>bevel.map(([x,d,id])=>point(r*x*s,y,s*d*r*.33,id))));
+   // Raised golden bamboo leaves stand clear of both surfaces.
+   for(let j=0;j<7;j++){
+    const sign=j%2?1:-1,y=-.19+j*.076,r=(.04-.002*j);
+    strip([[0,.003,0],[.022,.011,.26],[.061,.0005,.65]].map(([dy,w,x])=>
+     [-1,0,1].map(k=>point(x*sign*r+k*w*.38,y+dy,s*(r*(.37-x*.07)+(k?0:.001)),k?1.15:1.85))));
+   }
+   for(let i=0;i<3;i++){
+    const ys=[0,.031,.049,.044,.021,.020,.061],xs=[0,.044,.074,.093,.112,.131,.16];
+    strip(xs.map((x,j)=>{
+     let y=-.294+ys[j]+i*(.018-j*.008),r=[.032,.018,.015,.014,.012,.007,.001][j]*(1-.19*i);
+     return [[1,0,1.85],[.7,.8,1.08],[0,1.3,i===1?.45:1.51],[-.75,.65,1.04],[-1,0,1.85],[0,-1.1,1.23],[1,0,1.85]].map(([h,d,m])=>
+       point(s*x*(1-.105*i),y+h*r,d*r,m))
+    }));
+   }
+  }
+  turn([[-.46,.001,1],[-.433,.017,1.8],[-.42,.021,1.3],[-.412,.014,1.74],[-.397,.012,.45],
+   [-.338,.014,.42],[-.326,.021,1.68],[-.313,.02,1.29],[-.302,.03,1.85],[-.279,.025,1.02]]);
+  for(let y=-.404;y<-.338;y+=.013)turn([[y,.013,1.1],[y+.002,.015,1.83],[y+.005,.013,1.03]],8);
+  facet(0,-.454,0,.023,.043,.021,.55);
+  facet(0,-.267,0,.053,.087,.029,1.45);
+  for(const s of [-1,1]){
+   facet(0,-.266,.025*s,.021,.045,.014,.54);
+   facet(0,-.265,.037*s,.007,.018,.005,3);
+   facet(s*.105,-.261,0,.013,.024,.011,1.45)
+  }
+  const g=geo(vertices,indices);g.setAttribute('metal',new G.Float32BufferAttribute(pigment,1));return g
+ }
+ const bladeMat=shader(`
+  attribute float metal;
+  varying vec3 local,style,normalV,eye;
+  varying float part;
+  void main(){
+   vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+   local=position;part=metal;style=instanceColor;
+   normalV=normalize(mat3(instanceMatrix)*normal);eye=cameraPosition-world.xyz;
+   gl_Position=projectionMatrix*viewMatrix*world;
+  }`,`
+  uniform float time;
+  varying vec3 local,style,normalV,eye;
+  varying float part;
+  void main(){
+   vec3 N=normalize(normalV),V=normalize(eye);
+   float gold=style.x, y=local.y;
+   float flicker=.5+.5*sin(y*54.-time*9.+local.x*104.);
+   float glint=pow(.5+.5*cos(time*9.-y*16.+local.x*28.),13.);
+   float light=.65+.36*dot(N,normalize(vec3(.4,.87,.29)));
+   float edge=pow(1.-abs(dot(N,V)),2.);
+   float inlay=1.-smoothstep(.032,.08,abs(abs(fract(y*10.-.03)-.5)+abs(local.x*16.)-.43));
+   vec3 jade=mix(vec3(.005,.16,.17),vec3(.10,1.,.72),smoothstep(.22,.93,part));
+   jade=mix(jade,mix(vec3(.53,.148,.012),vec3(1.,.77,.165),smoothstep(.18,.9,part)),gold);
+   jade=jade*(light+.15*flicker)+vec3(.25,.35,.26)*glint+.13*edge;
+   if(y>-.225)jade+=inlay*vec3(.26,.25,.105);
+   vec3 bronze=mix(vec3(.37,.105,.01),vec3(1.,.87,.39),smoothstep(.98,1.78,part))*light+glint*.36;
+   vec3 c=part<.99?jade:part<1.93?bronze:mix(vec3(.25,1.,.87),vec3(1.,.84,.32),gold);
+   if(part>2.51)c=vec3(1.,1.,.92);
+   c+=style.z*mix(vec3(.03,.22,.18),vec3(.28,.16,.05),gold);
+   gl_FragColor=vec4(c,style.y);
+  }`,{},{transparent:true,side:G.DoubleSide,forceSinglePass:true});
+ function pool(geometry,material,capacity,order){
+  const m=new G.InstancedMesh(geometry,material,capacity);
+  m.frustumCulled=false;m.count=0;m.renderOrder=order;m.instanceMatrix.setUsage(G.DynamicDrawUsage);
+  m.instanceColor=new G.InstancedBufferAttribute(new Float32Array(3*capacity),3).setUsage(G.DynamicDrawUsage);
+  group.add(m);return m
+ }
+ const blades=pool(carveSword(),bladeMat,192,1);
+ const obj=new G.Object3D(),basis=new G.Matrix4(),X=V(),Y=V(),Z=V(),vec=V();
+ function blade(pt,dir,front,size,gold=0,opacity=1,power=0,roll=0,flame=0){
+  if(size<=.0001||opacity<.01||blades.count>=blades.instanceMatrix.count)return;
+  Y.copy(dir).normalize();X.crossVectors(Y,front);
+  if(X.lengthSq()<.00001)X.crossVectors(Y,abs(Y.y)>.9?EAST:UP);
+  X.normalize();Z.crossVectors(X,Y);
+  obj.position.copy(pt);obj.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,Z));obj.rotateY(roll);
+  obj.scale.setScalar(size);obj.updateMatrix();
+  const i=blades.count++;blades.setMatrixAt(i,obj.matrix);blades.instanceColor.setXYZ(i,gold,opacity,power);
+  if(flame>.01)blueFlame(flame)
+ }
+
+ // The core and the aura share an extruded hexagonal tube. Smooth radial falloff
+ // keeps very thin threads readable against both sunlit clouds and dark cliffs.
+ const tubeMat=shader(`
+  attribute vec4 dye;attribute vec3 course;
+  varying vec4 shade;varying vec3 radial,sight,direction;
+  void main(){
+   shade=dye;radial=normal;sight=cameraPosition-position;direction=course;
+   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  }`,`
+  varying vec4 shade;varying vec3 radial,sight,direction;
+  void main(){
+   // Project the viewing direction onto the cross section. In chase view
+   // the tangent almost coincides with the eye ray, but the core is still bright.
+   vec3 dir=normalize(direction),perp=sight-dir*dot(dir,sight);
+   float rim=clamp(abs(dot(normalize(radial),perp))/max(length(perp),.0001),0.,1.);
+   float line=pow(rim,10.);
+   vec3 tint=shade.rgb;
+   float alpha=shade.a*(.29*rim*rim+.68*line+.15*pow(rim,48.))*smoothstep(.25,2.,length(sight));
+   vec3 col=mix(tint*.82,min(vec3(1.),tint*1.25+.13),line);
+   gl_FragColor=vec4(col,min(1.,alpha));
+  }`,{},{transparent:true,side:G.DoubleSide,forceSinglePass:true,depthWrite:false});
+ const g=new G.BufferGeometry(),sides=6,capacity=14500;
+ function dynamicBuffer(name,width){
+  const a=new G.BufferAttribute(new Float32Array(capacity*sides*width),width);
+  a.setUsage(G.DynamicDrawUsage);g.setAttribute(name,a);return a
+ }
+ const pos=dynamicBuffer('position',3),norm=dynamicBuffer('normal',3),dye=dynamicBuffer('dye',4),dir=dynamicBuffer('course',3);
+ const elements=new G.BufferAttribute(new Uint32Array(capacity*sides*6),1).setUsage(G.DynamicDrawUsage);
+ g.setIndex(elements);g.setDrawRange(0,0);
+ const threads=mesh(group,g,tubeMat);threads.frustumCulled=false;threads.renderOrder=3;
+ const circle=Array.from({length:sides},(_,i)=>[cos(i*TAU/sides),sin(i*TAU/sides)]);
+ let count=0,tri=0;
+ const u=V(),v=V(),w=V(),normal=V(),temp=V();
+ function path(points,radius,color,opacity=1,profile=null){
+  const n=points.length;
+  if(n<2||opacity<.005||radius<=0||count+n*sides>pos.count)return;
+  const red=(color>>16)/255,green=(color>>8&255)/255,blue=(color&255)/255;
+  const first=count;
+  for(let i=0;i<n;i++){
+   const a=points[i];
+   w.subVectors(points[min(n-1,i+1)],points[max(0,i-1)]);
+   if(w.lengthSq()<1e-10)continue;
+   w.normalize();
+   if(count===first||abs(w.dot(v))>.998)v.copy(abs(w.y)>.92?EAST:UP);
+   u.crossVectors(w,v).normalize();v.crossVectors(u,w);
+   const mult=profile?profile(i/(n-1)):1;
+   const r=radius*mult;
+   const start=count;
+   for(let k=0;k<sides;k++){
+    normal.copy(u).multiplyScalar(circle[k][0]).addScaledVector(v,circle[k][1]);
+    temp.copy(a).addScaledVector(normal,r);
+    pos.setXYZ(count,temp.x,temp.y,temp.z);norm.setXYZ(count,normal.x,normal.y,normal.z);
+    dye.setXYZW(count,red,green,blue,opacity);dir.setXYZ(count,w.x,w.y,w.z);
+    if(start!==first){
+     const next=start+(k+1)%sides,idx=elements.array;
+     idx[tri++]=next-sides;idx[tri++]=count-sides;idx[tri++]=count;
+     idx[tri++]=count;idx[tri++]=next;idx[tri++]=next-sides;
+    }
+    count++
+   }
+  }
+ }
+ // Reuse the same particle pool for ripples of splinters, stars and water spray.
+ const sparks=pool(new G.OctahedronGeometry(1,0),shader(`
+  varying vec3 tint;varying float h,d;
+  void main(){
+   vec4 q=instanceMatrix*vec4(position,1.);
+   tint=instanceColor;h=position.y;d=length(q.xyz-cameraPosition);
+   gl_Position=projectionMatrix*viewMatrix*q;
+  }`,`
+  varying vec3 tint;varying float h,d;
+  void main(){
+   float b=1.-abs(h);
+   gl_FragColor=vec4(mix(pow(tint,vec3(.4545)),vec3(1.),b*b*.55),smoothstep(.8,6.,d)*(.27+.73*b));
+  }`,{},{transparent:true,depthWrite:false,blending:G.AdditiveBlending}),3200,4);
+ const tint=new G.Color();
+ function spark(p,along,r,h,c,brightness=1){
+  if(r<=0||h<=0||sparks.count>=sparks.instanceMatrix.count)return;
+  obj.position.copy(p);obj.quaternion.setFromUnitVectors(UP,vec.copy(along).normalize());
+  obj.scale.set(r,h,r);obj.updateMatrix();
+  const i=sparks.count++;sparks.setMatrixAt(i,obj.matrix);sparks.setColorAt(i,tint.set(c).multiplyScalar(brightness))
+ }
+ // Crystals have a cut quartz core and independently orbiting smaller shards.
+ const jewels=pool(new G.OctahedronGeometry(1,0),shader(`
+  varying vec3 N,P,E;varying float debris;
+  void main(){
+   vec4 world=instanceMatrix*vec4(position,1.);
+   P=position;E=cameraPosition-world.xyz;debris=instanceColor.x;
+   N=normalize(mat3(instanceMatrix)*normal);
+   gl_Position=projectionMatrix*viewMatrix*world;
+  }`,`
+  varying vec3 N,P,E;varying float debris;
+  uniform float time;
+  void main(){
+   vec3 V=normalize(E);
+   float facet=dot(normalize(N),normalize(vec3(.4,.7,.6)));
+   float sheen=pow(.5+.5*sin(facet*6.+time*3.+P.y*3.),4.);
+   float seam=min(abs(P.x),min(abs(P.z),abs(P.y)));
+   vec3 gem=mix(vec3(.16,.03,.35),vec3(.94,.37,.89),.5+.5*facet);
+   gem+=vec3(.23,.28,.48)*sheen;
+   gem+=vec3(.25,.05,.35)*(1.-abs(dot(normalize(N),V)));
+   gem=mix(gem,vec3(1.,.90,.64),1.-smoothstep(.004,.038,seam));
+   if(debris>.5){
+    vec3 rock=mix(vec3(.08,.11,.14),vec3(.59,.56,.52),.48+.45*facet);
+    gem=mix(rock,vec3(.81,.91,.84),.26*sheen);
+   }
+   gl_FragColor=vec4(gem,1.);
+  }`),352,0);
+ function jewel(p,along,r,h,spin,debris=false){
+  if(r<=.001||jewels.count>=jewels.instanceMatrix.count)return;
+  obj.position.copy(p);obj.quaternion.setFromUnitVectors(UP,vec.copy(along).normalize());
+  obj.rotateY(spin);obj.scale.set(r,h,r);obj.updateMatrix();
+  const i=jewels.count++;jewels.setMatrixAt(i,obj.matrix);jewels.instanceColor.setXYZ(i,+debris,0,0)
+ }
+ // A turbulent pulse breaks into a porous shell. Surface position and
+ // opacity both use the same direction field, including in lake reflections.
+ const pulses=pool(new G.SphereGeometry(1,36,20),shader(noiseGL+`
+   varying vec3 radial,eye,style;
+   void main(){
+    radial=position;style=instanceColor;
+    float t=style.x;
+    float displacement=noise(position.xy*4.1+position.z*3.+style.y-t);
+    vec4 q=instanceMatrix*vec4(position*(.81+displacement*.31),1.);
+    eye=cameraPosition-q.xyz;
+    gl_Position=projectionMatrix*viewMatrix*q;
+   }`,noiseGL+`
+   varying vec3 radial,eye,style;
+   void main(){
+    vec3 n=normalize(radial);
+    float t=style.x, facing=abs(dot(n,normalize(eye)));
+    float swirl=fb(n.xy*3.+n.z*2.8+style.y+vec2(t,-t*1.4));
+    float plume=fb(n.zy*4.3+swirl*3.5+n.x*3.8+t*.73);
+    float base=swirl*.57+plume*.75;
+    float melt=smoothstep(.05,.53,base-.92*t);
+    float hot=pow(facing,3.)*(1.-smoothstep(.07,.67,t));
+    vec3 glow=style.z>1.5 ? vec3(.89,.34,1.) :
+     (style.z>.5 ? vec3(1.,.53,.065) : vec3(.06,.95,.83));
+    vec3 tint=mix(glow*.53,glow,smoothstep(.23,.81,base));
+    tint=mix(tint,vec3(1.,.99,.88),min(1.,hot+.52*smoothstep(.52,.87,base)));
+    float alpha=melt*(.3+.52*base+.31*hot)*(1.-t);
+    gl_FragColor=vec4(tint,alpha*smoothstep(.56,4.,length(eye)));
+   }`,{},{transparent:true,depthWrite:false}),32,2);
+ function pulse(p,r,t,seed,tone){
+  if(t>=1||pulses.count>=pulses.instanceMatrix.count)return;
+  obj.position.copy(p);obj.quaternion.identity();obj.scale.setScalar(r);obj.updateMatrix();
+  const i=pulses.count++;pulses.setMatrixAt(i,obj.matrix);pulses.instanceColor.setXYZ(i,t,rng(seed)*19,tone)
+ }
+ // A translucent sphere under the seals provides depth and a cool backdrop even at noon.
+ const ether=mesh(group,new G.SphereGeometry(1,48,28),shader(commonVS,commonFS+noiseGL+`
+  uniform float veil;
+  void main(){
+   vec3 N=normalize(n),eye=normalize(cameraPosition-w);
+   float center=abs(dot(N,eye));
+   float misty=fb(N.xy*3.+N.z*2.3+time*.09);
+   float smoke=fb(N.zy*vec2(4.,13.)+N.x*3.+misty*3.-time*.1);
+   float thick=smoothstep(.08,.79,center)*(.57+.34*smoke);
+   vec3 color=mix(vec3(.042,.068,.18),vec3(.23,.12,.32),smoke);
+   color+=vec3(.44,.23,.03)*pow(smoke,4.);
+   gl_FragColor=vec4(color,veil*thick*(.84-.36*night)*smoothstep(.1,4.,distance(cameraPosition,w)));
+  }`,{veil:{value:0}},{transparent:true,depthWrite:false,side:G.BackSide}));
+ ether.renderOrder=-1;
+ function veil(p,r,alpha){
+  ether.visible=alpha>.01;
+  ether.material.uniforms.veil.value=alpha;
+  ether.position.copy(p);ether.scale.setScalar(r)
+ }
+ // Turbulent blue flame hugs the edges of the great sword. The sheath is an
+ // asymmetric hollow mesh aligned with the blade, with waves along its length.
+ const flameSheet=mesh(group,new G.CylinderGeometry(1,1,1,58,74,true),shader(noiseGL+`
+  uniform float time;
+  varying vec3 loc,eye,normalV;
+  void main(){
+   float h=position.y+.5;
+   vec2 axis=position.xz;
+   float lobe=fb(axis*2.16+vec2(4.3,7.8)*h-time*vec2(.28,1.38));
+   float surge=noise(axis*5.1+vec2(-.63,15.)*h-vec2(.24,3.)*time);
+   float fire=pow(.37*lobe+.63*surge,2.);
+   float scale=(.065+.087*fire)*pow(max(0.,sin(h*3.14159)),.59);
+   vec3 local=vec3(axis.x*scale,position.y+.04+.032*fire,axis.y*scale*.54);
+   vec4 p=modelMatrix*vec4(local,1.);
+   eye=cameraPosition-p.xyz;
+   normalV=normalize(mat3(modelMatrix)*vec3(axis.x,0.,axis.y*1.5));
+   loc=vec3(axis.x,h,axis.y);
+   gl_Position=projectionMatrix*viewMatrix*p;
+  }`,noiseGL+`
+   uniform float time,fuel;
+   varying vec3 loc,eye,normalV;
+   void main(){
+    vec2 uv=vec2(loc.x*2.3+loc.z*1.3,loc.y*5.6-time*1.75);
+    float stream=fb(uv+vec2(time*.54,0.));
+    float lick=fb(uv*vec2(2.62,1.56)+vec2(stream*1.75,-time+stream*2.5));
+    float rim=1.-abs(dot(normalize(eye),normalize(normalV)));
+    float tongue=smoothstep(.36,.7,lick+stream*.11);
+    vec3 c=mix(vec3(.035,.29,.99),vec3(.53,.93,1.),smoothstep(.27,.9,lick));
+    c+=.24*pow(rim,3.);
+    float strength=pow(max(0.,sin(3.14159*loc.y)),.36);
+    gl_FragColor=vec4(c,fuel*strength*(.088+.30*tongue+.18*rim)*(.23+.77*rim));
+   }`,{fuel:{value:0}},{transparent:true,side:G.DoubleSide,forceSinglePass:true,depthWrite:false}));
+ flameSheet.renderOrder=2;
+ function blueFlame(energy){
+  // A single pose drives the blade and its veil of flame.
+  flameSheet.visible=true;
+  flameSheet.position.copy(obj.position);flameSheet.quaternion.copy(obj.quaternion);
+  flameSheet.scale.copy(obj.scale);
+  flameSheet.material.uniforms.fuel.value=energy
+ }
+ // A ring of water is lifted as a broken translucent sheet. The wall
+ // folds, tears into droplets and falls as the outer crest travels on.
+ const crowns=pool(new G.CylinderGeometry(1,1,1,88,12,true),shader(noiseGL+`
+  varying vec3 spray,worldPos;
+  void main(){
+   float a=instanceColor.x,seed=instanceColor.y;
+   vec2 n=position.xz;
+   float h=position.y+.5;
+   float fragment=noise(n*13.+seed);
+   float patchy=fb(n*4.+seed);
+   float peak=pow(clamp(patchy*.8+fragment*.58,0.,1.),2.);
+   float lift=sin(3.14159*pow(a,.64));
+   float spread=.06+1.08*sqrt(a);
+   float radius=spread*(.63+.34*h*h+.26*patchy+.18*h*fragment);
+   float y=h*lift*(.14+.85*peak)*(1.-.56*a)-.03;
+   vec4 p=instanceMatrix*vec4(n.x*radius,y,n.y*radius,1.);
+   spray=vec3(h,a,seed);
+   worldPos=p.xyz;
+   gl_Position=projectionMatrix*viewMatrix*p;
+  }`,noiseGL+`
+  varying vec3 spray,worldPos;
+  uniform float night;
+  void main(){
+   float h=spray.x,t=spray.y;
+   vec2 coords=(worldPos.xz*.86+worldPos.y*.23)+spray.z;
+   float froth=fb(coords*2.5-t*1.44);
+   float mist=noise(coords*8.+t);
+   float g=froth*.79+mist*.38+sin(h*26.)*.024;
+   float holes=smoothstep(.22,.43,g+.21-h*h*.41-t*.22);
+   float edge=smoothstep(.39,.88,g+.5*h);
+   vec3 base=mix(vec3(.075,.50,.62),vec3(.075,.31,.58),night);
+   vec3 col=mix(base,vec3(.84,.987,1.),edge*.90)+.17*step(.71,g);
+   gl_FragColor=vec4(col,holes*(.39+.36*edge)*(1.-smoothstep(.48,1.,t))*smoothstep(0.,.12,h));
+  }`,{},{transparent:true,side:G.DoubleSide,forceSinglePass:true,depthWrite:false}),24,2);
+ function splash(p,r,t,seed){
+  if(t>=1)return;
+  const index=swordWaves.count.value;
+  if(index<swordWaves.data.value.length){
+   swordWaves.data.value[index].set(p.x,p.z,r,t);swordWaves.count.value++
+  }
+  if(t>.74||crowns.count>=crowns.instanceMatrix.count)return;
+  obj.position.copy(p);obj.quaternion.identity();obj.scale.setScalar(r);obj.updateMatrix();
+  const i=crowns.count++;crowns.setMatrixAt(i,obj.matrix);crowns.instanceColor.setXYZ(i,t/.75,rng(seed)*54,0)
+ }
+ const light=new G.PointLight(0x5fffd2,0,6,1.55);
+ scene.add(light);
+ function illuminate(p,c,power){
+  if(power<=light.intensity)return;
+  light.position.copy(p);light.color.setHex(c);light.intensity=power
+ }
+ function begin(){
+  count=0;tri=0;blades.count=sparks.count=jewels.count=crowns.count=pulses.count=0;
+  swordWaves.count.value=0;
+  ether.visible=flameSheet.visible=false;light.intensity=0
+ }
+ function publish(a,n){
+  if(!n)return;
+  if(a.clearUpdateRanges){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}
+  a.needsUpdate=true
+ }
+ function end(){
+  threads.visible=tri>0;g.setDrawRange(0,tri);
+  if(tri){
+   for(let a of [pos,norm,dye,dir])publish(a,count);
+   publish(elements,tri)
+  }
+  for(let m of [blades,sparks,jewels,crowns,pulses]){
+   m.visible=m.count>0;
+   publish(m.instanceMatrix,m.count);publish(m.instanceColor,m.count)
+  }
+  group.visible=threads.visible||blades.visible||sparks.visible||jewels.visible||crowns.visible||pulses.visible||swordWaves.count.value>0||ether.visible
+ }
+ function hide(){
+  if(!group.visible)return;
+  begin();g.setDrawRange(0,0);group.visible=false
+ }
+ // Allocation of dynamic vertex buffers and instanced attributes can cause a
+ // long first frame even after GLSL compilation. Exercise each draw path once
+ // in the original 1x1 offscreen target, before the loading screen comes down.
+ function prime(){
+  const p=V(0,0,-3);
+  begin();
+  blade(p,UP,FRONT,1,0,1,.2,0,1);spark(p,EAST,.2,.6,0xffffff);
+  jewel(p,UP,.1,.3,0);pulse(p,.7,.1,9,0);veil(p,.8,.4);splash(p,1,.26,3);
+  path([V(-.2,0,-3),V(.2,0,-3)],.05,0xffb83e);
+  end();
+  renderer.setRenderTarget(mainTarget);
+  renderer.render(scene,cam);
+  renderer.setRenderTarget(null);
+  hide()
+ }
+ return {begin,end,hide,blade,spark,jewel,path,veil,illuminate,splash,pulse,prime,group,blades,threads,sparks}
+}
