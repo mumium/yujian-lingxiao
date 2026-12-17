@@ -1,8 +1,8 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao-play/)**　·　**[观看实机演示，约 37 秒](previews/wind-thunder.mp4)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看实机演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![月夜试剑，青竹剑环从背后展开](previews/volley.jpg)](previews/wind-thunder.mp4)
+[![月夜试剑，青竹剑环从背后展开](previews/volley.jpg)](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)
 
 御剑过水，振翅穿云，沿着雪岭俯冲到花海，或穿过风沙里的古关。镜头从剑修右肩上方看向前方，人物靠左，画面中央留给路线和剑诀。飞行和施法时都能自由转动视角。
 
@@ -72,7 +72,7 @@
 
 | [![剑痕沿湖面激起水花](previews/lake-cut.jpg)](previews/lake-cut.jpg) | [![锦花原的花瓣随剑气扬起](previews/petal-gust.jpg)](previews/petal-gust.jpg) |
 |:---:|:---:|
-| [一剑分浪](previews/wind-thunder.mp4#t=21.98) | [剑起飞花](previews/wind-thunder.mp4#t=24.43) |
+| [一剑分浪](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3#t=21.98) | [剑起飞花](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3#t=24.43) |
 
 ### 大庚剑阵
 
@@ -146,7 +146,7 @@
 
 ## 构建与验证
 
-在线试玩由独立的[公开发布仓库](https://github.com/mumium/yujian-lingxiao-play)通过 GitHub Pages 提供。此仓库保留私有源码。更新源码后，需另行将压缩后的脚本、页面、运行素材和授权说明发布到试玩仓库。开发时可用 HTTP 静态服务器打开 [index.html](index.html)。双击 index.html 会跳转至已打包的离线版。脚本、样式和素材更新后，请同步修改在线资源的版本参数并重新打包。
+GitHub Pages 从 main 分支根目录读取静态资源。开发时可用 HTTP 静态服务器打开 [index.html](index.html)。双击 index.html 会跳转至已打包的离线版。脚本、样式和素材更新后，请同步修改在线资源的版本参数并重新打包。
 
 加载条按脚本、资源下载量和场景初始化分段推进，首次绘制后达到 100%。更换启动时载入的图片、模型或音效时，需同步更新 index.html 中的资源总字节数。
 
