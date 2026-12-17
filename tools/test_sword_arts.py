@@ -21,7 +21,7 @@ def run(page):
     page.evaluate("""async () => {
         frame = () => {};
         await new Promise(resolve => requestAnimationFrame(resolve));
-        reset();
+        $("hunting").checked=false;reset();
         window.a = swordArts;
         const original=foley.play;
         window.logFX=[];
@@ -74,7 +74,7 @@ def run(page):
     assert js("!a.crystals.length && a.impacts.filter(i=>i.type==='crystal').length===3")
     js("tick(3)")
     assert js("!a.fx.group.visible && !a.casts.length && !a.impacts.length")
-    assert js("$('goalName').textContent==='穿越灵环' && $('goalTotal').textContent==='9'")
+    assert js("$('goalName').textContent==='逍遥游' && $('vitals').hidden")
     print("Ring opening, single tap, hits, cooldown, pause and cleanup passed")
 
     js("startCase(2,true)")

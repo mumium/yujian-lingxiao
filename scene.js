@@ -218,8 +218,12 @@ async function weather(){
   gl_FragColor=vec4(col,1.);
  }`,{north:{},east:{},south:{},west:{},sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
- const water=new G.PlaneGeometry(8800,8800);water.rotateX(-Math.PI/2);
- lake=mesh(scene,water,shader(commonVS,commonFS+noiseGL+dischargeGL+`
+ // Keep a dense grid under the rider and open it out towards the horizon.
+ const spread=u=>u*79+4321*u**5;
+ const water=surface(320,320,(u,v)=>[spread(2*u-1),0,spread(1-2*v)]);
+ const waves=commonVS.replace('void main()',oceanVertex+'\nvoid main()')
+  .replace('st=uv;', 'st=uv;if(ocean>.5)displace(w,n);');
+ lake=mesh(scene,water,shader(waves,commonFS+noiseGL+dischargeGL+`
  uniform vec4 strikes[12];uniform int strikeCount;
  uniform sampler2D reef;uniform float ocean;
  uniform sampler2D env;uniform vec2 res;uniform vec3 pilot,course;uniform float intensity;
@@ -233,6 +237,8 @@ async function weather(){
   float s=noise(p*vec2(3.,10.)-t)-.5;
   float shore=0.,breakers=0.;
   if(ocean>.5){
+   vec2 tilt=normalize(n).xz;
+   q+=tilt.x*2.4;r+=tilt.y*1.4;
    float bed=texture2D(reef,(p+4803.)/9600.).r*64.-48.;
    float swell=sin(.27*p.y+.16*p.x+q*2.-t*1.6)+.56*sin(.37*p.x-.22*p.y+1.7*t);
    shore=smoothstep(-32.,-1.,bed+3.*q);
@@ -285,7 +291,9 @@ async function weather(){
   if(ocean>.5){
    vec3 blue=mix(vec3(.015,.235,.38),vec3(.053,.81,.74),shore);
    blue*=mix(vec3(1.),vec3(.32,.51,.77),night);
-   col=mix(blue,ref,.2+.52*pow(1.-abs(eye.y),3.));
+   float fresnel=pow(1.-clamp(dot(eye,normalize(n)),0.,1.),3.);
+   col=mix(blue,ref,.18+.61*fresnel);
+   col+=vec3(.31,.76,.78)*smoothstep(.63,1.71,w.y)*(.29+.42*q+.27*s)*(1.-.5*night);
    col+=mix(vec3(.89,.98,1.),vec3(.11,.94,1.),night)*breakers*(.72+s*.46);
    col+=night*shore*vec3(.04,.61,.78)*smoothstep(.24,.55,q+.4*r);
   }
@@ -298,13 +306,15 @@ async function weather(){
   float behind=-dot(tail,course.xz);
   float side=abs(dot(tail,vec2(-course.z,course.x)));
   float wave=abs(side-behind*.65-r*.47);
-  float wake=intensity*(1.-smoothstep(.8,5.,pilot.y))*smoothstep(-.55,.6,behind)*(1.-smoothstep(2.,19.,behind));
+  float wake=intensity*(1.-smoothstep(.8,5.,pilot.y-w.y))*smoothstep(-.55,.6,behind)*(1.-smoothstep(2.,19.,behind));
   col+=vec3(.67,.98,1.)*wake*(1.-smoothstep(.0,1.1,wave))*(.84+q+s);
   col*=1.-.29*exp(-.36*dot(tail,tail)-pilot.y*.19);
   col+=spill(p,s+q*1.8);
   // The last terrain tiles blend into the same atmosphere as open water.
   gl_FragColor=vec4(mix(col,haze,smoothstep(1220.,3550.,d)),1.);
- }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}}));
+ }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}},{side:G.DoubleSide}));
+ lake.userData.waves=water;
+ lake.geometry=lake.userData.flat=new G.PlaneGeometry(8800,8800).rotateX(-Math.PI/2);
 }
 function lightRealm(isNight){
  nightU.value=isNight;

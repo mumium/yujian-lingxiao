@@ -1,7 +1,6 @@
 // The view, the rider and the velocity are independent. F/R in frame are the
 // camera navigation axes; banking and the impact kick are purely visual.
 let player,T=0,last=0,paused=false,ready=false,hidden=false,keys={},boostHeld=false,toastTime=0;
-const gems=Array.from({length:9},()=>$('gems').appendChild(document.createElement('i')));
 const orbit={yaw:0,pitch:0,range:1,portrait:false};
 const maxPitch=1.46,FLIGHT_CEILING=1260;
 const shortArc=a=>atan2(sin(a),cos(a));
@@ -9,7 +8,7 @@ const orientation=new G.Euler(0,0,0,'YXZ');
 function face(q,yaw,pitch){return q.setFromEuler(orientation.set(pitch,-yaw,0,'YXZ'))}
 function atRest(p,yaw){
  Object.assign(p,{yaw,pitch:0,heading:yaw,tilt:0,bank:0,turn:0,roll:0,spin:0,hover:true,speed:0,
-  boost:0,extra:0,dive:0,hit:0,castPose:0,combo:0,coast:0,warp:0,flash:0,lookSide:0,wingAt:-20,wingBeat:0,wingEffort:0});
+  boost:0,extra:0,dive:0,hit:0,castPose:0,coast:0,warp:0,flash:0,lookSide:0,wingAt:-20,wingBeat:0,wingEffort:0});
  face(p.frame,yaw,0);p.avatar.copy(p.frame);p.motion.copy(FRONT).applyQuaternion(p.frame);
  Object.assign(orbit,{yaw,pitch:0,range:1,portrait:false});
  clearInput();clearTrails();motes.length=petals.length=sparks.length=0;
@@ -19,10 +18,9 @@ function reset(){
  swordArts.clear(true);
  selectOcean(false);
  player={displayName:identity.name,pos:V(0,36,208),frame:new G.Quaternion(),avatar:new G.Quaternion(),motion:V(),
-  distance:0,wing:false,spread:0,cd:0,night:0,score:0,round:0};
+  distance:0,wing:false,spread:0,cd:0,night:0};
  atRest(player,0);
- for(const cell of [mainland,starSea])for(const g of cell.gates)g.cool=0;
- T=0;toastTime=0;lightRealm(0);updateControls();$('realm').textContent='云阙仙洲';wrapWorld(player.pos);
+ T=0;toastTime=0;lightRealm(0);updateControls();$('realm').textContent='云阙仙洲';wrapWorld(player.pos);encounters.enter(true);
 }
 function travelTo(n){
  const p=player;if(!ready)return;
@@ -31,7 +29,7 @@ function travelTo(n){
  const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0],[0,770,58,0]][n-1];
  p.pos.set(x,n>=4?groundAt(x,z)+y:max(groundAt(x,z)+12,y),z);
  atRest(p,yaw);
- wrapWorld(p.pos);avoidTerrain(p.pos);wrapWorld(p.pos);testGates(p,p.pos,0);
+ wrapWorld(p.pos);avoidTerrain(p.pos);wrapWorld(p.pos);encounters.enter();
  updateControls();if(paused)pause();
 }
 function updateControls(){
@@ -53,7 +51,7 @@ function warp(){
  if(!ready||paused||p.warp||p.cd>0)return;
  swordArts.clear();
  leavePortrait(false);
- rift.jump(p);
+ rift.jump(p);encounters.enter();
  updateControls();toastTime=0;
 }
 let ac,master,wind,filter,wingBreeze,sound=false,muted=false;
@@ -100,26 +98,6 @@ function tone(freq,dur,vol,end=freq){
  s.connect(g).connect(master);s.start(t);s.stop(t+dur)
 }
 
-function hitGate(g){
- let p=player;
- g.cool=12;p.score++;p.combo++;p.extra=1.62;p.hit=1;
- burst(p.pos);tone([523.25,587.33,659.26,783.99,880][(p.combo-1)%5],1.55,.14);
- if(p.score===9){
-  p.round++;p.score=0;p.cd=0;notify('九环圆满　·　跃迁已就绪',2.4);tone(1046,2,.1);tone(784,1.8,.1)
- }else notify(p.combo>1?'灵环连穿　× '+p.combo:'灵环入阵　·　遁速提升',1.15)
- updateControls()
-}
-function testGates(p,prev,dt){
- for(const g of gates){
-  g.cool=max(0,g.cool-dt);
-  g.g.visible=g.cool<=0&&g.g.position.distanceTo(p.pos)<935;
-  // positionBefore was taken after any instantaneous jump. Only physical
-  // movement since arrival can cross a gate during the camera recoil.
-  if(!g.g.visible)continue;
-  let a=tmpA.subVectors(prev,g.g.position).dot(g.normal),b=tmpV.subVectors(p.pos,g.g.position).dot(g.normal);
-  if(a*b<=0&&a!==b&&tmpV.lerpVectors(prev,p.pos,a/(a-b)).distanceTo(g.g.position)<12)hitGate(g)
- }
-}
 const moveIntent=V(),positionBefore=V(),rightAxis=V(),lookAxis=V();
 function step(dt){
  const p=player;T+=dt;toastTime-=dt;
@@ -169,6 +147,7 @@ function step(dt){
  }else{
   // No cruise, drift or invented travel after the controls are released.
   p.speed=0;p.dive=chase(p.dive,0,10);
+  if(oceanU.value)p.pos.y=max(p.pos.y,groundAt(p.pos.x,p.pos.z)+.65);
   updateLevels(p.pos,false)
  }
  p.coast=chase(p.coast,clamp(p.speed/64),p.hover?7:10);
@@ -189,7 +168,7 @@ function step(dt){
  p.bank=chase(p.bank,p.hover?0:clamp(-.25*p.turn-.38*delta,-.65,.65),7.9);
  p.lookSide=chase(p.lookSide,p.hover&&!orbit.portrait?clamp(shortArc(p.yaw-p.heading),-.5,.5):0,6);
  rift.step(p,dt);
- testGates(p,positionBefore,dt);swordArts.step(p,dt);
+ encounters.step(p,dt);swordArts.step(p,dt);
  if(sound){
   filter.frequency.setTargetAtTime(320+p.speed*4.4+(p.pos.y<3?780:0)+p.warp*1480,ac.currentTime,.08);
   wingBreeze.gain.setTargetAtTime(p.spread*(.012+.048*clamp(p.speed/140))*(.82+.18*sin(p.wingBeat)),ac.currentTime,.08);

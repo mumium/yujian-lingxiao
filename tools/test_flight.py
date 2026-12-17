@@ -158,9 +158,9 @@ def run(page):
             js("tick(.41)")
             assert js("rift.group.visible && player.warp > 0 && player.pos.equals(start)")
             js("tick(.77)")
-            assert js("player.pos.distanceTo(start)===0 && !player.warp && !rift.group.visible && player.score===0 && player.distance===3000 && Math.abs(cam.fov-57)<.01")
+            assert js("player.pos.distanceTo(start)===0 && !player.warp && !rift.group.visible && encounters.state.kills===0 && player.distance===3000 && Math.abs(cam.fov-57)<.01")
             assert js("onShoulder()"), (zone,direction)
-    print("30 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
+    print("30 instantaneous jumps, no intermediate collision or idle travel, stable camera passed")
     for zoom in [.56,3.2]:
         js("z=>{fresh();orbit.range=z;tick(.04)}",zoom)
         key.press("Space")
@@ -293,13 +293,13 @@ def run(page):
             const h=player.pos.y-groundAt(player.pos.x,player.pos.z);
             extrema[0]=Math.min(extrema[0],h);extrema[1]=Math.max(extrema[1],h);
             extrema[2]=Math.min(extrema[2],d);extrema[3]=Math.max(extrema[3],d);
-            if(h<8||d<2830||d>3150||player.score!==0)bad.push([i,n,d,h]);
+            if(h<8||d<2830||d>3150||encounters.state.kills!==0)bad.push([i,n,d,h]);
             const end=player.pos.clone();
             step(.156);cameraPose(player);
             const arm=cam.position.distanceTo(player.pos);
             if(arm<6||cam.position.y<groundAt(cam.position.x,cam.position.z)+.2)camera.push([i,n,arm]);
             for(let k=0;k<14;k++)step(.09);
-            if(player.warp>0||end.distanceTo(player.pos)>.000001||player.score!==0)misses.push(i)
+            if(player.warp>0||end.distanceTo(player.pos)>.000001||encounters.state.kills!==0)misses.push(i)
           }
           return {count,bad,camera,misses,extrema}
         }""")

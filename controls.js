@@ -68,7 +68,7 @@ function pause(){
  paused=!paused;clearInput();last=performance.now();
  if(paused){
   releaseMouse();
-  $('stats').textContent='完成 '+player.round+' 轮　·　穿环 '+(player.round*9+player.score)+' 次　·　飞行 '+(player.distance/1000).toFixed(2)+' 公里';
+  $('stats').textContent=encounters.stats();
   $('menu').showModal()
  }else $('menu').close();
  if(!paused&&!sound&&!muted)enableAudio();
@@ -156,6 +156,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyF')return fullscreen();
  if(e.code==='KeyH')return toggleHud();
  keys[e.code]=true;
+ if(e.code==='KeyZ')return encounters.heal();
  swordArts.press(e.code);
  if(e.code==='KeyE')toggleWing();
  if(e.code==='KeyV')portrait();

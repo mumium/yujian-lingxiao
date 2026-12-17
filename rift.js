@@ -224,7 +224,7 @@ const rift=(()=>{
  function foldSound(){foley.play('jump',.86,.853+.023*rng(jumpId))}
  // Check both sides of a ridge and the space swept by the camera on recoil.
  // Moving the landing point vertically keeps the azimuth exact. Nothing along
- // the 3 km cut participates in simulation, collision or gate scoring.
+ // the 3 km cut participates in simulation or collision.
  function placeArrival(p){
   const pos=p.pos;
   wrapWorld(pos);
@@ -275,14 +275,14 @@ const rift=(()=>{
   front.copy(FRONT).applyQuaternion(p.frame);
   side.copy(EAST).applyQuaternion(p.frame);sky.copy(UP).applyQuaternion(p.frame);
   // Excess vertical travel is carried forward along the view azimuth at the
-  // world bounds. Check the landing point, never sample intermediate gates.
+  // world bounds. Check the landing point, never sample intermediate targets.
   const before=p.pos.clone(),dy=clamp(front.y*distance,2.5-before.y,862-before.y);
   const ahead=sqrt(distance*distance-dy*dy);
   p.pos.set(before.x+sin(p.yaw)*ahead,before.y+dy,before.z-cos(p.yaw)*ahead);
   placeArrival(p);
   origin.copy(p.pos).addScaledVector(UP,1.38);
   p.distance+=distance;p.night=1-p.night;lightRealm(p.night);
-  p.warp=duration;p.cd=6;p.wing=true;p.spread=1;p.wingAt=T;p.hit=p.spin=p.roll=p.bank=p.combo=0;
+  p.warp=duration;p.cd=6;p.wing=true;p.spread=1;p.wingAt=T;p.hit=p.spin=p.roll=p.bank=0;
   p.castPose=0;p.extra=.96;p.heading=p.yaw;p.tilt=p.pitch*.71;p.motion.copy(front);
   face(p.avatar,p.heading,p.tilt);
   orbit.yaw=p.yaw;orbit.pitch=p.pitch;

@@ -1,12 +1,36 @@
 // 乱星海 shares the flight and rendering pipeline, with a separate 9.6 km
 // sea cell. Build it on first arrival and retain it across realm changes.
 const starSea=worldCells(),junks=[],orreries=[];
+// Wave number (x,z), amplitude, angular frequency. Deep-water dispersion
+// gives long swells a higher phase speed. Share phases with boats and hits.
+const waveTrain=[[.048,.076,1.04],[.115,-.042,.51],[-.088,.198,.28],[.34,.27,.12]]
+ .map(([x,z,a])=>[x,z,a,sqrt(9.81*hypot(x,z))]);
+function seaHeight(x,z){
+ if(!oceanU.value)return 0;
+ let h=0;
+ for(const [kx,kz,a,w] of waveTrain)h+=a*sin(kx*x+kz*z-w*T);
+ return h
+}
+const oceanVertex=`
+uniform float ocean,time;
+void displace(inout vec3 pos,inout vec3 norm){
+ vec2 slope=vec2(0.);
+ float atten=1.-smoothstep(220.,1300.,length(pos.xz-cameraPosition.xz));
+ ${waveTrain.map(([x,z,a,w])=>`{
+  vec2 k=vec2(${x},${z});
+  float angle=dot(k,pos.xz)-time*${w};
+  pos.y+=${a}*sin(angle)*atten;
+  slope+=${a}*cos(angle)*k*atten;
+ }`).join('\n')}
+ norm=normalize(vec3(-slope.x,1.,-slope.y));
+}`;
 function selectOcean(enabled){
  if(Boolean(oceanU.value)===enabled)return;
  for(const g of sites)g.visible=false;
  oceanU.value=Number(enabled);
+ lake.geometry=enabled?lake.userData.waves:lake.userData.flat;
  const cell=enabled?starSea:mainland;
- ({sites,lods,finer,trees,clouds,gates,spellSolids,obstacles}=cell);
+ ({sites,lods,finer,trees,clouds,spellSolids,obstacles}=cell);
  cameraSolids.clear();
  if(!cell.heights){
   heights=cell.heights=new Float32Array(N*N);
@@ -20,9 +44,12 @@ function seaFrame(p){
  scene.fog.color.set(p.night?0x4269a6:0x9fcddc);scene.fog.far=2540;
  haze.value.copy(scene.fog.color).convertLinearToSRGB();
  for(const {hull,phase} of junks){
-  hull.position.y=.28*sin(T*1.33+phase);
-  hull.rotation.x=.022*sin(T*1.4+phase);
-  hull.rotation.z=.04*sin(T*.97+phase)
+  const {x,z}=hull.parent.position,a=hull.parent.rotation.y;
+  const sample=(u,v)=>seaHeight(x+u*cos(a)+v*sin(a),z+v*cos(a)-u*sin(a));
+  const bow=sample(0,-10),stern=sample(0,10);
+  hull.position.y=(2*sample(0,0)+bow+stern)*.25;
+  hull.rotation.x=atan2(bow-stern,20);
+  hull.rotation.z=atan2(sample(4,0)-sample(-4,0),8)+.012*sin(T+phase)
  }
  for(const {dial,rate} of orreries)dial.rotation.z=T*rate
 }
@@ -103,12 +130,7 @@ function buildSea(){
   if(seed>850&&seed%5===0)temple(g,0,groundAt(x,z)-1,0,min(25,r*.2),2);
   if(h>125)cloudBank(x+46,h*.65,z+42,r*.76,seed)
  }
- starHarbour();
- for(let i=0;i<152;i++){
-  const x=(rng(1251+i)-.5)*PERIOD,z=(rng(1532+i)-.5)*PERIOD;
-  if(hypot(x,z)<1100||groundAt(x,z)>0)continue;
-  makeGate(x,36+rng(2221+i)*113,z,TAU*rng(i+591))
- }
+ starHarbour();starWards();outerIsles();
 }
 function starHarbour(){
  // Stacked retaining walls, covered galleries and hilltop shrines.
@@ -144,7 +166,12 @@ function starHarbour(){
   obstacles.push({g,x:0,z:0,y:base,top:h+2.5,r:r*1.13});
   temple(g,0,h+.6,0,r*.74,levels)
  }
- terrace(-87,-125,60,324,4);
+ terrace(-87,-125,64,338,5);
+ for(const s of [-1,1]){
+  terrace(-87+s*84,-123,22,279,4);
+  terrace(-87+s*119,-69,19,226,3);
+  terrace(185*s,210,26,84,3)
+ }
  for(let j=0;j<3;j++){
   const r=[213,158,97][j],count=[16,11,7][j];
   for(let k=0;k<count;k++){
@@ -171,10 +198,7 @@ function starHarbour(){
    [47,1033,1.12,.76],[-156,-831,1.47,.28],[563,102,1.31,.16]].entries()){
   sailingJunk(...entry,i)
  }
- skyDial(-87,413,-125,132);
- for(const point of [[0,58,561,0],[0,58,317,0],[0,62,172,0],[174,76,85,1.3],
-   [287,113,-66,0],[118,251,-288,-1.1],[-87,462,-125,0],[-344,119,15,-1.3],
-   [-495,73,316,2.8],[426,68,571,.9],[-68,44,968,3.14],[300,77,1181,1.9]])makeGate(...point)
+ skyDial(-87,451,-125,151);
 }
 function quay(x,z,side){
  const g=site(x,0,z),b=new Batch(),lamps=new Batch();
@@ -251,5 +275,96 @@ function skyDial(x,y,z,r){
   mesh(dial,new G.TorusGeometry(R,.77,8,160),flat(0xffcd60));
   mesh(dial,new G.TorusGeometry(R,3.6,9,128),glowMaterial(i?0x39dfff:0xffbc41,.51));
   mesh(dial,new G.TorusGeometry(R*.958,.32,6,128),flat(0xa7fcff))
+ }
+}
+
+// Staggered hillside wards. Each ward shares its draw calls, while each
+// house keeps its own foundation and collision volume on the slope.
+function starWards(){
+ const eaves=surface(12,8,(u,v)=>{
+  const x=u*2-1,z=v*2-1;
+  const h=1-max(abs(z),max(0,abs(x)-.36)/.64);
+  return [x,.51*h*h+.21*x**6*z**4,.71*z]
+ });
+ const ridge=surface(12,1,(u,v)=>{
+  const x=2*u-1;
+  return [x,.21*x**6-v*.051,.713]
+ });
+ const back=new G.Quaternion().setFromAxisAngle(UP,Math.PI);
+ let seed=411;
+ function ward(cx,cz,r,count,size,phase){
+  const g=site(cx,0,cz),b=new Batch(),detail=new Batch(),lanterns=new Batch();
+  for(let i=0;i<count;i++){
+   const k=seed++,a=phase+TAU*i/count,d=r+(rng(k)-.5)*6;
+   const x=sin(a)*d,z=cos(a)*d,X=cx+x,Z=cz+z;
+   const w=size*(.8+.27*rng(k+108)),q=new G.Quaternion().setFromAxisAngle(UP,a);
+   const local=(u,h,v)=>V(u*w,h*w,v*w).applyQuaternion(q);
+   const heights=[rawGround(X,Z)];
+   for(const s of [-1,1])for(const f of [-1,1]){
+    const edge=local(.72*s,0,.49*f);
+    heights.push(rawGround(X+edge.x,Z+edge.z))
+   }
+   if(heights[0]<1.2||obstacles.some(o=>!o.fly&&hypot(X-o.g.position.x-o.x,Z-o.g.position.z-o.z)<w*.98+o.r))continue;
+   const base=max(-5,min(...heights)-3),y=max(...heights)+.55;
+   const pt=(u,h,v)=>local(u,h,v).add(V(x,y,z));
+   const box=(batch,col,u,h,v,s,t,j)=>batch.box(col,...pt(u,h,v).toArray(),w*s,w*t,w*j,q);
+   const floors=rng(k+778)>.68?2:1;
+   // Terraces step down into the rock with open timber galleries.
+   const depth=(y-base)/w;
+   box(b,0x344652,0,-depth*.5,-.16,1.42,depth,.72);
+   for(let j=0;j<5;j++)box(b,wood,(j-2)*.37,-depth*.5,.46,.074,depth,.082);
+   for(let t=-.21;t>-depth;t-=.71){
+    box(b,red,0,t,.44,1.65,.11,.18);
+    box(b,tile,0,t+.085,.39,1.75,.08,.52);
+    box(b,gold,0,t+.11,.65,1.76,.028,.03);
+    for(let j=-1;j<=1;j++){
+     box(lanterns,0xd79251,j*.39,t-.31,.21,.23,.24,.024);
+     detail.bar(wood,pt(.37*j,t-.55,.46),pt(.37*j+.27,t,.46),.03*w)
+    }
+   }
+   box(b,ivory,0,0,0,1.8,.08,1.23);
+   for(let f=0;f<floors;f++){
+    const h=f*.71,top=h+.66;
+    box(b,f?red:wood,0,h+.32,0,1.34,.63,.83);
+    b.put(eaves,tile,...pt(0,top,0).toArray(),w,w,w,q);
+    for(const s of [-1,1]){
+     b.put(ridge,gold,...pt(0,top,0).toArray(),w,w,w,s>0?q:q.clone().multiply(back));
+     box(detail,red,0,h+.54,.54*s,1.68,.095,.09);
+     box(detail,gold,0,h+.49,.54*s,1.7,.022,.1);
+     for(let j=-2;j<=2;j++){
+      box(lanterns,j%2?0xffbd66:0xed9549,j*.256,h+.31,.422*s,.18,.31,.019);
+      box(detail,wood,j*.256,h+.31,.436*s,.022,.32,.016)
+     }
+     for(const l of [-1,1]){
+      box(detail,red,.717*l,h+.3,.53*s,.062,.59,.063);
+      detail.bar(gold,pt(.67*l,top+.032,s*.49),pt(l*1.045,top+.27,.74*s),.022*w);
+      lanterns.put(ico,0xff7321,...pt(.871*l,top-.06,.61*s).toArray(),.06*w,.102*w,.06*w)
+     }
+    }
+   }
+   box(b,gold,0,floors*.71+.46,0,.85,.069,.079);
+   obstacles.push({g,x,z,y:base,top:y+(floors*.71+.48)*w,r:w*.84})
+  }
+  if(b.v.length){
+   solid(b.finish(g));lanterns.finish(g,lampMat);
+   finer.push({g,mesh:detail.finish(g),radius:800})
+  }
+ }
+ for(const [d,n,w] of [[264,53,13],[189,40,11],[128,28,10],[76,18,8]])ward(-87,-125,d,n,w,.24*d);
+ for(const [x,z,r] of [[-274,495,99],[284,399,106],[-400,203,141],[383,69,133],[-320,-142,125],[132,-236,137]]){
+  ward(x,z,r*.53,14,10,.41);
+  ward(x,z,r*.81,21,11,.13)
+ }
+}
+function outerIsles(){
+ // Alternate high and low silhouettes. Their temples and waterfalls resolve
+ // from the moving mist as the player crosses the outer sea.
+ for(let i=0;i<20;i++){
+  const a=i*2.4,r=i<7?1330+rng(i+891)*425:2500+rng(i+918)*1810;
+  const x=sin(a)*r,z=cos(a)*r,w=58+67*rng(28+i);
+  const y=max(305+183*rng(i+221),rawGround(x,z)+w*2.6);
+  crag(x,z,w,y,424+i,i%3?'fp':'fpw');
+  cloudBank(x-w*.38,y-w*.66,z+w*.43,w*1.64,528+i);
+  if(!(i%3))crag(x+w*1.54,z+69,w*.42,y-67,686+i,'f')
  }
 }

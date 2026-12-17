@@ -52,14 +52,22 @@ const swordArts=(()=>{
   const delta=b.clone().sub(a),len=delta.length();
   if(len<.0001)return null;
   delta.multiplyScalar(1/len);ray.set(a,delta);ray.near=.001;ray.far=len;
-  let kind='',crystal=null,limit=len;
+  let kind='',crystal=null,enemy=null,limit=len;
+  if(testCrystals&&!crystals.length)for(const e of encounters.units){
+   if(e.hp<=0)continue;
+   for(const {point,size} of e.volumes){
+    bounds.set(point,size);
+    const hit=bounds.containsPoint(a)?a:ray.ray.intersectSphere(bounds,approach);
+    if(hit&&hit.distanceTo(a)<=limit){limit=hit.distanceTo(a);enemy=e;kind='enemy'}
+   }
+  }
   if(testCrystals)for(const c of crystals){
    const point=ray.ray.intersectSphere(bounds.set(c.point,c.size),V());
    if(point&&point.distanceTo(a)<=limit){limit=point.distanceTo(a);crystal=c;kind='crystal'}
   }
   hits.length=0;
   ray.far=limit;ray.intersectObjects(solids,false,hits);
-  if(hits.length){limit=hits[0].distance;kind='stone';crystal=null}
+  if(hits.length){limit=hits[0].distance;kind='stone';crystal=enemy=null}
   const gap=d=>a.y+d*delta.y-groundAt(a.x+d*delta.x,a.z+d*delta.z);
   const steps=max(1,Math.ceil(limit/2.25));
   for(let i=0;i<=steps;i++){
@@ -72,9 +80,13 @@ const swordArts=(()=>{
    }
    const point=a.clone().addScaledVector(delta,lo);
    point.y=groundAt(point.x,point.z);
-   return {kind:point.y<.01?'water':'land',point}
+   return {kind:isWater(point.x,point.z)?'water':'land',point}
   }
-  return kind?{kind,point:a.clone().addScaledVector(delta,limit),crystal}:null
+  return kind?{kind,point:a.clone().addScaledVector(delta,limit),crystal,enemy}:null
+ }
+ function blocked(a,b){
+  const F=b.clone().sub(a);
+  return !!trace(a,b,nearby({o:a,F:F.normalize()},a.distanceTo(b)))
  }
 
  function practice(close=false){
@@ -100,6 +112,7 @@ const swordArts=(()=>{
   foley.play('draw',.105,1.27)
  }
  function inSight(f,reach){
+  if(!crystals.length)return encounters.targets(f,reach);
   return crystals.filter(c=>{
    const dir=c.point.clone().sub(f.o),len=dir.length();
    return len<reach+c.size&&dir.dot(f.F)>len*.947
@@ -228,7 +241,7 @@ const swordArts=(()=>{
    const ob=trace(f.o,dest,c.solids);
    if(ob)dest.copy(ob.point).addScaledVector(f.F,.25)
   }
-  const s={i,lane,a,giant,f,start,dest,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
+  const s={i,lane,a,giant,f,start,dest,target:target?.hp?target:null,generation:target?.generation,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
     speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
   c.shots.push(s);
   if(giant){
@@ -245,6 +258,10 @@ const swordArts=(()=>{
   if(s.endTime!==Infinity)return;
   const t=T-s.born;
   const delay=.17;
+  if(s.target?.busy&&s.target.generation===s.generation&&s.target.hp>0&&s.target.point.distanceToSquared(s.dest)<36**2){
+   s.dest.lerp(s.target.point,.32);
+   s.length=max(.1,s.start.distanceTo(s.dest))
+  }
   const distance=min(s.length,s.giant?s.reach+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
   const q=paint.flightPath(s,distance);
   const impact=trace(s.tip,q,s.solids,true);
@@ -253,6 +270,12 @@ const swordArts=(()=>{
    if(impact)s.distance=mix(s.distance,distance,clamp(point.distanceTo(s.tip)/max(.001,q.distanceTo(s.tip))));
    else s.distance=distance;
    s.tip.copy(point);s.endTime=T;
+   if(impact?.enemy){
+    encounters.damage(impact.enemy,s.giant?'throw':'volley');
+    if(s.giant)for(const e of encounters.units){
+     if(e!==impact.enemy&&e.point.distanceTo(point)<38&&!blocked(point,e.point))encounters.damage(e,'splash')
+    }
+   }
    // Separate physical contacts and coalesce minor bursts at a single
    // point, so a held stream does not fill the lake with overlapping foam.
    if(s.giant||impact?.crystal||!c.lastHit||T-c.lastHit>.104||point.distanceToSquared(c.lastPoint)>196){
@@ -308,7 +331,9 @@ const swordArts=(()=>{
    return along>=0&&along<=38+gem.size&&abs(rel.dot(f.R))<=3.3+along*.21+gem.size&&
       abs(rel.dot(f.U))<=6+gem.size&&!trace(f.o,gem.point,solids)
   }
+  const practice=crystals.length>0;
   const strike=hit(point,f,clamp(.259*d,1.03,10.7),contact?.kind||'air',true,373,false,inArc);
+  if(!practice)for(const e of encounters.units)if(e.volumes.some(inArc))encounters.damage(e,'giant');
   c.grounded=strike.type==='land'||strike.type==='water';
   if(c.grounded)strike.stroke=surfaceStroke(point,f,solids);
   foley.play('bolt',.31,.91,.22,.04);rushSound(540,63,.56,.28)
@@ -356,7 +381,11 @@ const swordArts=(()=>{
     else q.y+=radius*.174*cos(j*3.7)
    }
    const size=radius*(j?.15+.082*rng(j):.38);
-   const kind=isFloor?(q.y<.01?'water':'land'):c.type;
+   const kind=isFloor?(isWater(q.x,q.z)?'water':'land'):c.type;
+   if(!crystals.length&&j%2===0)for(const e of encounters.units){
+    if(e.hp>0&&e.volumes.some(v=>v.point.distanceTo(c.point)<radius+v.size&&!blocked(c.point.clone().addScaledVector(UP,1),v.point)))
+     encounters.damage(e,'array')
+   }
    hit(q,c.f,size,kind,false,251+j*7,true);
    if(j%4===0)foley.play('cleave',.29,.92+rng(j+31)*.36,.67*sin(j*3.6));
    if(j%5===2)foley.play('bolt',.168,.93+rng(j+11)*.32,.61*cos(j));
@@ -498,5 +527,5 @@ const swordArts=(()=>{
   practiceStart=null;practice(held||e.shiftKey)
  };
  const hasLock=p=>inSight(frame(p),640).length>0;
- return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx}
+ return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx,blocked}
 })();

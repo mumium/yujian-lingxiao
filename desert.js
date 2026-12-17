@@ -298,7 +298,7 @@ function makeDesert(){
   mesa(x+X,z+Z,22+58*rng(i+78),58+173*rng(i+17),i+427,i%11===0)
  }
  oasis();sandDrift();caravanRoad();
- for(let [X,Y,Z] of [[0,54,336],[2,47,177],[-16,26,29],[-62,86,-133]])makeGate(x+X,max(groundAt(x+X,z+Z)+17,Y),z+Z,0)
+
 }
 
 function caravanRoad(){

@@ -38,42 +38,12 @@ function ui(p){
  $('cool').textContent=p.cd>0?Math.ceil(p.cd):''; 
  $('boost').classList.toggle('on',p.boost>.35);
  const crystals=swordArts.crystals,trial=crystals.length>0;
- const total=trial?3:9,attained=trial?3-crystals.length:p.score;
- if($('goalTotal').textContent!==String(total)){
-  $('goalTotal').textContent=total;
-  $('goalName').textContent=trial?'试剑灵晶':'穿越灵环';
-  $('gems').classList.toggle('trial',trial)
- }
- if($('score').textContent!==String(attained))$('score').textContent=attained;
- gems.forEach((gem,i)=>gem.classList.toggle('lit',i<attained));
- let best=Infinity,target=null;
- const f=FRONT.clone().applyQuaternion(p.frame);
- for(const candidate of trial?crystals:gates){
-  if(!trial&&!candidate.g.visible)continue;
-  const center=trial?candidate.point:candidate.g.position;
-  const v=tmpV.subVectors(center,p.pos),d=v.length(),cosine=v.normalize().dot(f);
-  const cost=d+min(480,d+214)*(1-cosine);
-  if(cost<best){target=candidate;best=cost}
- }
- $('target').style.opacity=(!target||p.warp)?0:1;
- if(target){
-  const dir=(trial?target.point:target.g.position).clone().sub(p.pos),m=dir.length();
-  let lock=false;
-  if(trial)lock=swordArts.hasLock(p);
-  else{
-   const plane=f.dot(target.normal),len=dir.dot(target.normal)/plane;
-   lock=abs(plane)>.001&&len>0&&tmpV.copy(f).multiplyScalar(len).distanceTo(dir)<11.8
-  }
-  dir.applyQuaternion(cam.quaternion.clone().invert());
-  $('arrow').classList.toggle('lock',lock);
-  $('arrow').style.transform='rotate('+(lock?0:atan2(dir.x,dir.z>0?-abs(dir.z):dir.y))+'rad)';
-  $('meters').textContent=(lock&&trial?'锁定　':dir.z>0?'后方  ':'')+Math.ceil(m)+' m'
- }
+ encounters.ui(p,trial);
  $('flash').style.opacity=p.flash*.8
 }
 function draw(dt){
  clockU.value=T;thunder.clear();
- mixScore(player);landFrame(player);swordArts.draw(player);pose(player,T);cameraPose(player);flow(player,T,dt);thunder.end();particles(player,T,dt);
+ mixScore(player);landFrame(player);swordArts.draw(player);pose(player,T);cameraPose(player);encounters.draw(player);flow(player,T,dt);thunder.end();particles(player,T,dt);
  rushU.value=clamp(player.boost*.81+player.hit*.34+player.dive*.44+rift.camera.warp*.68);
  renderWorld();ui(player)
 }

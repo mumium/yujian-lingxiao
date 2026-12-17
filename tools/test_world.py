@@ -86,10 +86,10 @@ def run(page):
             assert js("groundAt(1640,-1790)===0 && groundAt(1640,-1250)>15")
     key.down("w")
     key.down("Shift")
-    js("run(4.25)")
+    js("run(4.6)")
     key.up("w")
     key.up("Shift")
-    assert js("player.score>=2 && player.pos.z<-1790 && player.speed>125 && visiblePlate()")
+    assert js("player.pos.z<-1790 && player.speed>125 && visiblePlate()")
     key.press("2")
     key.press("e")
     key.press("l")
@@ -104,23 +104,23 @@ def run(page):
     key.press("1")
     js("run(.1)")
     assert js("sandU.value===0 && visiblePlate() && player.night")
-    print("Desert road, oasis, flight gates, terrain, night and stable nameplate passed")
+    print("Desert road, oasis, flight, terrain, night and stable nameplate passed")
     key.press("p")
     page.click(".regions button:nth-child(6)")
     js("run(.1)")
     assert js("""region(player.pos)===6 && $('realm').textContent.includes('乱星海') && player.night &&
         oceanU.value && heights===starSea.heights && !mainland.sites.some(g=>g.visible) &&
         fieldMeshes.every(m=>!m.visible) && !sandU.value && !flurry.visible && visiblePlate()""")
-    assert js("""PERIOD===9600 && groundAt(0,770)===0 && groundAt(-87,-125)>210 &&
+    assert js("""PERIOD===9600 && groundAt(0,770)===seaHeight(0,770) && groundAt(-87,-125)>210 &&
         Math.abs(rawGround(-87,-125)-rawGround(PERIOD-87,-125))<.001 &&
-        starSea.gates.length>=12 && junks.length>=8 && orreries.length===3""")
-    js("window.seaCount=sites.length;window.scoreBefore=player.score")
+        encounters.units.some(e=>e.kind===5) && junks.length>=8 && orreries.length===3""")
+    js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770)")
     key.down("w")
     key.down("Shift")
     js("run(3.7)")
     key.up("w")
     key.up("Shift")
-    assert js("player.score>=scoreBefore+2 && player.pos.z<310 && visiblePlate()")
+    assert js("Math.abs(seaHeight(0,770)-tideBefore)>.01 && player.pos.z<310 && visiblePlate()")
     js("run(player.cd+.05)")
     key.press("Space")
     js("run(1.65)")
@@ -132,7 +132,7 @@ def run(page):
     js("run(.1)")
     assert js("sites.length===seaCount && spellSolids===starSea.spellSolids")
     js("reset();run(.1)")
-    assert js("region(player.pos)===1 && spellSolids===mainland.spellSolids && !starSea.sites.some(g=>g.visible) && starSea.gates.every(g=>!g.cool)")
+    assert js("region(player.pos)===1 && spellSolids===mainland.spellSolids && !starSea.sites.some(g=>g.visible) && !encounters.units.some(e=>e.route?.[1]===6)")
     assert js("""()=>{
         const wide=new Set();
         for(let x=-4700;x<4800;x+=100)for(let z=-4700;z<4800;z+=100){
@@ -141,7 +141,7 @@ def run(page):
         }
         return wide.size===5 && FLIGHT_CEILING>1200
     }""")
-    print("Sea selection, wrapping, port gates, warp, map isolation and reset passed")
+    print("Sea selection, wrapping, port flight, warp, map isolation and reset passed")
     for width,height in [(1440,810),(1280,720),(1080,608),(820,390),(390,844),(360,740)]:
         page.set_viewport_size({"width":width,"height":height})
         js("draw(0)")

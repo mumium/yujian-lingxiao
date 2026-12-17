@@ -1,26 +1,9 @@
-const gateGold=flat(0xffd17a),gateWhite=flat(0xfffbd6);
-const gateGeo=new G.TorusGeometry(12,.155,7,96),ringGeo=new G.TorusGeometry(12.8,.052,6,80);
 const glowMaterial=(color,power=.74)=>shader(commonVS,commonFS+`
  uniform vec3 hue;uniform float power;
  void main(){
  float f=abs(dot(normalize(n),normalize(w-cameraPosition)));
  gl_FragColor=vec4(hue,power*f*f*(1.-mist()));
  }`,{hue:{value:C(color).convertLinearToSRGB()},power:{value:power}},{blending:G.AdditiveBlending,transparent:true,depthWrite:false});
-const ringMist=glowMaterial(0xff982f,.5);
-function makeGate(x,y,z,yaw){
- let g=site(x,y,z);
- g.rotation.y=-yaw;
- mesh(g,gateGeo,gateWhite);mesh(g,ringGeo,gateGold);
- mesh(g,new G.TorusGeometry(12,1.04,9,80),ringMist);
- let b=new Batch();
- for(let i=0;i<48;i++){
-  let a=i*TAU/48,m=i%6===0?1:.26;
-  let pos=V(12.37*sin(a),12.37*cos(a),0);
-  b.put(ico,0xffbf44,pos.x,pos.y,0,.56*m,1.62*m,.44*m,new G.Quaternion().setFromAxisAngle(V(0,0,1),-a))
- }
- b.finish(g,lampMat);
- gates.push({g,normal:V(-sin(yaw),0,cos(yaw)),cool:0})
-}
 const streams=[];
 function pipe(group,N,sides,material){
  const geom=surface(sides,N,()=>[0,0,0]),m=mesh(group,geom,material);
@@ -211,14 +194,14 @@ function particles(p,t,dt){
   let d=tmpA.copy(g.position);d.y=h;
   close=max(close,clamp(1-d.distanceTo(p.pos)/(r+57)))
  }
- const wet=rawGround(p.pos.x,p.pos.z)>0?0:clamp(1-(p.pos.y-.6)/4.4),speed=clamp(p.speed/27);
+ const wet=!isWater(p.pos.x,p.pos.z)?0:clamp(1-(p.pos.y-seaHeight(p.pos.x,p.pos.z)-.6)/4.4),speed=clamp(p.speed/27);
  for(let j=0;j<dt*min(240,p.speed*2.8);j++){
   let vel=V().randomDirection().multiplyScalar(2+Math.random()*6);
   emit(motes,p.pos,vel.addScaledVector(f,p.speed*.58),.61,.005+rng(id)*.016)
  }
  if(wet*speed>0)for(let j=0;j<dt*740*speed*wet;j++){
   let s=j%2?1:-1;const org=p.pos.clone().addScaledVector(x,s*.38);
-  org.y=.05;
+  org.y=seaHeight(org.x,org.z)+.05;
   emit(sparks,org,x.clone().multiplyScalar(s*(4+Math.random()*13)).addScaledVector(UP,4+Math.random()*12).addScaledVector(f,p.speed*(.45+.48*Math.random())),.71,.016+rng(id)*.048)
  }
  if(close>.03)for(let i=0;i<dt*235*close;i++){

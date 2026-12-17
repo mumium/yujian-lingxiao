@@ -6,7 +6,7 @@
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=sea1">
+<link rel="stylesheet" href="game.css?v=hunt1">
 </head>
 <body>
 <canvas id="world" aria-label="御剑凌霄，移动鼠标环视，WASD 移动"></canvas><div id="thumb" hidden><i></i></div>
@@ -16,8 +16,11 @@
 <header><div class="brand">御剑凌霄<small>逍遥</small></div>
 <div class="place"><svg viewBox="0 0 38 20"><path d="m0 17 10-10 4 3 7-9 16 16-14-10 4 7-6-4-8 7 4-8-4 5-3-3z"/></svg><span id="realm">云阙仙洲</span></div></header>
 <section class="goal">
-<div class="label"><i></i><span id="goalName">穿越灵环</span><b id="score">0</b><em>/</em><span id="goalTotal">9</span><i></i></div>
-<div id="gems"></div><div id="target"><span id="arrow"></span><span id="meters"></span></div></section>
+<div class="label"><i></i><span id="goalName">猎妖</span><b id="score">0</b><em>/</em><span id="goalTotal">5</span><i></i></div>
+<div id="target"><span id="arrow"></span><span id="meters"></span></div></section>
+<section id="vitals"><div class="life"><i id="blood"></i><b id="hp"></b></div><div id="cultivation"><i></i></div>
+<button id="heal" title="消耗 15 灵石，恢复一半气血"><span id="wealth"></span>　回气 <kbd>Z</kbd></button></section>
+<div id="hostiles"></div><div id="hurt"></div>
 <nav>
 <button id="practice" title="T 试剑 · 悬停时长按或 Shift + T 近处试剑" aria-label="试剑灵晶，悬停时长按近处试剑" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
 <button id="audio" title="声音 M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path class="sound" d="M15.4 8.5q3.7 3.5 0 7M18.5 5.5q6.5 6.5 0 13"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg></button>
@@ -75,6 +78,7 @@
 <h1>御剑凌霄</h1>
 <p id="stats"></p>
 <div class="regions"><button>1　云阙仙洲</button><button>2　雾隐千峰</button><button>3　玉龙雪岭</button><button>4　锦花原</button><button>5　鸣沙古关</button><button>6　乱星海</button></div>
+<div class="setting hunt"><label><input type="checkbox" id="hunting" checked> 妖兽与敌修</label>　<kbd>Z</kbd> 15 灵石回气　斩敌五名引出野外首领</div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
 <div class="desktopTip">鼠标环视　单击锁定　<kbd>Tab</kbd> 释放　<kbd>Alt</kbd> 暂停转向</div>
@@ -171,27 +175,30 @@ window.addEventListener('error',e=>{
 },true);
 </script>
 <script src="assets/three.min.js"></script>
-<script src="scene.js?v=sea1"></script>
-<script src="realms.js?v=sea1"></script>
+<script src="scene.js?v=hunt1"></script>
+<script src="realms.js?v=hunt1"></script>
 <script src="vistas.js?v=glint3"></script>
-<script src="desert.js?v=sea1"></script>
-<script src="land.js?v=sea1"></script>
+<script src="desert.js?v=hunt1"></script>
+<script src="land.js?v=hunt1"></script>
 <script src="rider.js?v=cleave4"></script>
 <script src="regalia.js?v=glint3"></script>
 <script src="portrait.js?v=glint3"></script>
 <script src="character.js?v=glint3"></script>
-<script src="magic.js?v=glint3"></script>
+<script src="magic.js?v=hunt1"></script>
 <script src="music.js?v=glint3"></script>
 <script src="groundfx.js?v=glint3"></script>
 <script src="swordfx.js?v=glint3"></script>
 <script src="dageng.js?v=glint3"></script>
 <script src="swordarts.js?v=cleave4"></script>
-<script src="combat.js?v=cleave4"></script>
+<script src="dragons.js?v=hunt1"></script>
+<script src="foes.js?v=hunt1"></script>
+<script src="encounters.js?v=hunt1"></script>
+<script src="combat.js?v=hunt1"></script>
 <script src="lightning.js?v=glint3"></script>
-<script src="rift.js?v=sea1"></script>
-<script src="starsea.js?v=sea1"></script>
-<script src="flight.js?v=sea1"></script>
-<script src="controls.js?v=sea1"></script>
+<script src="rift.js?v=hunt1"></script>
+<script src="starsea.js?v=hunt1"></script>
+<script src="flight.js?v=hunt1"></script>
+<script src="controls.js?v=hunt1"></script>
 <script src="identity.js?v=glint3"></script>
-<script src="game.js?v=glint3"></script>
+<script src="game.js?v=hunt1"></script>
 </body></html>

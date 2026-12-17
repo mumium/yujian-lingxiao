@@ -1,9 +1,9 @@
 // Periodic world cells keep terrain continuous in every horizontal direction.
 const PERIOD=9600;
 // Switch the collision, vegetation, trial and LOD lists together with the terrain.
-function worldCells(){return {lods:[],finer:[],sites:[],obstacles:[],trees:[],clouds:[],gates:[],spellSolids:[]}}
+function worldCells(){return {lods:[],finer:[],sites:[],obstacles:[],trees:[],clouds:[],spellSolids:[]}}
 const mainland=worldCells();
-let {lods,finer,sites,obstacles,trees,clouds,gates,spellSolids}=mainland;
+let {lods,finer,sites,obstacles,trees,clouds,spellSolids}=mainland;
 function solid(object){spellSolids.push(object);return object}
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
@@ -382,15 +382,6 @@ function makeWorld(){
  }
  cloudBank(216,104,-242,77,233);cloudBank(-198,98,-133,73,567);
  cloudBank(238,185,109,94,637);cloudBank(-115,214,235,82,638);
- for(let a of [[0,36,54,0],[0,33,-144,0],[0,30,-228,0],[0,37,-367,0],[0,62,-515,0],
-  [254,72,208,1.13],[301,55,430,3.14],[-212,65,90,-1.57],[-295,90,-149,.45],[-360,129,-372,1.2],
-  [511,106,-323,2.7],[699,23,-412,0],[87,184,262,2.2],[-137,148,528,1.4],[-42,204,-521,2.9]]){
-  makeGate(...a)
- }
- for(let i=0;i<140;i++){
-  let x=(rng(i+3004)-.5)*PERIOD,z=(rng(i+1355)-.5)*PERIOD;
-  if(hypot(x,z)>681&&!list.some(([a,b,r])=>hypot(a-x,b-z)<r+26))makeGate(x,groundAt(x,z)+58+rng(i+118)*148,z,i*4.61)
- }
 }
 function avoidTerrain(pos){
  for(const o of obstacles){

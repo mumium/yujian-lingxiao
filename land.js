@@ -65,7 +65,8 @@ function rawGround(x,z){
  let low=heights[v*N+u],high=heights[d*N+r],left=heights[d*N+u],right=heights[v*N+r];
  return a+b<1?low+(right-low)*a+(left-low)*b:high+(left-high)*(1-a)+(right-high)*(1-b)
 }
-function groundAt(x,z){return max(0,rawGround(x,z))}
+function isWater(x,z){return rawGround(x,z)<=seaHeight(x,z)}
+function groundAt(x,z){return max(seaHeight(x,z),rawGround(x,z))}
 const pilotU={value:V()},windU={value:V()},elevU={value:null};
 const floralGL=`
 vec3 species(vec2 p){
@@ -179,13 +180,12 @@ function makeLand(){
 function outerRanges(){
  // A winding waterway extends the channel beyond the original lake.
  for(let j=0;j<10;j++){
-  const z=-1170-j*201,x=-305-158*sin(z*.0026),alt=68+53*sin(.31*j);
+  const z=-1170-j*201,x=-305-158*sin(z*.0026);
   for(const side of [-1,1]){
    const k=j*13+side,r=53+55*rng(k+124);
    const px=x+side*(234+245*rng(k+91)),pz=z+109*side;
    crag(px,pz,r,148+288*rng(513+k),682+k,j%4===1?'fpw':j%3===0?'p':'w')
   }
-  makeGate(x,alt,z,-.39*cos(z*.0026));
   if(j%3===1)cloudBank(x+195,184,z,245,j+945)
  }
  // Western pinnacles line open valleys. Broad gaps let the pilot dive
@@ -211,7 +211,6 @@ function outerRanges(){
   if(i%7===0){
    const h=groundAt(x,z);
    grove(b,0,h-1,0,27,i+117,true);trees.push({g,h:h+20,r:16});
-   makeGate(x+75,h+48,z,Math.PI*.5)
   }
   finer.push({g,mesh:b.finish(g),radius:1050})
  }
@@ -220,7 +219,6 @@ function outerRanges(){
   if(region({x,z})!==3)continue;
   const y=groundAt(x,z);
   cloudBank(x,y+115,z,293+82*rng(813+i),i+805);
-  if(i%4===0)makeGate(x,y+83,z,Math.PI)
  }
 }
 // Only two grids are kept in GPU memory for the entire landscape. Every
@@ -287,9 +285,6 @@ function populate(){
    subalpineFir(batch,X,H,Z,h,k)
   }
   if(batch.v.length)batch.finish(g)
- }
- for(let [x,z,h] of [[-1660,-36,179],[-1680,-334,216],[0,1860,158],[65,2034,292],[1640,-71,63],[1500,-483,100]]){
-  makeGate(x,max(h,groundAt(x,z)+18),z,0)
  }
 }
 const fieldMeshes=[];
