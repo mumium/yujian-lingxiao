@@ -1,4 +1,4 @@
-"""Verify player identity, responsive controls and the continuous five-region map."""
+"""Verify player identity, responsive controls and all six destinations."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -105,6 +105,43 @@ def run(page):
     js("run(.1)")
     assert js("sandU.value===0 && visiblePlate() && player.night")
     print("Desert road, oasis, flight gates, terrain, night and stable nameplate passed")
+    key.press("p")
+    page.click(".regions button:nth-child(6)")
+    js("run(.1)")
+    assert js("""region(player.pos)===6 && $('realm').textContent.includes('乱星海') && player.night &&
+        oceanU.value && heights===starSea.heights && !mainland.sites.some(g=>g.visible) &&
+        fieldMeshes.every(m=>!m.visible) && !sandU.value && !flurry.visible && visiblePlate()""")
+    assert js("""PERIOD===9600 && groundAt(0,770)===0 && groundAt(-87,-125)>210 &&
+        Math.abs(rawGround(-87,-125)-rawGround(PERIOD-87,-125))<.001 &&
+        starSea.gates.length>=12 && junks.length>=8 && orreries.length===3""")
+    js("window.seaCount=sites.length;window.scoreBefore=player.score")
+    key.down("w")
+    key.down("Shift")
+    js("run(3.7)")
+    key.up("w")
+    key.up("Shift")
+    assert js("player.score>=scoreBefore+2 && player.pos.z<310 && visiblePlate()")
+    js("run(player.cd+.05)")
+    key.press("Space")
+    js("run(1.65)")
+    assert js("region(player.pos)===6 && !player.night && !player.warp && visiblePlate()")
+    key.press("4")
+    js("run(.1)")
+    assert js("!oceanU.value && heights===mainland.heights && !starSea.sites.some(g=>g.visible) && fieldMeshes.every(m=>m.visible)")
+    key.press("6")
+    js("run(.1)")
+    assert js("sites.length===seaCount && spellSolids===starSea.spellSolids")
+    js("reset();run(.1)")
+    assert js("region(player.pos)===1 && spellSolids===mainland.spellSolids && !starSea.sites.some(g=>g.visible) && starSea.gates.every(g=>!g.cool)")
+    assert js("""()=>{
+        const wide=new Set();
+        for(let x=-4700;x<4800;x+=100)for(let z=-4700;z<4800;z+=100){
+            if(Math.max(Math.abs(x),Math.abs(z))>2400)wide.add(region({x,z}));
+            if(Math.abs(rawGround(x,z)-rawGround(x+PERIOD,z-PERIOD))>.001)return false
+        }
+        return wide.size===5 && FLIGHT_CEILING>1200
+    }""")
+    print("Sea selection, wrapping, port gates, warp, map isolation and reset passed")
     for width,height in [(1440,810),(1280,720),(1080,608),(820,390),(390,844),(360,740)]:
         page.set_viewport_size({"width":width,"height":height})
         js("draw(0)")
@@ -117,7 +154,7 @@ def run(page):
         }""")
         assert ok,(width,height)
         key.press("p")
-        assert js("$('menu').scrollWidth<=$('menu').clientWidth+1 && document.querySelectorAll('.regions button').length===5")
+        assert js("$('menu').scrollWidth<=$('menu').clientWidth+1 && document.querySelectorAll('.regions button').length===6")
         page.click("#rename")
         assert js("$('identity').scrollWidth<=$('identity').clientWidth+1")
         page.click("#backName")

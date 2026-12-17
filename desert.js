@@ -4,7 +4,8 @@
 const DUNES={x:1640,z:-1790};
 function desertWeight(x,z){
  const dx=localAxis(x-DUNES.x)/1020,dz=localAxis(z-DUNES.z)/1080;
- return 1-ramp(.61,1,dx*dx+dz*dz)
+ const east=localAxis(x-2570)/2110,south=localAxis(z+2510)/1850;
+ return 1-ramp(.61,1,min(dx*dx+dz*dz,east*east+south*south))
 }
 function duneHeight(x,z){
  x=localAxis(x-DUNES.x);z=localAxis(z-DUNES.z);
@@ -25,8 +26,9 @@ function duneHeight(x,z){
 }
 const desertGL=`
  float sands(vec2 p){
-  vec2 d=(mod(p-vec2(1640.,-1790.)+2400.,4800.)-2400.)/vec2(1020.,1080.);
-  return 1.-smoothstep(.61,1.,dot(d,d));
+  vec2 d=(mod(p-vec2(1640.,-1790.)+4800.,9600.)-4800.)/vec2(1020.,1080.);
+  vec2 q=(mod(p-vec2(2570.,-2510.)+4800.,9600.)-4800.)/vec2(2110.,1850.);
+  return 1.-smoothstep(.61,1.,min(dot(d,d),dot(q,q)));
  }
 `;
 const sandShader=`
@@ -46,7 +48,7 @@ const sandShader=`
    redSand+=goldDust*vec3(.46,.34,.18);
    float slip=sin(flow.x*.73+drifts*4.-time*.83);
    redSand+=.019*slip*smoothstep(.43,.69,duneLight);
-   vec2 gate=mod(p-vec2(1640.,-1457.)+2400.,4800.)-2400.;
+   vec2 gate=mod(p-vec2(1640.,-1457.)+4800.,9600.)-4800.;
    float piers=length(vec2(abs(gate.x)-73.,gate.y)*vec2(.029,.035));
    float shadow=exp(-piers*piers)*.47;
    shadow+=.19*exp(-gate.y*gate.y*.0018)*(1.-smoothstep(52.,84.,abs(gate.x)));
@@ -62,7 +64,7 @@ function desertAir(p){
  const a=desertWeight(p.pos.x,p.pos.z);
  sandU.value=a;
  scene.fog.color.set(p.night?0x5a7aca:0xd3d2c1).lerp(desertHaze.set(p.night?0x796ba0:0xf5bc81),a);
- scene.fog.far=1770-510*a;
+ scene.fog.far=2540-555*a;
  haze.value.copy(scene.fog.color).convertLinearToSRGB()
 }
 
@@ -86,7 +88,7 @@ const redCliff=shader(commonVS,commonFS+noiseGL+`
   c*=.73+.42*light+.19*q;
   c+=vec3(.159,.092,.046)*smoothstep(.48,.68,pattern.r)*(.75+.25*q);
   c*=mix(vec3(1.),vec3(.55,.53,.93),night);
-  c=mix(c,haze,smoothstep(30.,1090.,distance(w,cameraPosition)));
+  c=mix(c,haze,smoothstep(96.,2110.,distance(w,cameraPosition)));
   gl_FragColor=vec4(c,1.);
  }`,{stone:wallMap},{side:G.DoubleSide});
 function mesa(x,z,r,h,seed,shrine=false){
@@ -214,7 +216,7 @@ function sandDrift(){
    vec2 q=mod(seed.xy*115.+vec2(5.9,1.8)*time-pilot.xz+57.5,115.)-57.5;
    float d=length(q);
    vec2 pos=pilot.xz+q;
-   float y=texture2D(terrain,(pos+2403.)/4800.).r;
+   float y=texture2D(terrain,(pos+4803.)/9600.).r;
    vec2 axis=vec2(course.z,-course.x);
    float side=dot(q,axis),back=-dot(q,course.xz);
    float wake=gustSpeed*(1.-smoothstep(0.,5.,abs(side)))*smoothstep(-2.,2.,back)*(1.-smoothstep(5.,26.,back))*(1.-smoothstep(1.8,9.,pilot.y-y));

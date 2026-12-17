@@ -1,22 +1,29 @@
 // One periodic elevation field drives the mesh, collision, plants and altimeter.
-const N=800,spacing=PERIOD/N,heights=new Float32Array(N*N);
+const N=1600,spacing=PERIOD/N;
+let heights=mainland.heights=new Float32Array(N*N);
 const localAxis=x=>x-PERIOD*Math.round(x/PERIOD);
 const ramp=(a,b,t)=>ease(clamp((t-a)/(b-a)));
 function climate(x,z){
  const desert=desertWeight(x,z);
- x=localAxis(x);z=abs(localAxis(z));
- let snow=ramp(1030,1590,z),west=ramp(-930,-1520,x)*(1-ramp(2030,2400,-x));
+ x=localAxis(x);z=localAxis(z);
+ const bay=ramp(-680,-1340,z)*(1-ramp(-3030,-4060,z))*(1-ramp(430,1050,abs(x+300)));
+ const grass=ramp(840,1810,x)*(1-ramp(1490,3050,z))*ramp(-1260,-350,z)*(1-ramp(4250,4800,x));
+ const belt=ramp(-1230,-2630,x)*(1-ramp(1360,2600,abs(z)))*(1-ramp(4250,4800,-x));
+ z=abs(z);
+ let snow=ramp(1030,1590,z)*(1-max(bay,grass,belt));
+ const west=ramp(-930,-1520,x)*(1-ramp(3930,4800,-x));
  return [snow*(1-desert),west*(1-snow)*(1-desert),desert]
 }
 function region(p){
+ if(oceanU.value)return 6;
  let [snow,west,sand]=climate(p.x,p.z);
  if(sand>.39)return 5;
  return snow>.38?3:west>.36?2:abs(localAxis(p.x))>1130?4:1
 }
-function regionName(p){return (p.night?'月夜 · ':'')+['','云阙仙洲','雾隐千峰','玉龙雪岭','锦花原','鸣沙古关'][region(p.pos)]}
+function regionName(p){return (p.night?'月夜 · ':'')+['','云阙仙洲','雾隐千峰','玉龙雪岭','锦花原','鸣沙古关','乱星海'][region(p.pos)]}
 const noiseSeeds=Float32Array.from({length:65536},(_,i)=>rng(i));
 function topo(x,z,cycles){
- x*=cycles/PERIOD;z*=cycles/PERIOD;
+ cycles*=2; x*=cycles/PERIOD;z*=cycles/PERIOD;
  let u=Math.floor(x),v=Math.floor(z),a=ease(x-u),b=ease(z-v);
  const value=(x,z)=>noiseSeeds[(((z+cycles)%cycles)*743+(x+cycles)%cycles)&65535];
  return mix(mix(value(u,v),value(u+1,v),a),mix(value(u,v+1),value(u+1,v+1),a),b)
@@ -33,6 +40,7 @@ function elevation(x,z){
   let peak=0;
   for(let [a,b,h,width] of [[-226,1844,317,253],[185,1780,254,173],[-99,2220,515,422],[238,2136,399,312],[18,2022,262,223],[394,1967,354,295],[-471,2085,469,352]]){
    let dx=localAxis(x-a),dz=localAxis(z-b);
+   if(abs(dx)>width*1.65||abs(dz)>width*1.65)continue;
    let angle=atan2(dx,dz),d=hypot(dx,dz);
    d*=1+.185*sin(5*angle+b)+.124*sin(angle*9-a)+.063*sin(angle*17+b);
    peak=max(peak,h*(1-d/width))
@@ -40,11 +48,14 @@ function elevation(x,z){
   const ridged=n=>1-abs(2*n-1);
   let m=ridged(topo(x,z,19))*.5+ridged(topo(x,z,37))*.27+ridged(grain)*.14+ridged(f)*.09;
   let spine=topo(x,z,8)*375*ramp(270,690,hypot(x,localAxis(z-1780)));
-  let mountain=max(peak,spine);
+  const outer=ramp(2100,3460,max(abs(x),abs(z)));
+  const ridge=1-abs(2*topo(x,z,5)-1);
+  let mountain=max(peak,spine,outer*(.33+.67*ridge)*pow(topo(x,z,9),1.4)*635);
   y=mix(y,46+29*base+grain*16+mountain*(.72+.49*m)+(.29+mountain*.005)*(f*22+14*topo(x,z,214)+38*m),s)
  }
  if(sand>0)y=mix(y,duneHeight(x,z),sand);
- return mix(-22,y,shore)
+ const gulf=hypot((x+305+158*sin(z*.0026))/926,(z+1930)/1780);
+ return mix(-22,y,min(shore,ramp(.74,1.08,gulf+.15*(base-.5))))
 }
 function rawGround(x,z){
  x=x/spacing+N/2;z=z/spacing+N/2;
@@ -66,10 +77,24 @@ vec3 species(vec2 p){
 }`;
 // Taper only distant silhouettes into the horizon. Otherwise the edge
 // of the last terrain tile draws a flat, haze-coloured wall against the sky.
-const landVS=commonVS.replace('n=normalize',`
- float farEdge=smoothstep(1240.,1730.,distance(w.xz,cameraPosition.xz));
- w.y=mix(w.y,min(w.y,-2.),farEdge);
- n=normalize`);
+const biomeU={value:null};
+// Shared patches fetch the very same six-metre samples as rawGround. All
+// coordinates wrap in texture space, including the normal at a tile seam.
+const landVS=`
+ uniform sampler2D heightMap,biomes;
+ varying vec3 w,n;varying vec2 st;
+ void main(){
+  w=(modelMatrix*vec4(position,1.)).xyz;
+  vec2 uvh=(w.xz+4803.)/9600.;
+  vec2 d=vec2(1./1600.,0.);
+  float h=texture2D(heightMap,uvh).r;
+  n=normalize(vec3(texture2D(heightMap,uvh-d).r-texture2D(heightMap,uvh+d).r,
+    12.,texture2D(heightMap,uvh-d.yx).r-texture2D(heightMap,uvh+d.yx).r));
+  st=texture2D(biomes,(w.xz+4812.)/9600.).rg;
+  float farEdge=smoothstep(3040.,3660.,distance(w.xz,cameraPosition.xz));
+  w.y=mix(h,min(h,-2.),farEdge);
+  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+ }`;
 const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
  uniform sampler2D cliffTex;uniform vec3 pilot;
  void main(){
@@ -129,30 +154,103 @@ const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
   `+sandShader+`
   col*=mix(vec3(1.),vec3(.38,.50,.78),night);
   col*=1.-.42*exp(-.31*dot(w.xz-pilot.xz,w.xz-pilot.xz)-.13*abs(w.y-pilot.y));
-  float fog=smoothstep(120.,1710.,dist);
-  fog=max(fog,landSand*.88*smoothstep(130.,980.,dist));
+  float fog=smoothstep(155.,3120.,dist);
+  fog=max(fog,landSand*.88*smoothstep(180.,2230.,dist));
   fog+=k*.53*exp(-abs(w.y-84.)*.019)*smoothstep(22.,190.,dist);
   vec3 airLight=mix(haze,haze*vec3(.75,.9,1.07),smoothstep(70.,370.,w.y));
   col+=spill(p,grain2)*.63;
   col=mix(col,airLight,min(.78+.13*night,fog));
-  gl_FragColor=vec4(mix(col,haze,smoothstep(1410.,1770.,dist)),1.);
- }`,{discharge:dischargeU,cliffTex:wallMap,pilot:pilotU});
+  gl_FragColor=vec4(mix(col,haze,smoothstep(2580.,3660.,dist)),1.);
+ }`,{discharge:dischargeU,cliffTex:wallMap,pilot:pilotU,heightMap:elevU,biomes:biomeU});
 function makeLand(){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)heights[j*N+i]=elevation((i-N/2)*spacing,(j-N/2)*spacing);
  const map=new G.DataTexture(heights,N,N,G.RedFormat,G.FloatType);map.wrapS=map.wrapT=G.RepeatWrapping;map.needsUpdate=true;elevU.value=map;
- for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){
-  let x=(i+.5)*240,z=(j+.5)*240;if(hypot(x,z)<630)continue;
-  const grid=surface(40,40,(u,v)=>[(u-.5)*240,rawGround(x+(u-.5)*240,z+(.5-v)*240),(.5-v)*240]);
-  const a=grid.attributes.position,b=grid.attributes.normal;
-  for(let k=0;k<a.count;k++){
-   const X=x+a.getX(k),Z=z+a.getZ(k);
-   grid.attributes.uv.setXY(k,...climate(X,Z));
-   const normal=V(rawGround(X-6,Z)-rawGround(X+6,Z),12,rawGround(X,Z-6)-rawGround(X,Z+6)).normalize();
-   b.setXYZ(k,normal.x,normal.y,normal.z)
-  }
-  let g=site(x,0,z);g.userData.land=true;mesh(g,grid,landMat)
+ const zones=new Uint8Array(400*400*2);
+ for(let i=0;i<400*400;i++){
+  const [s,k]=climate(i%400*24-4800,Math.floor(i/400)*24-4800);
+  zones[i*2]=Math.round(255*s);zones[i*2+1]=Math.round(255*k)
  }
- populate();makeFields();snowWind();makeDesert();winterPass();pasture()
+ const biomes=new G.DataTexture(zones,400,400,G.RGFormat);
+ biomes.wrapS=biomes.wrapT=G.RepeatWrapping;biomes.magFilter=biomes.minFilter=G.LinearFilter;
+ biomes.needsUpdate=true;biomeU.value=biomes;
+ terrainCells(landMat,()=>true);
+ populate();makeFields();snowWind();makeDesert();winterPass();pasture();outerRanges()
+}
+function outerRanges(){
+ // A winding waterway extends the channel beyond the original lake.
+ for(let j=0;j<10;j++){
+  const z=-1170-j*201,x=-305-158*sin(z*.0026),alt=68+53*sin(.31*j);
+  for(const side of [-1,1]){
+   const k=j*13+side,r=53+55*rng(k+124);
+   const px=x+side*(234+245*rng(k+91)),pz=z+109*side;
+   crag(px,pz,r,148+288*rng(513+k),682+k,j%4===1?'fpw':j%3===0?'p':'w')
+  }
+  makeGate(x,alt,z,-.39*cos(z*.0026));
+  if(j%3===1)cloudBank(x+195,184,z,245,j+945)
+ }
+ // Western pinnacles line open valleys. Broad gaps let the pilot dive
+ // between clusters without losing the horizon behind a wall of stone.
+ for(let i=0;i<53;i++){
+  const x=-2370-1780*rng(1123+i),z=(rng(2212+i)-.5)*3270;
+  if(abs(z-306*sin(x*.004))<135)continue;
+  limestone(x,z,51+75*rng(741+i),174+287*rng(481+i),1981+i);
+  if(i%3===0)cloudBank(x,151+95*rng(i+71),z,286,i+78)
+ }
+ for(let i=0;i<55;i++){
+  const x=1200+3110*rng(1966+i),z=-1110-2790*rng(3081+i);
+  if(desertWeight(x,z)<.89||hypot(x-1640,z+1790)<885)continue;
+  mesa(x,z,35+87*rng(215+i),86+217*rng(179+i),i+1042,i%8===0)
+ }
+ for(let i=0;i<66;i++){
+  const x=2330+2040*rng(764+i),z=-474+2220*rng(417+i);
+  const g=site(x,0,z),b=new Batch();
+  for(let j=0;j<6;j++){
+   const X=54*sin(j*2.4+i),Z=72*cos(j*2.4+i),h=groundAt(x+X,z+Z);
+   cragPine(b,X,h-.6,Z,9+19*rng(i*6+j),i*6+j)
+  }
+  if(i%7===0){
+   const h=groundAt(x,z);
+   grove(b,0,h-1,0,27,i+117,true);trees.push({g,h:h+20,r:16});
+   makeGate(x+75,h+48,z,Math.PI*.5)
+  }
+  finer.push({g,mesh:b.finish(g),radius:1050})
+ }
+ for(let i=0;i<28;i++){
+  const x=rng(1895+i)*6800-3400,z=2670+1780*rng(941+i);
+  if(region({x,z})!==3)continue;
+  const y=groundAt(x,z);
+  cloudBank(x,y+115,z,293+82*rng(813+i),i+805);
+  if(i%4===0)makeGate(x,y+83,z,Math.PI)
+ }
+}
+// Only two grids are kept in GPU memory for the entire landscape. Every
+// fourth sample suffices in the distance, except along the shared edges.
+function patchGrid(coarse){
+ const grid=surface(80,80,(u,v)=>[(u-.5)*480,0,(.5-v)*480]);
+ if(coarse){
+  const idx=[];
+  for(let y=0;y<80;y+=4)for(let x=0;x<80;x+=4){
+   const k=y*81+x,center=k+164;
+   const side=(from,delta,border)=>{
+    const step=border?1:4;
+    for(let i=0;i<4;i+=step)idx.push(center,from+i*delta,from+(i+step)*delta)
+   };
+   side(k,1,y===0);side(k+4,81,x===76);
+   side(k+328,-1,y===76);side(k+324,-81,x===0)
+  }
+  grid.setIndex(idx)
+ }
+ grid.boundingSphere=new G.Sphere(V(0,402,0),600);
+ return grid
+}
+const terrainNear=patchGrid(false),terrainFar=patchGrid(true);
+function terrainCells(material,include){
+ for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){
+  const x=(i+.5)*480,z=(j+.5)*480;
+  if(!include(x,z))continue;
+  const g=site(x,0,z);
+  g.userData.land=mesh(g,terrainFar,material)
+ }
 }
 function populate(){
  for(let i=0;i<110;i++){
@@ -224,9 +322,9 @@ function makeFields(){
  uniform int hitCount;uniform vec4 hits[5];
  varying vec3 dye;varying float fog;
  `+floralGL+desertGL+`
- float at(vec2 p){return texture2D(terrain,(p+.5)/800.).r;}
+ float at(vec2 p){return texture2D(terrain,(p+.5)/1600.).r;}
  float sampleY(vec2 p){
-  vec2 u=p/6.+400.,i=floor(u),t=fract(u);
+  vec2 u=p/6.+800.,i=floor(u),t=fract(u);
   float a=at(i),b=at(i+vec2(1,0)),c=at(i+vec2(0,1)),d=at(i+1.);
   return t.x+t.y<1.?a+t.x*(b-a)+t.y*(c-a):d+(1.-t.x)*(c-d)+(1.-t.y)*(b-d);
  }
@@ -319,7 +417,9 @@ function makeFields(){
  }
 }
 function landFrame(p){
- pilotU.value.copy(p.pos);desertAir(p);windU.value.copy(p.motion);
+ pilotU.value.copy(p.pos);windU.value.copy(p.motion);
+ if(oceanU.value){seaFrame(p);return}
+ desertAir(p);
  flurry.visible=region(p.pos)===3;
  const [snow,west,sand]=climate(p.pos.x,p.pos.z);
  const meadow=sand<.76&&snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;

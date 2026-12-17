@@ -3,7 +3,7 @@
 let player,T=0,last=0,paused=false,ready=false,hidden=false,keys={},boostHeld=false,toastTime=0;
 const gems=Array.from({length:9},()=>$('gems').appendChild(document.createElement('i')));
 const orbit={yaw:0,pitch:0,range:1,portrait:false};
-const maxPitch=1.46;
+const maxPitch=1.46,FLIGHT_CEILING=1260;
 const shortArc=a=>atan2(sin(a),cos(a));
 const orientation=new G.Euler(0,0,0,'YXZ');
 function face(q,yaw,pitch){return q.setFromEuler(orientation.set(pitch,-yaw,0,'YXZ'))}
@@ -17,16 +17,18 @@ function atRest(p,yaw){
 }
 function reset(){
  swordArts.clear(true);
+ selectOcean(false);
  player={displayName:identity.name,pos:V(0,36,208),frame:new G.Quaternion(),avatar:new G.Quaternion(),motion:V(),
   distance:0,wing:false,spread:0,cd:0,night:0,score:0,round:0};
  atRest(player,0);
- for(const g of gates)g.cool=0;
+ for(const cell of [mainland,starSea])for(const g of cell.gates)g.cool=0;
  T=0;toastTime=0;lightRealm(0);updateControls();$('realm').textContent='云阙仙洲';wrapWorld(player.pos);
 }
 function travelTo(n){
  const p=player;if(!ready)return;
  swordArts.clear();toastTime=0;
- const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0]][n-1];
+ selectOcean(n===6);
+ const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0],[0,770,58,0]][n-1];
  p.pos.set(x,n>=4?groundAt(x,z)+y:max(groundAt(x,z)+12,y),z);
  atRest(p,yaw);
  wrapWorld(p.pos);avoidTerrain(p.pos);wrapWorld(p.pos);testGates(p,p.pos,0);
@@ -157,7 +159,7 @@ function step(dt){
   const targetSpeed=(p.wing?64:46.67)+p.boost*(p.wing?104:88)+24*clamp(p.extra)+p.dive*53;
   p.speed=chase(p.speed,amount*targetSpeed,11.2);
   p.pos.addScaledVector(p.motion,p.speed*dt);
-  p.pos.y=clamp(p.pos.y,groundAt(p.pos.x,p.pos.z)+.65,865);
+  p.pos.y=clamp(p.pos.y,groundAt(p.pos.x,p.pos.z)+.65,FLIGHT_CEILING);
   avoidTerrain(p.pos);
   p.pos.y=max(p.pos.y,groundAt(p.pos.x,p.pos.z)+.65);
   const moved=p.pos.distanceTo(positionBefore);
@@ -178,7 +180,7 @@ function step(dt){
   tilt=Math.asin(clamp(p.motion.y,-1,1));
   const low=(p.pos.y-groundAt(p.pos.x,p.pos.z)-.65)/4;
   if(tilt<0)tilt*=clamp(low);
-  if(tilt>0)tilt*=clamp((865-p.pos.y)/13);
+  if(tilt>0)tilt*=clamp((FLIGHT_CEILING-p.pos.y)/13);
  }
  const delta=shortArc(heading-p.heading);
  p.heading+=delta*(1-exp(-(aiming?22:13.4)*dt));

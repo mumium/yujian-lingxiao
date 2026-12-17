@@ -6,7 +6,7 @@
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=glint3">
+<link rel="stylesheet" href="game.css?v=sea1">
 </head>
 <body>
 <canvas id="world" aria-label="御剑凌霄，移动鼠标环视，WASD 移动"></canvas><div id="thumb" hidden><i></i></div>
@@ -29,7 +29,7 @@
 <div class="gauge"><div id="gauge"></div></div>
 <div class="info">高度 <b id="alt">18</b> m <s></s> 里程 <b id="dist">0.00</b> km</div>
 </section>
-<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">点击锁定鼠标</b><span></span><kbd>1–5</kbd> 仙境</div>
+<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">点击锁定鼠标</b><span></span><kbd>1–6</kbd> 仙境</div>
 <aside id="arts" aria-label="剑诀">
 <button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住 J 连续出剑"><div class="ability">
 <svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>J</kbd></div>青竹峰云剑</button>
@@ -74,7 +74,7 @@
 <div class="flourish">◇ ─── ✧ ─── ◇</div>
 <h1>御剑凌霄</h1>
 <p id="stats"></p>
-<div class="regions"><button>1　云阙仙洲</button><button>2　雾隐千峰</button><button>3　玉龙雪岭</button><button>4　锦花原</button><button>5　鸣沙古关</button></div>
+<div class="regions"><button>1　云阙仙洲</button><button>2　雾隐千峰</button><button>3　玉龙雪岭</button><button>4　锦花原</button><button>5　鸣沙古关</button><button>6　乱星海</button></div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
 <div class="desktopTip">鼠标环视　单击锁定　<kbd>Tab</kbd> 释放　<kbd>Alt</kbd> 暂停转向</div>
@@ -171,11 +171,11 @@ window.addEventListener('error',e=>{
 },true);
 </script>
 <script src="assets/three.min.js"></script>
-<script src="scene.js?v=glint3"></script>
-<script src="realms.js?v=glint3"></script>
+<script src="scene.js?v=sea1"></script>
+<script src="realms.js?v=sea1"></script>
 <script src="vistas.js?v=glint3"></script>
-<script src="desert.js?v=glint3"></script>
-<script src="land.js?v=glint3"></script>
+<script src="desert.js?v=sea1"></script>
+<script src="land.js?v=sea1"></script>
 <script src="rider.js?v=cleave4"></script>
 <script src="regalia.js?v=glint3"></script>
 <script src="portrait.js?v=glint3"></script>
@@ -188,9 +188,10 @@ window.addEventListener('error',e=>{
 <script src="swordarts.js?v=cleave4"></script>
 <script src="combat.js?v=cleave4"></script>
 <script src="lightning.js?v=glint3"></script>
-<script src="rift.js?v=glint3"></script>
-<script src="flight.js?v=glint3"></script>
-<script src="controls.js?v=glint3"></script>
+<script src="rift.js?v=sea1"></script>
+<script src="starsea.js?v=sea1"></script>
+<script src="flight.js?v=sea1"></script>
+<script src="controls.js?v=sea1"></script>
 <script src="identity.js?v=glint3"></script>
 <script src="game.js?v=glint3"></script>
 </body></html>

@@ -1,7 +1,9 @@
 // Periodic world cells keep terrain continuous in every horizontal direction.
-const lods=[],finer=[],PERIOD=4800,sites=[],obstacles=[],trees=[],clouds=[],gates=[];
-// Only solid silhouettes participate in spell impacts. Leaves, gates and fog let light pass.
-const spellSolids=[];
+const PERIOD=9600;
+// Switch the collision, vegetation, trial and LOD lists together with the terrain.
+function worldCells(){return {lods:[],finer:[],sites:[],obstacles:[],trees:[],clouds:[],gates:[],spellSolids:[]}}
+const mainland=worldCells();
+let {lods,finer,sites,obstacles,trees,clouds,gates,spellSolids}=mainland;
 function solid(object){spellSolids.push(object);return object}
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
@@ -12,7 +14,9 @@ function wrapWorld(pos){
   g.position.x=o.x+PERIOD*Math.round((pos.x-o.x)/PERIOD);
   g.position.z=o.z+PERIOD*Math.round((pos.z-o.z)/PERIOD);
   const dx=g.position.x-pos.x,dz=g.position.z-pos.z;
-  g.visible=dx*dx+dz*dz<(g.userData.land?2040*2040:1720*1720)
+  const d2=dx*dx+dz*dz,land=g.userData.land;
+  g.visible=d2<(land?4170*4170:2360*2360);
+  if(land&&g.visible)land.geometry=d2<1160*1160?terrainNear:terrainFar
  }
  updateLevels(pos,false)
 }
@@ -48,7 +52,7 @@ void main(){
  col+=.35*smoothstep(.57,.82,tex.r)*vec3(1.,.67,.29);
  col*=mix(vec3(1.),vec3(.41,.58,.95),night);
  float hazeBand=exp(-abs(w.y-143.-37.*sin(w.x*.012))*.013)*smoothstep(30.,210.,distance(cameraPosition,w));
- float valley=smoothstep(1050.,1410.,-mod(cameraPosition.x+2400.,4800.)+2400.);
+ float valley=smoothstep(1050.,1410.,-mod(cameraPosition.x+4800.,9600.)+4800.);
  col=mix(col,haze,min(.79+.11*night,.21*exp(-max(w.y,0.)*.05)+mist()*.99+valley*hazeBand*(.44+streak*.55)));
  gl_FragColor=vec4(col,1.);
 }`,{stone:wallMap},{side:G.DoubleSide});
@@ -361,7 +365,7 @@ function makeWorld(){
  for(let i=0;i<landmarks.length;i++){
   const [x,z,r,h,f]=landmarks[i];crag(x,z,r,h,10+i,f);list.push([x,z,r])
  }
- for(let i=0;i<320;i++){
+ for(let i=0;i<1280;i++){
   let x=(rng(i+343)-.5)*PERIOD,z=(rng(i+563)-.5)*PERIOD,r=27+78*rng(i+879);
   if(hypot(x,z)>954||hypot(x,z)<580||list.some(([a,b,s])=>hypot(a-x,b-z)<(r+s)*1.04+32))continue;
   list.push([x,z,r]);let h=r*(1.24+2.54*rng(i+979));
@@ -372,7 +376,7 @@ function makeWorld(){
   if(y>0)for(let s of [-1,1])crag(x+s*size*.97,z,size*.4,y,27,'')
  }
  bridge(0,56,-360,250);bridge(307,27,420,196);
- for(let i=1;i<=38;i++){
+ for(let i=1;i<=152;i++){
   const x=(rng(i+295)-.5)*PERIOD,z=(rng(i+673)-.5)*PERIOD;
   if(hypot(x,z-82)>465&&hypot(x,z)<1320)cloudBank(x,102+163*rng(i+177),z,91+85*rng(i+914),i)
  }
@@ -383,7 +387,7 @@ function makeWorld(){
   [511,106,-323,2.7],[699,23,-412,0],[87,184,262,2.2],[-137,148,528,1.4],[-42,204,-521,2.9]]){
   makeGate(...a)
  }
- for(let i=0;i<36;i++){
+ for(let i=0;i<140;i++){
   let x=(rng(i+3004)-.5)*PERIOD,z=(rng(i+1355)-.5)*PERIOD;
   if(hypot(x,z)>681&&!list.some(([a,b,r])=>hypot(a-x,b-z)<r+26))makeGate(x,groundAt(x,z)+58+rng(i+118)*148,z,i*4.61)
  }

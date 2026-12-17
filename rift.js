@@ -252,7 +252,7 @@ const rift=(()=>{
    const crown=o.mountain?o.r*(o.g.userData.fins?1:.32):o.r*.26;
    clear=max(clear,a.y+o.top+arm+crown+6)
   }
-  pos.y=clamp(max(pos.y,clear),0,865);
+  pos.y=clamp(max(pos.y,clear),0,FLIGHT_CEILING);
   avoidTerrain(pos);wrapWorld(pos)
  }
  function sizeMemory(){

@@ -222,7 +222,6 @@ dialog #stats{margin:.55rem 0}
 #toast.portraitNote{top:68%;font-size:1.05rem;letter-spacing:.1em}
 #menu .regions{grid-template-columns:repeat(6,1fr)}
 #menu .regions button{grid-column:span 2;white-space:nowrap;font-size:.97rem}
-#menu .regions button:nth-child(n+4){grid-column:span 3}
 @media(max-height:820px){
  #menu{padding-block:.75rem}
  #menu .flourish{display:none}

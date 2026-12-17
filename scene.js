@@ -12,7 +12,7 @@ if(location.protocol==='file:')G.DefaultLoadingManager.onProgress=(_,done,total)
 };
 renderer.autoClear=true;
 const scene=new G.Scene(),cam=new G.PerspectiveCamera(60,1,.06,8000);
-scene.fog=new G.Fog(0xffedce,195,1770);
+scene.fog=new G.Fog(0xffedce,195,2540);
 const hemi=new G.HemisphereLight(0xe1f5ff,0x6eb9cb,1.78),sun=new G.DirectionalLight(0xffdb9c,3.12),rim=new G.DirectionalLight(0xb9efff,1.05);
 sun.position.set(.43,.57,-.82);rim.position.set(-.4,.45,.8);scene.add(hemi,sun,rim);
 const root=(parent,x=0,y=0,z=0)=>{let g=new G.Group();parent.add(g);g.position.set(x,y,z);return g};
@@ -115,6 +115,7 @@ class Batch{
  }
 }
 const sandU={value:0};
+const oceanU={value:0},reefU={value:null};
 const clockU={value:0},nightU={value:0},haze={value:new G.Color().setRGB(.92,.89,.81)},rushU={value:0};
 function shader(vertexShader,fragmentShader,uniforms={},opt={}){
  fragmentShader=fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2));}');
@@ -131,7 +132,7 @@ void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*
 const commonFS=`
 varying vec3 w,n; varying vec2 st;
 uniform float time,night,rush;uniform vec3 haze;
-float mist(){return smoothstep(115.,1320.,length(cameraPosition-w));}
+float mist(){return smoothstep(145.,2240.,length(cameraPosition-w));}
 `;
 const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
 const mirror=cam.clone();let reflectionFrame=0;
@@ -165,7 +166,7 @@ async function weather(){
  for(let tex of skies)tex.anisotropy=8;
  await mapsReady;
  sky=mesh(scene,new G.SphereGeometry(5000,48,24),shader(commonVS,commonFS+noiseGL+`
- uniform float sand;
+ uniform float sand,ocean;
  uniform sampler2D north,east,south,west;
  // 2048 pixels per quadrant with 62 pixels of bleed on either edge.
  vec3 panel(sampler2D img,float a,float y){
@@ -191,6 +192,15 @@ async function weather(){
   vec3 warmth=mix(vec3(1.13,.825,.69),vec3(1.08,.85,.96),night);
   float dustBand=1.-smoothstep(.015,.237,d.y);
   col=mix(col,mix(col*warmth,haze,dustBand*.89),sand);
+  if(ocean>.5){
+   col=mix(col*vec3(.78,1.03,1.16),haze,.73*(1.-smoothstep(.01,.158,d.y)));
+   // A pale river of stars rotates with the sky, not the camera.
+   float band=d.y-.46-.37*d.x+.16*d.z;
+   float veil=exp(-band*band*42.)*smoothstep(.06,.28,d.y)*night;
+   col+=veil*vec3(.15,.39,.51)*fb(overhead*7.+silk*2.);
+   vec2 stars=overhead*218.;
+   col+=veil*step(.96,hash(floor(stars)))*(1.-smoothstep(.01,.25,length(fract(stars)-.5)));
+  }
   // Project both bearings into the same focal plane, independent of FOV and aspect.
   vec3 v=mat3(viewMatrix)*d;
   vec3 light=mat3(viewMatrix)*normalize(vec3(mix(.25,-.29,night),.28,-1.));
@@ -206,11 +216,12 @@ async function weather(){
    col=mix(col,mix(vec3(1.,1.,.875),moon,night),1.-smoothstep(.992,1.007,r));
   }
   gl_FragColor=vec4(col,1.);
- }`,{north:{},east:{},south:{},west:{},sand:sandU},{side:G.BackSide,depthWrite:false}));
+ }`,{north:{},east:{},south:{},west:{},sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  const water=new G.PlaneGeometry(8800,8800);water.rotateX(-Math.PI/2);
  lake=mesh(scene,water,shader(commonVS,commonFS+noiseGL+dischargeGL+`
  uniform vec4 strikes[12];uniform int strikeCount;
+ uniform sampler2D reef;uniform float ocean;
  uniform sampler2D env;uniform vec2 res;uniform vec3 pilot,course;uniform float intensity;
  void main(){
   vec3 eye=normalize(cameraPosition-w);
@@ -220,6 +231,15 @@ async function weather(){
   float r=fb(p*vec2(.38,1.4)+vec2(.2,t))-.5;
   float q=fb(p.yx*vec2(.28,.14)-t*.43)-.5;
   float s=noise(p*vec2(3.,10.)-t)-.5;
+  float shore=0.,breakers=0.;
+  if(ocean>.5){
+   float bed=texture2D(reef,(p+4803.)/9600.).r*64.-48.;
+   float swell=sin(.27*p.y+.16*p.x+q*2.-t*1.6)+.56*sin(.37*p.x-.22*p.y+1.7*t);
+   shore=smoothstep(-32.,-1.,bed+3.*q);
+   float lip=bed+1.8*swell+4.*r;
+   breakers=smoothstep(-10.,0.,lip)*(.23+.8*smoothstep(.12,.95,cos(lip*1.27-t*2.)+q));
+   q+=.16*swell;r+=.16*sin(.52*p.y+.14*p.x-t*2.1+q*2.);
+  }
   vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;
   uv+=vec2(r*.024,q*.028+r*.052+s*.04*small)*(.22+.78*small);
   // Local wave fronts push the actual reflection in opposite directions.
@@ -262,6 +282,13 @@ async function weather(){
   vec3 ref=texture2D(env,clamp(uv,.002,.998)).rgb;
   ref=pow(ref,vec3(.454545));vec3 sea=mix(vec3(.019,.325,.344),vec3(.017,.052,.158),night);
   vec3 col=mix(sea,ref,.32+.67*pow(1.-abs(eye.y),3.));
+  if(ocean>.5){
+   vec3 blue=mix(vec3(.015,.235,.38),vec3(.053,.81,.74),shore);
+   blue*=mix(vec3(1.),vec3(.32,.51,.77),night);
+   col=mix(blue,ref,.2+.52*pow(1.-abs(eye.y),3.));
+   col+=mix(vec3(.89,.98,1.),vec3(.11,.94,1.),night)*breakers*(.72+s*.46);
+   col+=night*shore*vec3(.04,.61,.78)*smoothstep(.24,.55,q+.4*r);
+  }
   vec3 N=normalize(vec3(q*.21+.63*slope.x,1.,r*.42+s*.18*small+.63*slope.y));
   col+=vec3(.55,.93,1.)*(min(foam,1.2)+dot(slope,slope)*.56);
   float glitter=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(mix(.25,-.29,night),.28,-1.)))),220.);
@@ -276,8 +303,8 @@ async function weather(){
   col*=1.-.29*exp(-.36*dot(tail,tail)-pilot.y*.19);
   col+=spill(p,s+q*1.8);
   // The last terrain tiles blend into the same atmosphere as open water.
-  gl_FragColor=vec4(mix(col,haze,smoothstep(820.,1770.,d)),1.);
- }`,{discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}}));
+  gl_FragColor=vec4(mix(col,haze,smoothstep(1220.,3550.,d)),1.);
+ }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}}));
 }
 function lightRealm(isNight){
  nightU.value=isNight;

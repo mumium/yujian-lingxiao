@@ -136,7 +136,7 @@ def run(page):
     key.press("Escape")
     print("Optional pointer lock",captured,"pause and frozen input passed")
 
-    for zone in (1,2,3,4,5):
+    for zone in (1,2,3,4,5,6):
         for direction in [(0,0),(1.23,.17),(-1.41,-.3),(.92,1.44),(-2.44,-1.44)]:
             js("""([zone,y,p])=>{
               fresh(zone,false);setView(y,p);tick(.05);mark()
@@ -160,7 +160,7 @@ def run(page):
             js("tick(.77)")
             assert js("player.pos.distanceTo(start)===0 && !player.warp && !rift.group.visible && player.score===0 && player.distance===3000 && Math.abs(cam.fov-57)<.01")
             assert js("onShoulder()"), (zone,direction)
-    print("25 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
+    print("30 instantaneous jumps, no intermediate gate or idle travel, stable camera passed")
     for zoom in [.56,3.2]:
         js("z=>{fresh();orbit.range=z;tick(.04)}",zoom)
         key.press("Space")
@@ -281,7 +281,7 @@ def run(page):
           // colour pass to exercise many more landings per test run.
           const count=200,bad=[],camera=[],misses=[],extrema=[1e3,0,1e5,0];
           for(let i=0;i<count;i++){
-            const n=i%5+1;
+            const n=i%6+1;
             reset();travelTo(n);
             player.pos.y=clamp(player.pos.y+412*rng(i+57),.65,850);
             const yaw=TAU*rng(i+53),pitch=(rng(i+189)-.5)*2.9;

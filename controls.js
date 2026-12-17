@@ -149,7 +149,7 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(['KeyP','Escape'].includes(e.code))return pause();
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
- if(/^(Digit|Numpad)[1-5]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
+ if(/^(Digit|Numpad)[1-6]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
  if(paused)return;
  if(e.code==='Tab'&&pointerLocked()){e.preventDefault();releaseMouse();return}
  if(e.code==='KeyM')return toggleAudio();
