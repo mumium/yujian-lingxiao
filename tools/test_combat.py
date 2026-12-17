@@ -35,18 +35,40 @@ def run(page):
       caseAt()
     }""")
     assert js("$('meters').textContent.includes('锁定') && !$('vitals').hidden")
+    # Sample the local rest meshes so an outlier (for example a cuff
+    # receiving a row number as its radius) cannot fill the camera.
+    assert js("""()=>{
+      const one=makeAdversary(1),two=makeAdversary(1);
+      const a=one.group.children[0].children[0],b=two.group.children[0].children[0];
+      if(!a.isSkinnedMesh||a.geometry!==b.geometry||a.skeleton.bones[1]===b.skeleton.bones[1])return false;
+      for(const k of [0,1,2]){
+        const actor=k===1?one:makeAdversary(k);
+        actor.animate(2,.92,0);
+        let valid=true;
+        actor.group.traverse(m=>{
+          if(!m.geometry)return;
+          m.geometry.computeBoundingSphere();
+          const {radius}=m.geometry.boundingSphere;
+          if(!Number.isFinite(radius)||radius>(k===1?3:8))valid=false
+        });
+        if(!valid)return false
+      }
+      return true
+    }""")
     key.press("k")
     js("tick(1.5)")
     assert js("foe.hp===foe.maxHp")
-    for skill,d,t in [('k',22,1.55),('u',146,2.2),('j',94,1.65),('l',106,5.7)]:
-        js(f"caseAt({d});foe.hp=foe.maxHp=2000")
+    for skill,d,t in [('k',22,1.88),('u',146,2.2),('j',94,1.65),('l',57,7.32)]:
+        js(f"caseAt({d});foe.hp=foe.maxHp=3000")
         key.down(skill)
+        if skill=="l":
+            assert js("swordArts.casts[0].radius>=62")
         js(f"tick({t})")
         key.up(skill)
-        damage=js("2000-foe.hp")
+        damage=js("3000-foe.hp")
         print(skill,damage)
         assert {'k':damage==325,'u':damage==215,'j':damage>0 and damage%5==0,
-                'l':damage>=122 and damage%61==0}[skill]
+                'l':damage==28*84}[skill]
     js("caseAt(130);window.wall=solid(mesh(scene,boxGeo,stoneMat,1640,890,180));wall.scale.set(50,50,3)")
     key.press("u")
     js("tick(2.4);scene.remove(wall);spellSolids.pop();true")
@@ -55,7 +77,7 @@ def run(page):
     for i in range(5):
         js("caseAt(23)")
         key.press("k")
-        js("tick(1.44);hunt.damage(foe,'giant')")
+        js("tick(1.82);if(!foe.hp)hunt.damage(foe,'giant')")
         assert js("save.kills")==i+1
     assert js("save.stones>=50 && save.count===5")
     js("tick(3);window.king=hunt.units.find(e=>e.kind===2);true")

@@ -1,105 +1,133 @@
 // Reusable animated silhouettes. Enemy instances share geometry and materials.
-function makeAdversary(kind){
- const group=new G.Group(),body=root(group),bone=0xf4d5a0,ink=0x142439;
- const magic=kind===2?0xff642c:kind===1?0xff68af:0x47fad6;
- const shell=kind===2?0x793026:0x0a555b;
- const lit=flat(magic),parts=[],swords=[],wings=[];
- if(kind===1){
-  // A masked swordsman, layered robe, long sleeves and orbiting blades.
-  const b=new Batch(),trim=new Batch();
-  function garment(y,top,foot,length,color){
-   b.put(surface(36,12,(u,v)=>{
-    const a=u*TAU,r=mix(top,foot,v)*(1+.085*cos(a*12)*v);
-    return [r*sin(a),y-v*length+.12*v*v*sin(a*5),r*.79*cos(a)-v*v*.45]
-   }),color,0,0,0)
-  }
-  garment(1.02,.48,1.22,3.01,0x352542);garment(.86,.52,1.14,2.67,0x86253e);
-  garment(1.44,.64,.53,1.36,ink);garment(.27,.64,.68,.26,gold);
-  b.put(ballGeo,ink,0,1.94,0,.52,.69,.51);
-  b.put(ballGeo,bone,0,1.93,.28,.39,.49,.35);
-  b.put(ballGeo,ink,0,2.61,-.2,.29,.4,.29);
-  b.bar(gold,V(-.65,2.54,-.16),V(.65,2.62,-.16),.052);
-  for(const side of [-1,1]){
-   trim.bar(magic,V(side*.06,1.94,.62),V(side*.29,2.03,.54),.041);
-   b.bar(gold,V(side*.48,1.55,.25),V(-side*.09,.31,.465),.048);
-   b.bar(0x58192c,V(side*.4,1.17,0),V(side*1.38,.63,.18),.35);
-   b.bar(ink,V(side*1.4,.61,.17),V(side*1.7,-.74,-.53),.47,true);
-   b.bar(gold,V(side*.54,1.48,0),V(side*1.28,1.55,-.41),.18,true);
-   b.bar(0xece0c2,V(side*1.19,.69,.2),V(side*1.51,.89,.86),.15);
-   b.bar(ink,V(side*.41,-1.6,-.25),V(side*.41,-2.13,.14),.21);
-  }
-  b.bar(0xbfdaf1,V(0,-2.35,-2),V(0,-2.35,3.1),.22,true);
-  b.finish(body);trim.finish(body,lampMat);
-  for(let i=0;i<5;i++){
-   const blade=new Batch();
-   blade.bar(0xece4f3,V(0,-.74,0),V(0,1.92,0),.126,true);
-   blade.bar(gold,V(-.43,-.64,0),V(.43,-.64,0),.067);
-   blade.bar(red,V(0,-1.23,0),V(0,-.7,0),.081);
-   blade.bar(magic,V(0,-1.22,0),V(0,-2.46,0),.049,true);
-   swords.push(blade.finish(group,lampMat))
-  }
- }else{
-  // A horned sea drake with fluted scale plates and ribbed membrane wings.
-  const b=new Batch(),eyes=new Batch();
-  b.put(ballGeo,shell,0,.08,.24,1.44,1.15,1.84);
-  b.put(ballGeo,ink,0,-.42,1.51,.93,.69,1.27);
-  b.put(ballGeo,shell,0,.05,1.69,1.01,.55,1.26);
-  for(const s of [-1,1]){
-   eyes.put(ballGeo,magic,s*.86,.34,1.52,.29,.165,.47);
-   b.bar(gold,V(s*.55,.53,1.9),V(s*1.51,.97,.47),.19,true);
-   b.bar(bone,V(s*.7,.86,0),V(s*1.5,1.89,-1.25),.235,true);
-   b.bar(bone,V(s*1.13,1.42,-.61),V(s*.93,2.21,-.99),.108,true);
-   for(let i=0;i<6;i++){
-    const z=1.28+i*.238;
-    b.bar(bone,V(.91*s,-.12,z),V(.87*s,-.58+(i%2)*.19,z),.077,true);
-    b.bar(shell,V(s*1.05,.47-i*.17,.2),V(s*(2.1-.14*i),1.19-i*.33,-1.74),.27,true)
-   }
-   for(let j=0;j<18;j++){
-    const whisker=u=>V(s*(.7+3*u),-.21-.96*sin(u*3.5),2.47-3.2*u*u);
-    b.bar(gold,whisker(j/18),whisker((j+1)/18),.052-j*.002)
-   }
-   const wing=root(group,s*.84,0,-1),web=new Batch();
-   const spar=(u,v)=>V((1.42+5.16*u)*(1-.57*v)+.6*v,1.06+sin(3.5*u)*.69-.59*v,
-    .41-u*u*1.78-v*(3.08-1.48*u-.51*sin(Math.PI*u*5)**2));
-   web.put(surface(32,9,(u,v)=>spar(u,v).toArray()),kind===2?0xc13d24:0x177488,0,0,0);
-   for(let j=0;j<=10;j++){
-    web.bar(j%2?gold:bone,V(),spar(j/10,1),.071,true);
-    if(j)web.bar(ink,spar((j-1)/10,0),spar(j/10,0),.113)
-   }
-   web.bar(gold,V(),spar(0,0),.18);web.finish(wing);
-   wing.scale.x=s;wings.push(wing)
-  }
-  b.finish(body);eyes.finish(body,lampMat);
-  for(let j=0;j<13;j++){
-   const t=j/13,r=(1-t*.92)*1.37,part=new Batch();
-   part.put(ballGeo,shell,0,0,0,r,r*.88,r*1.18);
-   for(const s of [-1,1]){
-    part.bar(gold,V(0,.88*r,.06),V(s*r,.14*r,-.28),.069*r);
-    part.bar(ink,V(.8*s*r,0,0),V(s*1.34*r,-.2,-1.3*r),.22*r,true)
-   }
-   part.bar(bone,V(0,.57*r,0),V(0,1.72*r,-.84*r),.23*r,true);
-   parts.push(part.finish(group))
-  }
+// Bake one rig per species. Articulation stays local to each pooled enemy.
+const drakeRigs=new Map();
+function drakeHide(){
+ const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=512;
+ const ctx=sheet.getContext('2d');
+ ctx.fillStyle='#82786a';ctx.fillRect(0,0,1024,512);
+ for(let j=-2;j<12;j++)for(let i=-1;i<17;i++){
+  const x=(i+.5*(j&1))*64,y=j*48;
+  const grad=ctx.createLinearGradient(x,y,x+6,y+77);
+  grad.addColorStop(0,'#ada89d');grad.addColorStop(.4,'#fffbf4');
+  grad.addColorStop(.75,'#cdccc5');grad.addColorStop(.92,'#fff5da');grad.addColorStop(1,'#706557');
+  ctx.beginPath();ctx.moveTo(x-32,y);ctx.lineTo(x+32,y);
+  ctx.quadraticCurveTo(x+33,y+51,x,y+75);
+  ctx.quadraticCurveTo(x-33,y+51,x-32,y);
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.strokeStyle='#716861';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#fff4cf';ctx.beginPath();ctx.moveTo(x-2,y+31);ctx.lineTo(x,y+67);ctx.stroke()
  }
- const charge=mesh(group,ballGeo,lit,0,.16,kind===1?1.2:3);
+ const map=new G.CanvasTexture(sheet);map.anisotropy=4;
+ return new G.MeshStandardMaterial({map,bumpMap:map,bumpScale:.085,vertexColors:true,side:G.DoubleSide,roughness:.39,metalness:.18})
+}
+function drakeRig(kind){
+ const group=new G.Group(),body=root(group),jaw=root(body,0,-.22,.69);
+ const bone=0xf5dfb6,ink=0x182236,red=kind===2,shell=red?0xb1371e:0x15878c;
+ const magic=red?0xff8525:0x48ffdb,crest=red?0x631224:0x073553;
+ const bronze=0xd49344,hide=drakeHide();
+ const metal=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,shininess:42,specular:0x988365});
+ const b=new Batch(),eyes=new Batch(),scales=new Batch(),lower=new Batch();
+ // Changing cross sections give antlers, spines and barbels sharp tips.
+ function tine(batch,col,r,...points){
+  const curve=new G.CatmullRomCurve3(points),n=points.length*4;
+  const path=curve.getSpacedPoints(n),frame=curve.computeFrenetFrames(n,false);
+  batch.put(surface(8,n,(u,v,i)=>{
+   const a=TAU*u,d=r*pow(1-v,.72)*(1+.082*sin(49*v));
+   return path[i].clone().addScaledVector(frame.normals[i],d*cos(a)).addScaledVector(frame.binormals[i],d*sin(a)).toArray()
+  }),col,0,0,0)
+ }
+ function profile(batch,col,rows){
+  const p=new G.CatmullRomCurve3(rows.map(([z,r,y])=>V(z,r,y)));
+  const h=new G.CatmullRomCurve3(rows.map(([z,r,y,height])=>V(z,height,0)));
+  batch.put(surface(48,36,(u,v)=>{
+   const q=p.getPoint(v),a=TAU*u;
+   return [sin(a)*q.y,q.z+cos(a)*h.getPoint(v).y,q.x]
+  }),col,0,0,0)
+ }
+ profile(scales,shell,[[-1.61,.04,.1,.04],[-1,1.02,.09,.88],[0,1.36,.09,1.15],[.83,1.21,.17,.93],
+  [1.42,.94,.29,.54],[2.16,.72,.24,.34],[2.77,.78,.29,.41],[3.09,.47,.28,.28],[3.14,.005,.3,.005]]);
+ profile(lower,crest,[[-.39,.17,-.17,.09],[.28,1,-.26,.57],[1,.79,-.43,.39],[1.84,.64,-.57,.26],[2.27,.47,-.51,.17],[2.37,.01,-.51,.01]]);
+ lower.put(ballGeo,0x772137,0,-.386,1.35,.556,.176,.88);
+ b.put(ballGeo,0x420f20,0,-.065,1.93,.698,.164,.964);
+ b.put(ballGeo,crest,0,.22,2.976,.575,.264,.215);
+ for(let i=0;i<5;i++){
+  const x=(i-2)*.176;
+  tine(b,bone,.073,V(x,.028,2.879),V(x,-.14,2.886),V(x*.935,-.224,2.844))
+ }
+ for(const s of [-1,1]){
+  const P=(x,y,z)=>V(s*x,y,z);
+  b.put(ballGeo,ink,s*.958,.488,1.29,.275,.295,.4);
+  eyes.put(ballGeo,magic,s*1.038,.471,1.42,.194,.184,.271);
+  b.put(ballGeo,0x180f1c,s*1.155,.48,1.605,.044,.178,.061);
+  eyes.put(ballGeo,0xfff7ce,s*1.133,.56,1.645,.032,.034,.034);
+  b.put(ballGeo,crest,s*.412,.528,2.856,.215,.162,.211);
+  b.put(ballGeo,0x170f1d,s*.424,.581,2.952,.134,.105,.135);
+  tine(b,crest,.138,P(.64,.42,1.83),P(1.07,.622,1.61),P(1.32,.712,1.12),P(1.78,1.16,.31));
+  tine(b,bronze,.051,P(.69,.353,1.78),P(1.07,.268,1.59),P(1.28,.318,1.073),P(1.57,.49,.851));
+  tine(b,bronze,.158,P(.65,.51,1.81),P(1.02,.707,1.45),P(1.38,.925,.83),P(1.68,1.34,.28));
+  tine(b,bone,.243,P(.65,.83,.27),P(.95,1.46,-.37),P(1.38,1.57,-1.22),P(1.59,2.41,-2.05));
+  tine(b,bone,.144,P(1.08,1.466,-.59),P(.91,1.89,-.82),P(.78,2.39,-1.36));
+  tine(b,bronze,.132,P(1.23,1.57,-1.12),P(1.72,1.67,-1.37),P(2.09,1.93,-1.67));
+  for(let j=0;j<9;j++){
+   const z=1.29+j*.19,x=.82-.028*j;
+   const l=j===5?.604:.24+.129*(j%2);
+   tine(b,bone,.093,P(x,.06,z),P(x,-.19,z+.024),P(x*.94,-l,z-.075));
+   tine(lower,bone,.067,P(x*.896,-.337-.015*j,z-.61),P(x*.921,-.11-.015*j,z-.61),P(x*.938,-.048-.011*j,z-.63))
+  }
+  for(let j=0;j<8;j++){
+   const y=.62-j*.172;
+   tine(scales,j%2?shell:crest,.24,P(.99,y,1.06),P(1.45,y+.06,.45),P(1.73,y*1.36,-.23),P(2.14-.079*j,2.17*y,-1.63));
+   tine(b,j%2?crest:bronze,.054,P(1.14,y+.021,1.1),P(1.64,y+.1,.42),P(1.87,1.53*y,-.22),P(2.12-.074*j,2.14*y,-1.4))
+  }
+  for(let j=0;j<3;j++)tine(lower,bronze,.063,P(.16*j,-.56,2.12),P(.236*j,-.9,1.93),P(.35*j,-1.46,1.18));
+  tine(b,bronze,.074,P(.59,.07,2.79),P(1.43,-.63,2.95),P(2.54,-1.02,1.8),P(3.45,.02,.46),P(3.75,.14,-1.62),P(3.46,-.11,-2.76))
+ }
+ for(let i=0;i<6;i++)tine(b,i%2?bronze:bone,.17,V(0,1.07,.64-.29*i),V(0,1.46,.32-.3*i),V(0,1.65+.1*i,-.18-.38*i));
+ scales.finish(body,hide);b.finish(body,metal);eyes.finish(body,lampMat);lower.finish(jaw,metal);
+ const wing=root(group,.84,0,-1),web=new Batch();
+ const spar=(u,v)=>V((.1+6.74*u)*(1-.48*v)+.22*v,.12+sin(3.07*u)*1.41+.24*sin(v*Math.PI)-.64*v,
+  .54-u*u*2.04-v*(4.13-1.11*u-.79*sin(Math.PI*u*6)**2));
+ web.put(surface(72,15,(u,v)=>spar(u,v).toArray()),red?0xa22c22:0x187885,0,0,0);
+ for(let j=0;j<=12;j++)tine(web,j%2?bronze:ink,j%2?.05:.12,...[0,.3,.65,1].map(t=>spar(j/12,t)));
+ tine(web,crest,.217,...Array.from({length:10},(_,i)=>spar(i/9,0)));
+ for(let i=1;i<6;i++){
+  const p=spar(i/6,0);
+  tine(web,bone,.118,p,p.clone().add(V(.12,.14,.14)),p.clone().add(V(.24,.43,.13)))
+ }
+ web.finish(wing,hide);const mirror=wing.clone();mirror.scale.x=-1;mirror.position.x=-.84;group.add(mirror);
+ for(let j=0;j<13;j++){
+  const t=j/13,r=(1-t*.92)*1.35,part=new Batch();
+  part.put(ballGeo,shell,0,0,0,r,r*.88,max(.76,r*1.16));
+  for(const s of [-1,1])tine(part,crest,.211*r,V(.71*s*r,.2*r,0),V(1.23*s*r,.08*r,-.36),V(1.39*s*r,-.23*r,-1.1));
+  tine(part,bone,.21*r,V(0,.64*r,0),V(0,1.25*r,-.24),V(0,1.83*r,-.95));
+  part.finish(group,hide)
+ }
+ return group
+}
+function makeAdversary(kind){
+ if(kind===1)return makeRaider();
+ if(!drakeRigs.has(kind))drakeRigs.set(kind,drakeRig(kind));
+ const group=drakeRigs.get(kind).clone(),[body,left,right,...parts]=group.children;
+ const jaw=body.children[0],magic=kind===2?0xff642c:0x47fad6;
+ const charge=mesh(body,ballGeo,flat(magic),0,-.58,3.14);
  const flare=mesh(group,ballGeo,glowMaterial(magic,.54));
  return {group,animate(t,wind,flash){
   for(let i=0;i<parts.length;i++){
-   const a=t*2.47-i*.46;
-   parts[i].position.set((.37+i*.13)*sin(a),.56*cos(a*.85),-1.23-i*.83)
+   const a=t*2.47-i*.35;
+   parts[i].position.set((.28+i*.1)*sin(a),.41*cos(a*.85),-1.23-i*.83)
   }
-  for(const wing of wings)wing.rotation.z=.59*sin(t*2.77)+.14;
-  for(let j=0;j<swords.length;j++){
-   const a=t*.96+j*TAU/5;
-   swords[j].position.set(2.29*sin(a),.45+2.05*cos(a),-.55);
-   swords[j].rotation.set(.29,.04,-.38*sin(a))
-  }
-  body.rotation.x=-.09+.08*sin(t*2)-.32*wind;
+  left.rotation.z=.56*sin(t*2.77)+.11;
+  right.rotation.z=-left.rotation.z;
+  jaw.rotation.x=.042*sin(t*3.5)+.274*wind;
+  body.rotation.x=-.09+.08*sin(t*2)-.24*wind;
   charge.visible=wind>0;charge.scale.setScalar(.23+wind*.86);
-  flare.visible=flash>0||wind>0;flare.position.copy(flash>0?body.position:charge.position);
+  flare.visible=flash>0||wind>0;
+  if(flash>0)flare.position.copy(body.position);
+  else flare.position.copy(charge.position).applyQuaternion(body.quaternion);
   flare.scale.setScalar(flash>0?2.98:1.94*wind)
  }}
 }
+
 // Frost centipede and a long-tailed sky bird use separate articulated rigs.
 function wildSpirit(kind){
  const group=new G.Group(),q=new G.Quaternion(),joints=[],fans=[],plumes=[];

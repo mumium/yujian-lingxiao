@@ -287,15 +287,15 @@ dialog #stats{margin:.55rem 0}
 <div class="gauge"><div id="gauge"></div></div>
 <div class="info">高度 <b id="alt">18</b> m <s></s> 里程 <b id="dist">0.00</b> km</div>
 </section>
-<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">点击锁定鼠标</b><span></span><kbd>1–6</kbd> 仙境</div>
+<div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">左键出剑　Tab 锁定鼠标</b><span></span><kbd>1–6</kbd> 仙境</div>
 <aside id="arts" aria-label="剑诀">
-<button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住 J 连续出剑"><div class="ability">
+<button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住左键或 J 连续出剑"><div class="ability">
 <svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>J</kbd></div>青竹峰云剑</button>
 <button id="giant" aria-label="近战巨剑术" title="巨剑术 · K 近身劈斩"><div class="ability">
 <svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m32 1 7 12-2 25 10-6-5 11-7 2-1 9 2 2-4 5-4-5 2-2-1-9-7-2-5-11 10 6-2-25zm0 9-2 7 2 19 2-19zM17 6l3 15-6-2 5 13L6 14l10 3zm30 0-3 15 6-2-5 13 13-18-10 3z"/></svg><span class="recharge"></span><kbd>K</kbd></div>巨剑斩</button>
 <button id="throw" aria-label="远程巨剑术" title="巨剑术 · U 剑尖朝前，绕轴自转后掷出"><div class="ability">
 <svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m56 6-5 13-22 22 10 3-12 3-4-2-8 9-6 2 2-6 9-8-3-4 3-13 4 11 21-24zm-8 8L26 37l2 2zM7 36l4-15 18-10-14 13zm21 21 16-5 11-17-15 13zM10 15l16-9-8 7-4 6zM46 58l14-17-5 13z"/></svg><span class="recharge"></span><kbd>U</kbd></div>巨剑掷</button>
-<button id="array" aria-label="大庚剑阵" title="大庚剑阵 · L 三层悬剑，四轮分身"><div class="ability">
+<button id="array" aria-label="大庚剑阵" title="大庚剑阵 · L 范围大招，连续斩击 28 段"><div class="ability">
 <svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="16"/><path d="M16 16l16-7 16 7 7 16-7 16-16 7-16-7-7-16zM32 9 16 48l39-16-39-16 16 39 16-39L9 32l39 16Z"/></g><path d="m32 1 4 8-4 6-4-6zm0 48 4 6-4 8-4-8zM1 32l8-4 6 4-6 4zm48 0 6-4 8 4-8 4zM32 23l5 9-5 9-5-9z"/></svg><span class="recharge"></span><kbd>L</kbd></div>大庚剑阵</button>
 </aside>
 <aside id="movement" aria-label="身法">
@@ -336,12 +336,12 @@ dialog #stats{margin:.55rem 0}
 <div class="setting hunt"><label><input type="checkbox" id="hunting" checked> 妖兽与敌修</label>　<kbd>Z</kbd> 15 灵石回气　斩敌五名引出野外首领</div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
-<div class="desktopTip">鼠标环视　单击锁定　<kbd>Tab</kbd> 释放　<kbd>Alt</kbd> 暂停转向</div>
+<div class="desktopTip">鼠标环视　<kbd>Tab</kbd> 锁定或释放　<kbd>Alt</kbd> 暂停转向</div>
 <div class="touchTip">左侧滑动移动，右侧滑动调整镜头，松手悬停</div>
 <div><kbd>R X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>Q</kbd> 翻滚　滚轮调镜距</div>
 <div><kbd>Shift</kbd> 按住加速　<kbd>E</kbd> 御剑与风雷翅切换</div>
 <div><kbd>Space</kbd> 沿视线跃迁三千米，同时切换昼夜</div>
-<div><kbd>J</kbd> 青竹峰云剑，按住持续御剑　<kbd>L</kbd> 大庚剑阵</div>
+<div><kbd>左键 / J</kbd> 青竹峰云剑，按住连发　<kbd>L</kbd> 大庚剑阵</div>
 <div><kbd>K</kbd> 巨剑术 · 近身劈斩　<kbd>U</kbd> 巨剑术 · 远程投掷</div>
 <div><kbd>T</kbd> 试剑灵晶　<kbd>Shift + T</kbd> 或长按近处试剑</div>
 <div><kbd>V</kbd> 近景观察　<kbd>H</kbd> 隐藏界面　<kbd>F</kbd> 全屏　<kbd>M</kbd> 静音</div>
@@ -2454,6 +2454,19 @@ const swordRig=root(flight),arms=[],legs=[],wings=[],cloth=[],strands=[];
 const aura=flat(0x7effef,{transparent:true,blending:G.AdditiveBlending,depthWrite:false,opacity:.49,side:G.DoubleSide});
 let brocade;
 const textile=gloss(0xffffff,{side:G.DoubleSide,vertexColors:true,shininess:48});
+// Comb highlights along each hair ribbon. Fade fine fibres below a pixel.
+const combedHair=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,specular:0x272531,shininess:48});
+combedHair.onBeforeCompile=s=>{
+ s.vertexShader='varying vec2 combUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncombUV=uv;');
+ s.fragmentShader='varying vec2 combUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float x=combUV.x*11.+.14*sin(combUV.y*12.+combUV.x);
+  float strand=sin(6.283*x)*.45+.36*sin(11.3*x)+.19*cos(17.1*x);
+  float fibre=strand*(1.-smoothstep(.06,.56,fwidth(x)));
+  float glint=sin(13.1*combUV.y+.27*combUV.x+.16*fibre);
+  diffuseColor.rgb*=.93+.38*fibre;
+  diffuseColor.rgb+=vec3(.014,.013,.023)*pow(max(0.,glint),6.)*(.8+.67*fibre);
+ `)
+};
 function clothStrip(group,kind,side,j,width,length,base,phase){
  const gown=kind==='coat',lock=kind==='hair',nx=gown?38:8,ny=gown?34:26;
  const fabric=surface(nx,ny,(u,v,i,k)=>{
@@ -2468,7 +2481,7 @@ function clothStrip(group,kind,side,j,width,length,base,phase){
   }
   return [u,v,0,C(gown?0xffffff:col)]
  });
- let m=mesh(group,fabric,gown?brocade:textile);m.frustumCulled=false;
+ let m=mesh(group,fabric,gown?brocade:lock?combedHair:textile);m.frustumCulled=false;
  cloth.push({fabric,kind,side,j,width,length,nx,ny,phase});
 }
 function flutter(p,t){
@@ -2749,6 +2762,44 @@ function dressRider(){
    cord(trimwork,pt,.004,j===1?light:golden)
   }
  }
+ // Overlapping brocade yoke. Raised cloud scrolls follow the folds over both shoulders.
+ const yoke=(a,v)=>{
+  const r=.099+.151*v,front=max(0,cos(a));
+  const scallop=.007*cos(12*a)*v*v;
+  return V(r*sin(a),.574-.077*v-.027*v*v-.098*front**5+scallop,
+   -.011-(.076+.077*v)*cos(a))
+ };
+ mesh(torso,surface(96,14,(u,v)=>yoke(u*TAU,v).toArray()),damask);
+ for(const v of [.38,.43,.93,1])cord(trimwork,loop(96,a=>yoke(a,v)),v===1?.0036:.0019,v===.43?light:golden,112);
+ for(let j=0;j<24;j++){
+  const base=TAU*j/24;
+  cord(trimwork,line(24,u=>{
+   const a=u*TAU*1.09;
+   return yoke(base+.16*u+.062*u*sin(a),.71-.202*u*cos(a))
+  }),.00145,j%2?light:golden,24)
+ }
+ // A recessed jade disc set in a pierced sunburst clasp.
+ for(const [rx,ry,z,r,col] of [[.055,.037,-.176,.0027,light],[.044,.032,-.182,.0022,golden],
+  [.029,.025,-.188,.002,light],[.012,.012,-.191,.0016,golden]]){
+  cord(trimwork,loop(36,a=>V(rx*cos(a),.103+ry*sin(a),z)),r,col,44)
+ }
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12;
+  cord(trimwork,line(18,u=>{
+   const angle=a+.21*sin(u*TAU),r=.012+.017*sin(Math.PI*u);
+   return V(r*cos(angle),.103+.86*r*sin(angle),-.192+.003*u)
+  }),.0012,light,19);
+  trimwork.put(ico,0x69d9be,.05*cos(a),.103+.035*sin(a),-.18,.0036,.0036,.0036)
+ }
+ trimwork.put(ico,0x79ebd2,0,.103,-.192,.009,.009,.005);
+ for(const s of [-1,1]){
+  const strand=line(24,t=>V(s*(.127+.081*t+.009*sin(t*TAU)),.117-.25*t,-.121-.074*t*t));
+  cord(trimwork,strand,.0023,golden);
+  for(let j=0;j<6;j++)trimwork.put(ballGeo,j%2?light:0x158477,...strand[4*j+2].toArray(),.006,.007,.006);
+  const p=strand[24];
+  trimwork.put(ico,0x22877a,...p.toArray(),.018,.036,.014);
+  for(let j=-3;j<=3;j++)cord(trimwork,line(8,u=>p.clone().add(V(.009*sin(2.7*u)+j*.005*u,-.032-.113*u,.025*u*u))),.0025,j===0?golden:0x7b1f28,10)
+ }
  trimwork.finish(torso,batchMat);
  // Overlapping fluted panels extend the split robe past the knee. They
  // swing independently on the thigh bones, leaving space for the feet.
@@ -2971,7 +3022,20 @@ function buildPortrait(texture){
   return [x,y,-depth]
  });
  const blink={value:0},gaze={value:new G.Vector2()};
- faceMotion={blink,gaze};
+ faceMotion={blink,gaze,lids:[]};
+ // Conform lash roots to the same facial surface in both blink poses.
+ for(const side of [-1,1]){
+  function lid(u,v,closed){
+   const x=.017+.034*u,f=sin(Math.PI*u);
+   const y=.126+.078*(x-.034)+f*(closed?-.003:.00415)+v*(.0004+.0006*u);
+   const p=point(x*side,y);
+   p.z-=(.00034+v*.00077)*f;
+   return p.toArray()
+  }
+  const lash=surface(48,3,(u,v)=>lid(u,v,false));
+  lash.morphAttributes.position=[surface(48,3,(u,v)=>lid(u,v,true)).attributes.position];
+  faceMotion.lids.push(mesh(face,lash,gloss(0x37232a,{side:G.DoubleSide,specular:0x100b0b})))
+ }
  const complexion=shader(`
   varying vec3 local,N,eye;
   void main(){
@@ -3008,7 +3072,14 @@ function buildPortrait(texture){
    float temple=smoothstep(.05,.06,abs(x));
    float roots=smoothstep(.175-.019*temple,.179-.019*temple,y)*smoothstep(.003,.048,-local.z);
    skin=mix(skin,vec3(.086,.072,.104),roots);
-   float glint=length(h-vec2(sign(x)*.00177,.00122));
+   // The corneal reflections follow the iris and fade under the upper lid.
+   vec2 cornea=h+vec2(-sign(x),1.)*gaze*.157;
+   float glint=length(cornea-vec2(sign(x)*.00177,.00122));
+   float lightArc=length((cornea+vec2(.0007,.0029))*vec2(.34,1.));
+   float lip=length((vec2(x,y)-vec2(0.,.048))*vec2(.21,1.));
+   skin+=vec3(.058,.043,.037)*(1.-smoothstep(.0008,.0037,lip))*(.71+.46*pores)*smoothstep(.07,.08,-local.z);
+   skin+=vec3(.123,.114,.092)*(1.-smoothstep(.00025,.0014,lightArc))*(1.-blink);
+   skin*=1.-.104*smoothstep(.146,.174,y)*smoothstep(.05,.075,-local.z);
    skin+=.34*vec3(.95,.98,1.)*(1.-smoothstep(.00011,.00071,glint))*(1.-blink);
    float rim=pow(1.-max(0.,dot(v,n)),3.);
    gl_FragColor=vec4(skin+rim*vec3(.122,.093,.08),1.);
@@ -3153,7 +3224,8 @@ function buildPortrait(texture){
    V(.039*sin(a),.314,.04+.054*cos(a)),V(.016*sin(a),.335,.044+.024*cos(a)),
    V(.002*sin(a),.337,.045+.003*cos(a))],.0069,.0027,inkColors[i%5],16,.41)
  }
- locks.finish(face,gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,specular:0x232332,shininess:37}));
+ const coiffure=locks.finish(face,combedHair);
+ coiffure.geometry.setAttribute('uv',pack16(locks.uv,2));
  // Openwork coronet, gold hairpin and translucent kingfisher-coloured stones.
  const gold=0xe9bd72,green=0x1daba0;
  const curveMetal=(pts,r,col=gold)=>detail.put(new G.TubeGeometry(new G.CatmullRomCurve3(pts),18,r,6,false),col,0,0,0);
@@ -3181,6 +3253,7 @@ function portraitPose(p,t){
  if(!faceMotion)return;
  const phase=t%4.63;
  faceMotion.blink.value=exp(-((phase-3.37)**2)/.0032);
+ for(const eyelid of faceMotion.lids)eyelid.morphTargetInfluences[0]=faceMotion.blink.value;
  faceMotion.gaze.value.set(.0016*sin(t*1.5)+.006*p.lookSide,.0009*cos(t*2))
 }
 
@@ -3279,7 +3352,9 @@ async function loadSwordsman(){
   // Move the centres of the legs, independently of calf and boot width.
   const slim=x*(1-.31*foot),ankle=side*(10.6+(a-19.2)*1.10);
   const thickness=(1+.115*foot);
-  pos.setXYZ(i,mix(slim,ankle,boot)*.0096,(y+7.76)*.0096,((z-6)*thickness)*.0096+side*foot*.165)
+  // Fold the original high shoulder seams underneath the new mantle.
+  const seam=max(0,y-136)*.65*ramp(6,12,a);
+  pos.setXYZ(i,mix(slim,ankle,boot)*.0096,(y+7.76-seam)*.0096,((z-6)*thickness)*.0096+side*foot*.165)
  }
  g.attributes.normal.applyNormalMatrix(new G.Matrix3().set(-1,0,0,0,1,0,0,0,-1));
  g.setAttribute('skinIndex',new G.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new G.Float32BufferAttribute(weights,4));
@@ -4614,7 +4689,7 @@ function makeSwordFX(){
 <script>
 // 大庚剑阵 · 72 beneath the canopy plus 4 courts of 18, each with 4 waves of copies.
 // Launch times and paths are immutable. Rendering them only depends on spell time.
-const DA_GENG={waves:[.88,1.31,1.74,2.17],gather:2.64,strike:3.13,release:5.48,end:6.08};
+const DA_GENG={waves:[.88,1.31,1.74,2.17],gather:2.64,strike:3.13,interval:.112,release:5.48,end:6.08};
 function makeDaGeng(fx,kit){
  const {blade,path,spark,veil,illuminate,sealDisc,phantom,cut}=fx;
  const {axis,at,radial,curve,arc,flash,swell,taper}=kit;
@@ -4748,7 +4823,7 @@ function makeDaGeng(fx,kit){
  }
  function array(c,t,f){
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
-  c.strandSpan=min(D,5+c.point.distanceTo(f.o));
+  c.strandSpan=min(D,5+1.2*c.point.distanceTo(f.o));
   const open=ramp(.046,.64,t),flow=ramp(2.64,3.36,t);
   const fade=1-ramp(4.16,5.05,t);
   const rise=ramp(.01,.3,t);
@@ -5004,7 +5079,7 @@ function makeDaGeng(fx,kit){
   const center=c.point.clone().addScaledVector(Y,air?0:min(.067*n,c.radius*.38));
   // Offset by depth as well as screen angle so marks separate on a fly-by.
   // A mark lasts much longer than the interval between consecutive passes.
-  const count=83,interval=(DA_GENG.release-DA_GENG.strike+.16)/count;
+  const count=111,interval=(DA_GENG.release-DA_GENG.strike+.16)/count;
   const first=max(0,Math.floor((elapsed-.58)/interval));
   for(let i=first;i<count;i++){
    const tick=interval*(i+.55*rng(i*4));
@@ -5017,11 +5092,11 @@ function makeDaGeng(fx,kit){
    if(i%3)right.negate();
    const normal=V().crossVectors(right,along).normalize();
    const depthGap=(rng(seed+2)-.5)*.235*n;
-   const origin=center.clone().addScaledVector(X,n*(rng(seed+4)-.5)*.274)
+   const origin=center.clone().addScaledVector(X,n*(rng(seed+4)-.5)*.402)
     .addScaledVector(localUp,n*(rng(seed+3)-.5)*(air?.231:.153))
     .addScaledVector(along,depthGap);
    const length=n*(main?.932:.32+.37*rng(seed+5));
-   const width=n*(main?.042:.013+.017*rng(seed+8));
+   const width=n*(main?.033:.011+.013*rng(seed+8));
    const power=(main?1:.91)*finish;
    cut(origin,right,normal,length,width,age,i%7===1?.12:1,power);
    if(main)cut(origin.clone().addScaledVector(normal,width*.72),right,normal,length*.88,width*.24,age-.048,.83,power);
@@ -5073,6 +5148,7 @@ function makeDaGeng(fx,kit){
 // world coordinates, so slow frames cannot change the order of the strikes.
 // Finish growing one full revolution before release so the roll is visible
 // at full scale, without extending the cast or delaying the impact.
+const ART_STRETCH=1.3;
 const HURL={windup:1.264,length:33,turns:4,rises:[.175,.345,.515,.685,.855]};
 const CLEAVE={start:1.025,hit:1.205,end:1.385};
 function makeSwordPainter(fx){
@@ -5211,7 +5287,7 @@ function makeSwordPainter(fx){
  const spinePoints=Array.from({length:9},()=>V()),wakePoints=Array.from({length:5},()=>V());
  const riverPoint=V(),riverAxis=V(),riverShift=V(),riverEnd=V();
  function river(s){
-  const d=s.distance,life=1-ramp(0,.19,T-s.endTime);
+  const d=s.distance,life=1-ramp(0,.23,T-s.endTime);
   if(life<.01||d<.01)return;
   // A common spine per cluster makes terrain collision affordable even
   // during long casts. Copies have individual separation, roll and delay.
@@ -5225,10 +5301,10 @@ function makeSwordPainter(fx){
   const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
   // Interleave a second row between the long leaders. The shorter
   // reflections fill the bend without widening the core near the target.
-  const n=d<275?10:8;
+  const n=d<275?8:6;
   for(let j=0;j<n;j++){
-   const second=j>=6;
-   const delay=j?(second?.29+(j-6)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
+   const second=j>=5;
+   const delay=j?(second?.29+(j-5)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
    if(delay>d)continue;
    const pt=flightPath(s,d-delay,riverPoint);
    const a=s.a*1.72+j*2.4+.029*d+s.i*.44;
@@ -5505,7 +5581,7 @@ function makeSwordPainter(fx){
    }
    return
   }
-  const s=c.shots[0],d=s.distance,h=HURL.length,remain=1-ramp(0,.55,T-s.endTime);
+  const s=c.shots[0],d=s.distance,h=HURL.length,remain=1-ramp(0,.74,T-s.endTime);
   if(remain<.01||d<.01)return;
   const orientation=v=>flightPath(s,v).sub(flightPath(s,max(0,v-h))).normalize();
   const dir=s.length<=h?s.launch:orientation(d);
@@ -5513,7 +5589,7 @@ function makeSwordPainter(fx){
   const core=s.tip.clone().addScaledVector(dir,-h*.54);
   const a=1-ramp(0,.12,T-s.endTime),age=T-s.born;
   if(a>.01&&d>31){
-   const time=HURL.windup+age;
+   const time=HURL.windup+age/ART_STRETCH;
    blade(core,dir,depth,h,.076,a,6,throwSpin(time),.84*a);
    spinWake(core,dir,side,depth,h,time,.89*a)
   }
@@ -5529,7 +5605,7 @@ function makeSwordPainter(fx){
    if(head<31)break;
    const tangent=orientation(head),k=1-j/14;
    const point=flightPath(s,head).addScaledVector(tangent,-h*.54);
-   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,throwSpin(HURL.windup+age-(d-head)/(518+s.speed)),5.5)
+   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,throwSpin(HURL.windup+(age-(d-head)/(518+s.speed))/ART_STRETCH),5.5)
   }
   for(let i=0;i<3;i++){
    const strand=curve(36,u=>edge(u).addScaledVector(radial(side,depth,i*TAU/3+u*9+t*5.4),(.49+u*2.19)*swell(u)));
@@ -5888,108 +5964,313 @@ function skyDragon(kind){
 
 </script>
 <script>
-// Reusable animated silhouettes. Enemy instances share geometry and materials.
-function makeAdversary(kind){
- const group=new G.Group(),body=root(group),bone=0xf4d5a0,ink=0x142439;
- const magic=kind===2?0xff642c:kind===1?0xff68af:0x47fad6;
- const shell=kind===2?0x793026:0x0a555b;
- const lit=flat(magic),parts=[],swords=[],wings=[];
- if(kind===1){
-  // A masked swordsman, layered robe, long sleeves and orbiting blades.
-  const b=new Batch(),trim=new Batch();
-  function garment(y,top,foot,length,color){
-   b.put(surface(36,12,(u,v)=>{
-    const a=u*TAU,r=mix(top,foot,v)*(1+.085*cos(a*12)*v);
-    return [r*sin(a),y-v*length+.12*v*v*sin(a*5),r*.79*cos(a)-v*v*.45]
-   }),color,0,0,0)
-  }
-  garment(1.02,.48,1.22,3.01,0x352542);garment(.86,.52,1.14,2.67,0x86253e);
-  garment(1.44,.64,.53,1.36,ink);garment(.27,.64,.68,.26,gold);
-  b.put(ballGeo,ink,0,1.94,0,.52,.69,.51);
-  b.put(ballGeo,bone,0,1.93,.28,.39,.49,.35);
-  b.put(ballGeo,ink,0,2.61,-.2,.29,.4,.29);
-  b.bar(gold,V(-.65,2.54,-.16),V(.65,2.62,-.16),.052);
-  for(const side of [-1,1]){
-   trim.bar(magic,V(side*.06,1.94,.62),V(side*.29,2.03,.54),.041);
-   b.bar(gold,V(side*.48,1.55,.25),V(-side*.09,.31,.465),.048);
-   b.bar(0x58192c,V(side*.4,1.17,0),V(side*1.38,.63,.18),.35);
-   b.bar(ink,V(side*1.4,.61,.17),V(side*1.7,-.74,-.53),.47,true);
-   b.bar(gold,V(side*.54,1.48,0),V(side*1.28,1.55,-.41),.18,true);
-   b.bar(0xece0c2,V(side*1.19,.69,.2),V(side*1.51,.89,.86),.15);
-   b.bar(ink,V(side*.41,-1.6,-.25),V(side*.41,-2.13,.14),.21);
-  }
-  b.bar(0xbfdaf1,V(0,-2.35,-2),V(0,-2.35,3.1),.22,true);
-  b.finish(body);trim.finish(body,lampMat);
-  for(let i=0;i<5;i++){
-   const blade=new Batch();
-   blade.bar(0xece4f3,V(0,-.74,0),V(0,1.92,0),.126,true);
-   blade.bar(gold,V(-.43,-.64,0),V(.43,-.64,0),.067);
-   blade.bar(red,V(0,-1.23,0),V(0,-.7,0),.081);
-   blade.bar(magic,V(0,-1.22,0),V(0,-2.46,0),.049,true);
-   swords.push(blade.finish(group,lampMat))
-  }
- }else{
-  // A horned sea drake with fluted scale plates and ribbed membrane wings.
-  const b=new Batch(),eyes=new Batch();
-  b.put(ballGeo,shell,0,.08,.24,1.44,1.15,1.84);
-  b.put(ballGeo,ink,0,-.42,1.51,.93,.69,1.27);
-  b.put(ballGeo,shell,0,.05,1.69,1.01,.55,1.26);
-  for(const s of [-1,1]){
-   eyes.put(ballGeo,magic,s*.86,.34,1.52,.29,.165,.47);
-   b.bar(gold,V(s*.55,.53,1.9),V(s*1.51,.97,.47),.19,true);
-   b.bar(bone,V(s*.7,.86,0),V(s*1.5,1.89,-1.25),.235,true);
-   b.bar(bone,V(s*1.13,1.42,-.61),V(s*.93,2.21,-.99),.108,true);
-   for(let i=0;i<6;i++){
-    const z=1.28+i*.238;
-    b.bar(bone,V(.91*s,-.12,z),V(.87*s,-.58+(i%2)*.19,z),.077,true);
-    b.bar(shell,V(s*1.05,.47-i*.17,.2),V(s*(2.1-.14*i),1.19-i*.33,-1.74),.27,true)
-   }
-   for(let j=0;j<18;j++){
-    const whisker=u=>V(s*(.7+3*u),-.21-.96*sin(u*3.5),2.47-3.2*u*u);
-    b.bar(gold,whisker(j/18),whisker((j+1)/18),.052-j*.002)
-   }
-   const wing=root(group,s*.84,0,-1),web=new Batch();
-   const spar=(u,v)=>V((1.42+5.16*u)*(1-.57*v)+.6*v,1.06+sin(3.5*u)*.69-.59*v,
-    .41-u*u*1.78-v*(3.08-1.48*u-.51*sin(Math.PI*u*5)**2));
-   web.put(surface(32,9,(u,v)=>spar(u,v).toArray()),kind===2?0xc13d24:0x177488,0,0,0);
-   for(let j=0;j<=10;j++){
-    web.bar(j%2?gold:bone,V(),spar(j/10,1),.071,true);
-    if(j)web.bar(ink,spar((j-1)/10,0),spar(j/10,0),.113)
-   }
-   web.bar(gold,V(),spar(0,0),.18);web.finish(wing);
-   wing.scale.x=s;wings.push(wing)
-  }
-  b.finish(body);eyes.finish(body,lampMat);
-  for(let j=0;j<13;j++){
-   const t=j/13,r=(1-t*.92)*1.37,part=new Batch();
-   part.put(ballGeo,shell,0,0,0,r,r*.88,r*1.18);
-   for(const s of [-1,1]){
-    part.bar(gold,V(0,.88*r,.06),V(s*r,.14*r,-.28),.069*r);
-    part.bar(ink,V(.8*s*r,0,0),V(s*1.34*r,-.2,-1.3*r),.22*r,true)
-   }
-   part.bar(bone,V(0,.57*r,0),V(0,1.72*r,-.84*r),.23*r,true);
-   parts.push(part.finish(group))
-  }
+// Reuse the licensed swordman's rest mesh and texture atlas. Each opponent
+// owns its bones, while the mask, armour, cloth and blades share geometry.
+const raiderParts=new Map();
+function makeRaider(){
+ const group=new G.Group(),frame=root(group,0,-2.37,0);
+ frame.scale.setScalar(2.63);frame.rotation.y=Math.PI;
+ const source=hips.parent;
+ let robe=raiderParts.get('robe');
+ if(!robe){
+  robe=source.material.clone();
+  robe.emissive.set(0xcf4860);
+  robe.onBeforeCompile=s=>{
+   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    vec3 texel=diffuseColor.rgb;
+    float value=dot(texel,vec3(.24,.59,.17));
+    vec3 brocade=mix(vec3(.032,.014,.043),vec3(.56,.062,.082),smoothstep(.022,.22,value));
+    diffuseColor.rgb=mix(brocade*(.37+value*2.4),texel*vec3(1.43,.95,.82),smoothstep(.027,.12,texel.r-texel.b));
+   `)
+  };
+  raiderParts.set('robe',robe)
  }
- const charge=mesh(group,ballGeo,lit,0,.16,kind===1?1.2:3);
+ const suit=new G.SkinnedMesh(source.geometry,robe);
+ suit.name='玄衣剑修 · xiamilisite 改编';suit.frustumCulled=false;
+ const ref=source.skeleton.bones,bones=ref.map(b=>joint(null,...b.position.toArray()));
+ ref.forEach((b,i)=>(i?bones[ref.indexOf(b.parent)]:suit).add(bones[i]));
+ suit.bind(new G.Skeleton(bones,source.skeleton.boneInverses),source.bindMatrix);
+ frame.add(suit);
+ const [,chest,skull]=bones;
+ const brass=0xd7a56a,bronze=0x8b5136,midnight=0x201931,iron=0x33344c,redSilk=0x851b31;
+ function part(parent,key,build,mat=stoneMat){
+  if(!raiderParts.has(key)){
+   const b=new Batch();build(b);
+   raiderParts.set(key,b.finish(new G.Group(),mat))
+  }
+  const m=raiderParts.get(key).clone();parent.add(m);return m
+ }
+ function curve(b,c,r,...p){
+  b.put(new G.TubeGeometry(new G.CatmullRomCurve3(p),16,r,6,false),c,0,0,0)
+ }
+ const mask=(u,v)=>{
+  const width=.092*(.4+.6*sin(v*2.14)**.68);
+  const x=u*width,y=.005+.212*v+.042*u*u*(1-v);
+  const z=-.027-(.086+.016*sin(v*3.14))*sqrt(max(0,1-u*u))-.026*exp(-u*u*33-((v-.34)**2)*21);
+  return V(x,y,z)
+ };
+ part(skull,'mask',b=>{
+  b.put(ballGeo,midnight,0,.126,.009,.097,.127,.115);
+  b.put(ballGeo,midnight,0,.254,.044,.055,.065,.061);
+  b.put(surface(56,34,(u,v)=>mask(2*u-1,v).toArray()),iron,0,0,0);
+  for(const s of [-1,1]){
+   const P=(x,y)=>mask(s*x,y).add(V(0,0,-.0035));
+   curve(b,brass,.004,P(.02,.04),P(.16,.43),P(.066,.71),P(.34,.95),P(.36,1));
+   for(let i=0;i<3;i++){
+    const k=i*.044;
+    curve(b,i===1?bronze:brass,.0012,P(.18+k,.74),P(.33+k,.83),P(.47+k,.911),P(.69+k,.943));
+    curve(b,bronze,.0013,P(.19,.484-k*.42),P(.48,.469-k*.42),P(.88,.608-k*.42))
+   }
+   for(let i=0;i<7;i++)b.put(ico,brass,...P(.26+i*.084,.66+.025*sin(i*.63)).toArray(),.002,.002,.002);
+   curve(b,brass,.006,P(.05,.61),P(.33,.69),P(.76,.71),P(.975,.89));
+   for(let j=0;j<4;j++)curve(b,j===0?brass:bronze,.0023,
+    P(.1,.43-.084*j),P(.42,.404-.086*j),P(.86,.54-.089*j),P(.987,.64-.1*j));
+   for(let j=0;j<7;j++){
+    const a=.64+j*.36;
+    curve(b,0x111020,.012,V(s*.065,.176,.003),V(.094*s,.136,.037+.008*j),
+     V(s*(.112+.019*sin(a)),.014,.081+.012*j),V(s*.112,-.074,.189+.022*j))
+   }
+   for(let j=0;j<3;j++){
+    const p=V(s*(.067-.012*j),.169+j*.019,-.037);
+    b.bar(j===1?brass:midnight,p,V(s*(.146-.025*j),.269+j*.044,.069),.026-j*.003,true)
+   }
+   curve(b,brass,.0034,V(0,.194,-.125),V(s*.07,.227,-.059),V(s*.083,.236,.043),V(0,.235,.093))
+  }
+  b.put(ico,0xbc183d,0,.182,-.116,.014,.023,.009);
+  b.bar(brass,V(-.115,.252,.046),V(.114,.275,.036),.004)
+ });
+ part(skull,'eyes',b=>{
+  for(const s of [-1,1])b.put(surface(18,4,(u,v)=>{
+   const y=.52+.115*u+.067*(v-.5)*sin(Math.PI*u);
+   return mask(s*(.155+.62*u),y).add(V(0,0,-.004)).toArray()
+  }),0xff6773,0,0,0)
+ },lampMat);
+ part(chest,'gorget',b=>{
+  b.put(ballGeo,midnight,0,.578,-.012,.127,.096,.108);
+  b.put(ballGeo,iron,0,.48,.005,.235,.085,.114);
+  for(let j=0;j<4;j++){
+   const r=.123+j*.027;
+   b.put(surface(56,7,(u,v)=>{
+    const a=u*TAU,R=r+.044*v;
+    return [R*sin(a),.647-.038*j-.068*v-.078*max(cos(a),0)**6,-.013-R*.82*cos(a)]
+   }),j%2?midnight:redSilk,0,0,0);
+   const ring=Array.from({length:49},(_,i)=>{
+    const a=i*TAU/48;return V((r+.044)*sin(a),.579-.038*j-.078*max(cos(a),0)**6,-.013-(r+.044)*.82*cos(a))
+   });
+   b.put(new G.TubeGeometry(new G.CatmullRomCurve3(ring),54,.0036,5,false),brass,0,0,0)
+  }
+  b.put(ico,brass,0,.334,-.197,.04,.064,.02);
+  b.put(ico,0xb60d35,0,.334,-.211,.026,.044,.017)
+ });
+ const hems=[];
+ for(let i=0;i<2;i++){
+  const side=2*i-1,arm=bones[3+i*3],fore=bones[4+i*3];
+  const plate=part(arm,'shoulder',b=>{
+   for(let j=0;j<4;j++){
+    const panel=(a,v)=>{
+     const R=.159-.014*j-.037*v+.012*sin(3.14*v);
+     return V(.032+j*.029+cos(a)*R,.101-j*.055-.093*v-.051*sin(a)**2,-.013+.136*sin(a))
+    };
+    b.put(surface(32,7,(u,v)=>panel((u-.5)*4,v).toArray()),j%2?iron:midnight,0,0,0);
+    const hem=Array.from({length:25},(_,k)=>panel((k-12)/6,1));
+    b.put(new G.TubeGeometry(new G.CatmullRomCurve3(hem),26,.0043,5,false),brass,0,0,0);
+    for(let k=-4;k<=4;k++)b.put(ico,brass,...panel(k*.41,.69).toArray(),.006,.006,.006)
+   }
+   for(let j=0;j<4;j++)b.bar(j%2?bronze:iron,V(.032,.052,.008*j),V(.211+.025*j,.104+.031*j,.118+.024*j),.046,true)
+  });
+  plate.scale.x=side;
+  const gauntlet=part(fore,'sleeve',b=>{
+   const sleeve=(u,v,bias=0)=>{
+    const a=TAU*u,r=bias+.097-.036*v+.012*cos(a*9)*sin(Math.PI*v);
+    return [.14*v+r*sin(a),.023-.257*v,-.117*v+r*cos(a)]
+   };
+   b.put(surface(44,20,(u,v)=>sleeve(u,v)),iron,0,0,0);
+   for(let j=0;j<5;j++)b.put(surface(44,2,(u,v)=>sleeve(u,.047+.219*j+v*.05,.003)),brass,0,0,0);
+   b.put(ballGeo,midnight,.144,-.276,-.125,.039,.071,.051);
+   for(let j=0;j<5;j++){
+    const end=V(.116+.006*j,-.382+.013*abs(j-2),-.188+.026*j);
+    b.bar(iron,V(.14,-.289,-.169+j*.021),end,.012);
+    b.bar(brass,end,end.clone().add(V(-.023,-.032,-.007)),.011,true)
+   }
+  });
+  gauntlet.scale.x=side;
+  const cape=part(chest,'mantle',b=>{
+   const edge=(u,v)=>[.17+(.23+v*.25)*(u-.5)+v*v*.22,
+     .45-1.36*v+.082*sin(7*u)*v**4,.11+v*v*.59+.038*sin(u*19-v*4)];
+   b.put(surface(36,38,edge),redSilk,0,0,0);
+   for(let j=0;j<4;j++)b.put(surface(2,35,(u,v)=>{
+    const p=edge(j%2?.94+.044*(j>>1)+u*.011:.02+.042*(j>>1)+u*.011,v);
+    p[2]+=.006;return p
+   }),brass,0,0,0)
+  });
+  cape.scale.x=side;hems.push(cape)
+ }
+ function sword(b){
+  b.put(surface(8,24,(u,v)=>{
+   const r=(.048+.019*(1-v))*(1-ramp(.79,1,v));
+   return [r*sin(u*TAU),-1.11+v*3.42,.021*cos(u*TAU)]
+  }),0xe0dcef,0,0,0);
+  b.bar(redSilk,V(0,-1.78,0),V(0,-1.09,0),.039);
+  b.bar(0xfa316d,V(0,-1.03,.021),V(0,2,.015),.012,true);
+  for(const s of [-1,1])curve(b,brass,.047,V(0,-1.07,0),V(.23*s,-1.1,0),V(.49*s,-.92,0));
+  b.put(ico,brass,0,-1.81,0,.087,.162,.083)
+ }
+ const ride=part(group,'sword',sword);ride.position.y=-2.37;ride.rotation.set(Math.PI/2,.56,0,'YXZ');
+ ride.scale.set(2.96,1.32,1.14);
+ const blades=Array.from({length:5},()=>part(group,'sword',sword));
+ const flame=mesh(group,ballGeo,glowMaterial(0xff3067,.85),0,.06,1.6);
+ return {group,animate(t,wind,flash){
+  chest.rotation.set(-.14+.053*sin(t*2)-.22*wind,.32+.18*wind,.04*sin(t*2));
+  skull.rotation.set(.12,-.31,0);
+  for(let i=0;i<2;i++){
+   const s=i*2-1,spell=i?wind:0;
+   bones[3+3*i].rotation.set(-.18+.13*s+1.21*spell,0,s*(.14+.1*sin(t*1.7)-.49*spell));
+   bones[4+3*i].rotation.set(.58+.52*spell,0,-.23*s);
+   bones[5+3*i].rotation.x=-.09+s*.09;
+   hems[i].rotation.set(-.074*sin(t*2.4+s)-.135*wind,s*.126*sin(t*1.87),s*.062*cos(t))
+  }
+  blades.forEach((m,i)=>{
+   const a=t*.64+TAU*i/5;
+   m.position.set((2.42+.49*wind)*sin(a),.26+2.17*cos(a),-1.06+.24*sin(a*2)+1.33*wind);
+   m.rotation.set(.7+wind*.87,.16*sin(a),-.46*sin(a));
+   m.scale.setScalar(.67+.11*wind)
+  });
+  flame.visible=flash+wind>0;flame.scale.setScalar(flash?3.17:.31+wind*1.12)
+ }}
+}
+
+</script>
+<script>
+// Reusable animated silhouettes. Enemy instances share geometry and materials.
+// Bake one rig per species. Articulation stays local to each pooled enemy.
+const drakeRigs=new Map();
+function drakeHide(){
+ const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=512;
+ const ctx=sheet.getContext('2d');
+ ctx.fillStyle='#82786a';ctx.fillRect(0,0,1024,512);
+ for(let j=-2;j<12;j++)for(let i=-1;i<17;i++){
+  const x=(i+.5*(j&1))*64,y=j*48;
+  const grad=ctx.createLinearGradient(x,y,x+6,y+77);
+  grad.addColorStop(0,'#ada89d');grad.addColorStop(.4,'#fffbf4');
+  grad.addColorStop(.75,'#cdccc5');grad.addColorStop(.92,'#fff5da');grad.addColorStop(1,'#706557');
+  ctx.beginPath();ctx.moveTo(x-32,y);ctx.lineTo(x+32,y);
+  ctx.quadraticCurveTo(x+33,y+51,x,y+75);
+  ctx.quadraticCurveTo(x-33,y+51,x-32,y);
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.strokeStyle='#716861';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#fff4cf';ctx.beginPath();ctx.moveTo(x-2,y+31);ctx.lineTo(x,y+67);ctx.stroke()
+ }
+ const map=new G.CanvasTexture(sheet);map.anisotropy=4;
+ return new G.MeshStandardMaterial({map,bumpMap:map,bumpScale:.085,vertexColors:true,side:G.DoubleSide,roughness:.39,metalness:.18})
+}
+function drakeRig(kind){
+ const group=new G.Group(),body=root(group),jaw=root(body,0,-.22,.69);
+ const bone=0xf5dfb6,ink=0x182236,red=kind===2,shell=red?0xb1371e:0x15878c;
+ const magic=red?0xff8525:0x48ffdb,crest=red?0x631224:0x073553;
+ const bronze=0xd49344,hide=drakeHide();
+ const metal=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,shininess:42,specular:0x988365});
+ const b=new Batch(),eyes=new Batch(),scales=new Batch(),lower=new Batch();
+ // Changing cross sections give antlers, spines and barbels sharp tips.
+ function tine(batch,col,r,...points){
+  const curve=new G.CatmullRomCurve3(points),n=points.length*4;
+  const path=curve.getSpacedPoints(n),frame=curve.computeFrenetFrames(n,false);
+  batch.put(surface(8,n,(u,v,i)=>{
+   const a=TAU*u,d=r*pow(1-v,.72)*(1+.082*sin(49*v));
+   return path[i].clone().addScaledVector(frame.normals[i],d*cos(a)).addScaledVector(frame.binormals[i],d*sin(a)).toArray()
+  }),col,0,0,0)
+ }
+ function profile(batch,col,rows){
+  const p=new G.CatmullRomCurve3(rows.map(([z,r,y])=>V(z,r,y)));
+  const h=new G.CatmullRomCurve3(rows.map(([z,r,y,height])=>V(z,height,0)));
+  batch.put(surface(48,36,(u,v)=>{
+   const q=p.getPoint(v),a=TAU*u;
+   return [sin(a)*q.y,q.z+cos(a)*h.getPoint(v).y,q.x]
+  }),col,0,0,0)
+ }
+ profile(scales,shell,[[-1.61,.04,.1,.04],[-1,1.02,.09,.88],[0,1.36,.09,1.15],[.83,1.21,.17,.93],
+  [1.42,.94,.29,.54],[2.16,.72,.24,.34],[2.77,.78,.29,.41],[3.09,.47,.28,.28],[3.14,.005,.3,.005]]);
+ profile(lower,crest,[[-.39,.17,-.17,.09],[.28,1,-.26,.57],[1,.79,-.43,.39],[1.84,.64,-.57,.26],[2.27,.47,-.51,.17],[2.37,.01,-.51,.01]]);
+ lower.put(ballGeo,0x772137,0,-.386,1.35,.556,.176,.88);
+ b.put(ballGeo,0x420f20,0,-.065,1.93,.698,.164,.964);
+ b.put(ballGeo,crest,0,.22,2.976,.575,.264,.215);
+ for(let i=0;i<5;i++){
+  const x=(i-2)*.176;
+  tine(b,bone,.073,V(x,.028,2.879),V(x,-.14,2.886),V(x*.935,-.224,2.844))
+ }
+ for(const s of [-1,1]){
+  const P=(x,y,z)=>V(s*x,y,z);
+  b.put(ballGeo,ink,s*.958,.488,1.29,.275,.295,.4);
+  eyes.put(ballGeo,magic,s*1.038,.471,1.42,.194,.184,.271);
+  b.put(ballGeo,0x180f1c,s*1.155,.48,1.605,.044,.178,.061);
+  eyes.put(ballGeo,0xfff7ce,s*1.133,.56,1.645,.032,.034,.034);
+  b.put(ballGeo,crest,s*.412,.528,2.856,.215,.162,.211);
+  b.put(ballGeo,0x170f1d,s*.424,.581,2.952,.134,.105,.135);
+  tine(b,crest,.138,P(.64,.42,1.83),P(1.07,.622,1.61),P(1.32,.712,1.12),P(1.78,1.16,.31));
+  tine(b,bronze,.051,P(.69,.353,1.78),P(1.07,.268,1.59),P(1.28,.318,1.073),P(1.57,.49,.851));
+  tine(b,bronze,.158,P(.65,.51,1.81),P(1.02,.707,1.45),P(1.38,.925,.83),P(1.68,1.34,.28));
+  tine(b,bone,.243,P(.65,.83,.27),P(.95,1.46,-.37),P(1.38,1.57,-1.22),P(1.59,2.41,-2.05));
+  tine(b,bone,.144,P(1.08,1.466,-.59),P(.91,1.89,-.82),P(.78,2.39,-1.36));
+  tine(b,bronze,.132,P(1.23,1.57,-1.12),P(1.72,1.67,-1.37),P(2.09,1.93,-1.67));
+  for(let j=0;j<9;j++){
+   const z=1.29+j*.19,x=.82-.028*j;
+   const l=j===5?.604:.24+.129*(j%2);
+   tine(b,bone,.093,P(x,.06,z),P(x,-.19,z+.024),P(x*.94,-l,z-.075));
+   tine(lower,bone,.067,P(x*.896,-.337-.015*j,z-.61),P(x*.921,-.11-.015*j,z-.61),P(x*.938,-.048-.011*j,z-.63))
+  }
+  for(let j=0;j<8;j++){
+   const y=.62-j*.172;
+   tine(scales,j%2?shell:crest,.24,P(.99,y,1.06),P(1.45,y+.06,.45),P(1.73,y*1.36,-.23),P(2.14-.079*j,2.17*y,-1.63));
+   tine(b,j%2?crest:bronze,.054,P(1.14,y+.021,1.1),P(1.64,y+.1,.42),P(1.87,1.53*y,-.22),P(2.12-.074*j,2.14*y,-1.4))
+  }
+  for(let j=0;j<3;j++)tine(lower,bronze,.063,P(.16*j,-.56,2.12),P(.236*j,-.9,1.93),P(.35*j,-1.46,1.18));
+  tine(b,bronze,.074,P(.59,.07,2.79),P(1.43,-.63,2.95),P(2.54,-1.02,1.8),P(3.45,.02,.46),P(3.75,.14,-1.62),P(3.46,-.11,-2.76))
+ }
+ for(let i=0;i<6;i++)tine(b,i%2?bronze:bone,.17,V(0,1.07,.64-.29*i),V(0,1.46,.32-.3*i),V(0,1.65+.1*i,-.18-.38*i));
+ scales.finish(body,hide);b.finish(body,metal);eyes.finish(body,lampMat);lower.finish(jaw,metal);
+ const wing=root(group,.84,0,-1),web=new Batch();
+ const spar=(u,v)=>V((.1+6.74*u)*(1-.48*v)+.22*v,.12+sin(3.07*u)*1.41+.24*sin(v*Math.PI)-.64*v,
+  .54-u*u*2.04-v*(4.13-1.11*u-.79*sin(Math.PI*u*6)**2));
+ web.put(surface(72,15,(u,v)=>spar(u,v).toArray()),red?0xa22c22:0x187885,0,0,0);
+ for(let j=0;j<=12;j++)tine(web,j%2?bronze:ink,j%2?.05:.12,...[0,.3,.65,1].map(t=>spar(j/12,t)));
+ tine(web,crest,.217,...Array.from({length:10},(_,i)=>spar(i/9,0)));
+ for(let i=1;i<6;i++){
+  const p=spar(i/6,0);
+  tine(web,bone,.118,p,p.clone().add(V(.12,.14,.14)),p.clone().add(V(.24,.43,.13)))
+ }
+ web.finish(wing,hide);const mirror=wing.clone();mirror.scale.x=-1;mirror.position.x=-.84;group.add(mirror);
+ for(let j=0;j<13;j++){
+  const t=j/13,r=(1-t*.92)*1.35,part=new Batch();
+  part.put(ballGeo,shell,0,0,0,r,r*.88,max(.76,r*1.16));
+  for(const s of [-1,1])tine(part,crest,.211*r,V(.71*s*r,.2*r,0),V(1.23*s*r,.08*r,-.36),V(1.39*s*r,-.23*r,-1.1));
+  tine(part,bone,.21*r,V(0,.64*r,0),V(0,1.25*r,-.24),V(0,1.83*r,-.95));
+  part.finish(group,hide)
+ }
+ return group
+}
+function makeAdversary(kind){
+ if(kind===1)return makeRaider();
+ if(!drakeRigs.has(kind))drakeRigs.set(kind,drakeRig(kind));
+ const group=drakeRigs.get(kind).clone(),[body,left,right,...parts]=group.children;
+ const jaw=body.children[0],magic=kind===2?0xff642c:0x47fad6;
+ const charge=mesh(body,ballGeo,flat(magic),0,-.58,3.14);
  const flare=mesh(group,ballGeo,glowMaterial(magic,.54));
  return {group,animate(t,wind,flash){
   for(let i=0;i<parts.length;i++){
-   const a=t*2.47-i*.46;
-   parts[i].position.set((.37+i*.13)*sin(a),.56*cos(a*.85),-1.23-i*.83)
+   const a=t*2.47-i*.35;
+   parts[i].position.set((.28+i*.1)*sin(a),.41*cos(a*.85),-1.23-i*.83)
   }
-  for(const wing of wings)wing.rotation.z=.59*sin(t*2.77)+.14;
-  for(let j=0;j<swords.length;j++){
-   const a=t*.96+j*TAU/5;
-   swords[j].position.set(2.29*sin(a),.45+2.05*cos(a),-.55);
-   swords[j].rotation.set(.29,.04,-.38*sin(a))
-  }
-  body.rotation.x=-.09+.08*sin(t*2)-.32*wind;
+  left.rotation.z=.56*sin(t*2.77)+.11;
+  right.rotation.z=-left.rotation.z;
+  jaw.rotation.x=.042*sin(t*3.5)+.274*wind;
+  body.rotation.x=-.09+.08*sin(t*2)-.24*wind;
   charge.visible=wind>0;charge.scale.setScalar(.23+wind*.86);
-  flare.visible=flash>0||wind>0;flare.position.copy(flash>0?body.position:charge.position);
+  flare.visible=flash>0||wind>0;
+  if(flash>0)flare.position.copy(body.position);
+  else flare.position.copy(charge.position).applyQuaternion(body.quaternion);
   flare.scale.setScalar(flash>0?2.98:1.94*wind)
  }}
 }
+
 // Frost centipede and a long-tailed sky bird use separate articulated rigs.
 function wildSpirit(kind){
  const group=new G.Group(),q=new G.Quaternion(),joints=[],fans=[],plumes=[];
@@ -6168,7 +6449,7 @@ const encounters=(()=>{
   ['紫霆雷龙',2050,1,14,220,201,26],
   ['玄岳土龙',2700,1,17,212,197,36]
  ];
- const damageTable={volley:5,giant:325,throw:215,splash:96,array:61};
+ const damageTable={volley:5,giant:325,throw:215,splash:96,array:84};
  const state={xp:0,stones:0,kills:0,count:0,bosses:0,whales:0,dragons:0};
  const key='lingxiao.hunt.v1',toggle=$('hunting');
  try{
@@ -6494,7 +6775,7 @@ const swordArts=(()=>{
  const skills=[
   {id:'volley',key:'KeyJ',label:'青竹峰云剑',delay:.24},
   {id:'giant',key:'KeyK',label:'巨剑术',delay:2.19},
-  {id:'array',key:'KeyL',label:'大庚剑阵',delay:6.4},
+  {id:'array',key:'KeyL',label:'大庚剑阵',delay:8.1},
   {id:'throw',key:'KeyU',label:'巨剑掷',delay:3.41}
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
@@ -6670,30 +6951,11 @@ const swordArts=(()=>{
   const p=player;
   if(!k&&casts.some(c=>!c.kind&&c.closed===null))return;
   leavePortrait(false);
-  p.castPose=max(p.castPose,[.91,1.57,2.97,1.69][k]);
+  p.castPose=max(p.castPose,ART_STRETCH*[1.28,1.62,5.52,1.75][k]);
   skills[k].until=T+skills[k].delay;
-  const c={kind:k,born:T,shots:[],stage:0,rate:1,phase:0,next:.31,serial:0,closed:null,beat:0,chimes:0};
+  const c={kind:k,born:T,shots:[],stage:0,phase:0,next:.31,serial:0,closed:null,beat:0,chimes:0};
   casts.push(c);summonSound(k);
-  if(k===3){
-   const f=frame(p),target=inSight(f,690)[0];
-   if(target)pace(c,p,target.point,HURL.windup,.54)
-  }
-  if(k===2)anchorArray(c,p);
- }
- // A rider can start boosting midway through a cast. Integrate the new rate
- // from this instant rather than jumping to a different pose in the sequence.
- function pace(c,p,point,windup,keep){
-  c.focus=point;c.windup=windup;
-  c.margin=point.distanceTo(p.pos)*keep;
-  updateRate(c,p)
- }
- function updateRate(c,p){
-  if(!c.focus||c.phase>=c.windup)return;
-  // Only motion towards the formation should shorten the sequence.
-  const range=approach.subVectors(c.focus,p.pos).length();
-  const speed=c.kind===2?p.speed*max(0,approach.dot(p.motion)/max(.001,range)):p.speed;
-  const distance=max(1,range-c.margin);
-  c.rate=clamp((c.windup-c.phase)*speed/distance,c.rate,c.kind===2?2.85:2.1)
+  if(k===2)anchorArray(c,p)
  }
  function anchorArray(c,p){
   const f=frame(p);c.aim=f.F;
@@ -6707,10 +6969,9 @@ const swordArts=(()=>{
   if(wall)dest.copy(wall.point);
   const d=f.o.distanceTo(dest);
   const center=dest.clone();
-  pace(c,p,dest,DA_GENG.strike,.30);
   c.next=DA_GENG.strike;
-  c.span=clamp(d*1.12,158,555);
-  c.radius=c.span*.242;
+  c.span=clamp(d*1.33,194,662);
+  c.radius=c.span*.32;
   c.center=center;c.point=dest;c.type=wall?.kind||'array';
   if(!lock)center.y+=c.radius*.12;
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
@@ -6843,7 +7104,7 @@ const swordArts=(()=>{
    }
    if(j%3===1)foley.play('friction',river?.164:.124,.86+.41*a,pan,.02);
    if(j%7===1)foley.play('draw',river?.065:.094,.88+.53*a,-pan,.027);
-   c.beat+=(dense?.044:.064)+.041*b
+   c.beat+=((dense?.044:.064)+.041*b)/ART_STRETCH
   }
  }
  function advanceArray(c,t){
@@ -6858,7 +7119,7 @@ const swordArts=(()=>{
    rushSound(460,2750,.86,.218)
   }
   if(t>=DA_GENG.strike&&c.stage===5){
-   c.stage=6;c.rate=1;foley.play('bolt',.39,.77,.28);
+   c.stage=6;foley.play('bolt',.39,.77,.28);
    rushSound(840,140,1.16,.19)
   }
   if(t<DA_GENG.release+.08)metal(c,t,t>2.61);
@@ -6870,16 +7131,16 @@ const swordArts=(()=>{
     if(isFloor)q.y=groundAt(q.x,q.z);
     else q.y+=radius*.174*cos(j*3.7)
    }
-   const size=radius*(j?.15+.082*rng(j):.38);
+   const size=radius*(j?.095+.055*rng(j):.28);
    const kind=isFloor?(isWater(q.x,q.z)?'water':'land'):c.type;
-   if(!crystals.length&&j%2===0)for(const e of encounters.units){
+   if(!crystals.length)for(const e of encounters.units){
     if(e.hp>0&&e.volumes.some(v=>v.point.distanceTo(c.point)<radius+v.size&&!blocked(c.point.clone().addScaledVector(UP,1),v.point)))
      encounters.damage(e,'array')
    }
    hit(q,c.f,size,kind,false,251+j*7,true);
    if(j%4===0)foley.play('cleave',.29,.92+rng(j+31)*.36,.67*sin(j*3.6));
    if(j%5===2)foley.play('bolt',.168,.93+rng(j+11)*.32,.61*cos(j));
-   c.next+=.146+.041*rng(j*7)
+   c.next=DA_GENG.strike+c.serial*DA_GENG.interval/ART_STRETCH
   }
   return t>DA_GENG.end
  }
@@ -6891,7 +7152,7 @@ const swordArts=(()=>{
      p.castPose=max(.3,p.castPose);
      while(t>=c.next){
       shoot(c,p);
-      c.next+=.022+.007*rng(c.serial*71)
+      c.next+=(.032+.007*rng(c.serial*71))/ART_STRETCH
      }
      if(t>=.22)metal(c,t,true)
     }
@@ -6915,18 +7176,19 @@ const swordArts=(()=>{
   for(let i=c.shots.length-1;i>=0;i--){
    const s=c.shots[i];
    advanceShot(s,c);
-   if(T-s.endTime>(s.giant?.56:.2))c.shots.splice(i,1)
+   if(T-s.endTime>(s.giant?.75:.24))c.shots.splice(i,1)
   }
   return !c.shots.length&&(c.kind===3?c.serial>0:c.closed!==null&&t>c.closed+.46)
  }
  function step(p,dt){
   if(rift.castingLocked(p))return;
-  const held=!!keys.KeyJ||pointer!==null;
+  const held=!!keys.KeyJ||!!keys.MouseLeft||pointer!==null;
   if(held)cast(0);
   for(let i=casts.length-1;i>=0;i--){
    const c=casts[i];
-   updateRate(c,p);
-   c.phase+=dt*c.rate;
+   // All poses, including the four splits, use the same uninterrupted
+   // animation clock. Projectiles and contact effects use real game time.
+   c.phase=(T-c.born)/ART_STRETCH;
    const done=c.kind===2?advanceArray(c,c.phase):advanceEdges(c,p,c.phase,held);
    if(done)casts.splice(i,1)
   }
@@ -6972,7 +7234,7 @@ const swordArts=(()=>{
     gesture.fov+=(4*span+2.21*finish)*look;
     gesture.kick+=(.006*exp(-abs(t-2.62)*20)+.009*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
-    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
+    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.33,min(c.span,149),c.span);
     gesture.array=1;
     paint.array(c,t,f)
    }
@@ -8317,7 +8579,7 @@ function cameraPose(p){
 </script>
 <script>
 // Free look works as soon as the pointer moves over the world. Pointer lock is
-// optional and only requested by a deliberate click on the canvas.
+// optional and toggled independently of sword attacks with Tab.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -8407,7 +8669,7 @@ canvas.addEventListener('wheel',e=>{
 document.addEventListener('pointerlockchange',()=>{
  const wasLocked=locked;locked=pointerLocked();tracking=false;
  document.body.classList.toggle('mouselook',locked);
- $('mouseHint').textContent=locked?'Tab 释放鼠标':'点击锁定鼠标';
+ $('mouseHint').textContent=locked?'Tab 释放鼠标':'Tab 锁定鼠标';
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
@@ -8426,9 +8688,12 @@ canvas.onmouseleave=()=>{if(!pointerLocked())tracking=false};
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button===0&&!e.altKey&&!e.ctrlKey&&!pointerLocked()&&canvas.requestPointerLock){
-   try{const req=canvas.requestPointerLock();if(req)req.catch(()=>{})}catch{tracking=false}
-  }
+  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();
+  if(!pointerLocked())canvas.setPointerCapture(e.pointerId);
+  if(!sound&&!muted)enableAudio();
+  keys.MouseLeft=true;
+  swordArts.press('KeyJ');
   return
  }
  if(hidden){toggleHud();return}
@@ -8450,6 +8715,7 @@ canvas.onpointermove=e=>{
  }
 };
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+ if(e.pointerType==='mouse')delete keys.MouseLeft;
  if(e.pointerId===pad.id){pad.id=null;pad.x=pad.z=0;$('thumb').hidden=true}
  if(e.pointerId===finger.id)finger.id=null
 };
@@ -8469,7 +8735,14 @@ addEventListener('keydown',e=>{
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
  if(/^(Digit|Numpad)[1-6]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
  if(paused)return;
- if(e.code==='Tab'&&pointerLocked()){e.preventDefault();releaseMouse();return}
+ if(e.code==='Tab'){
+  e.preventDefault();
+  if(pointerLocked())return releaseMouse();
+  if(canvas.requestPointerLock){
+   try{canvas.requestPointerLock()?.catch(()=>{tracking=false})}catch{tracking=false}
+  }
+  return
+ }
  if(e.code==='KeyM')return toggleAudio();
  if(e.code==='KeyF')return fullscreen();
  if(e.code==='KeyH')return toggleHud();
@@ -8488,6 +8761,8 @@ addEventListener('keydown',e=>{
  }
  if(e.code==='Space')warp()
 });
+// Pointer lock may retarget the release to the document.
+addEventListener('mouseup',e=>{if(!e.button)delete keys.MouseLeft});
 addEventListener('keyup',e=>delete keys[e.code]);
 addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pause()});

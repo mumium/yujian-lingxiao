@@ -1,6 +1,6 @@
 // 大庚剑阵 · 72 beneath the canopy plus 4 courts of 18, each with 4 waves of copies.
 // Launch times and paths are immutable. Rendering them only depends on spell time.
-const DA_GENG={waves:[.88,1.31,1.74,2.17],gather:2.64,strike:3.13,release:5.48,end:6.08};
+const DA_GENG={waves:[.88,1.31,1.74,2.17],gather:2.64,strike:3.13,interval:.112,release:5.48,end:6.08};
 function makeDaGeng(fx,kit){
  const {blade,path,spark,veil,illuminate,sealDisc,phantom,cut}=fx;
  const {axis,at,radial,curve,arc,flash,swell,taper}=kit;
@@ -134,7 +134,7 @@ function makeDaGeng(fx,kit){
  }
  function array(c,t,f){
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
-  c.strandSpan=min(D,5+c.point.distanceTo(f.o));
+  c.strandSpan=min(D,5+1.2*c.point.distanceTo(f.o));
   const open=ramp(.046,.64,t),flow=ramp(2.64,3.36,t);
   const fade=1-ramp(4.16,5.05,t);
   const rise=ramp(.01,.3,t);
@@ -390,7 +390,7 @@ function makeDaGeng(fx,kit){
   const center=c.point.clone().addScaledVector(Y,air?0:min(.067*n,c.radius*.38));
   // Offset by depth as well as screen angle so marks separate on a fly-by.
   // A mark lasts much longer than the interval between consecutive passes.
-  const count=83,interval=(DA_GENG.release-DA_GENG.strike+.16)/count;
+  const count=111,interval=(DA_GENG.release-DA_GENG.strike+.16)/count;
   const first=max(0,Math.floor((elapsed-.58)/interval));
   for(let i=first;i<count;i++){
    const tick=interval*(i+.55*rng(i*4));
@@ -403,11 +403,11 @@ function makeDaGeng(fx,kit){
    if(i%3)right.negate();
    const normal=V().crossVectors(right,along).normalize();
    const depthGap=(rng(seed+2)-.5)*.235*n;
-   const origin=center.clone().addScaledVector(X,n*(rng(seed+4)-.5)*.274)
+   const origin=center.clone().addScaledVector(X,n*(rng(seed+4)-.5)*.402)
     .addScaledVector(localUp,n*(rng(seed+3)-.5)*(air?.231:.153))
     .addScaledVector(along,depthGap);
    const length=n*(main?.932:.32+.37*rng(seed+5));
-   const width=n*(main?.042:.013+.017*rng(seed+8));
+   const width=n*(main?.033:.011+.013*rng(seed+8));
    const power=(main?1:.91)*finish;
    cut(origin,right,normal,length,width,age,i%7===1?.12:1,power);
    if(main)cut(origin.clone().addScaledVector(normal,width*.72),right,normal,length*.88,width*.24,age-.048,.83,power);

@@ -34,6 +34,44 @@ function dressRider(){
    cord(trimwork,pt,.004,j===1?light:golden)
   }
  }
+ // Overlapping brocade yoke. Raised cloud scrolls follow the folds over both shoulders.
+ const yoke=(a,v)=>{
+  const r=.099+.151*v,front=max(0,cos(a));
+  const scallop=.007*cos(12*a)*v*v;
+  return V(r*sin(a),.574-.077*v-.027*v*v-.098*front**5+scallop,
+   -.011-(.076+.077*v)*cos(a))
+ };
+ mesh(torso,surface(96,14,(u,v)=>yoke(u*TAU,v).toArray()),damask);
+ for(const v of [.38,.43,.93,1])cord(trimwork,loop(96,a=>yoke(a,v)),v===1?.0036:.0019,v===.43?light:golden,112);
+ for(let j=0;j<24;j++){
+  const base=TAU*j/24;
+  cord(trimwork,line(24,u=>{
+   const a=u*TAU*1.09;
+   return yoke(base+.16*u+.062*u*sin(a),.71-.202*u*cos(a))
+  }),.00145,j%2?light:golden,24)
+ }
+ // A recessed jade disc set in a pierced sunburst clasp.
+ for(const [rx,ry,z,r,col] of [[.055,.037,-.176,.0027,light],[.044,.032,-.182,.0022,golden],
+  [.029,.025,-.188,.002,light],[.012,.012,-.191,.0016,golden]]){
+  cord(trimwork,loop(36,a=>V(rx*cos(a),.103+ry*sin(a),z)),r,col,44)
+ }
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12;
+  cord(trimwork,line(18,u=>{
+   const angle=a+.21*sin(u*TAU),r=.012+.017*sin(Math.PI*u);
+   return V(r*cos(angle),.103+.86*r*sin(angle),-.192+.003*u)
+  }),.0012,light,19);
+  trimwork.put(ico,0x69d9be,.05*cos(a),.103+.035*sin(a),-.18,.0036,.0036,.0036)
+ }
+ trimwork.put(ico,0x79ebd2,0,.103,-.192,.009,.009,.005);
+ for(const s of [-1,1]){
+  const strand=line(24,t=>V(s*(.127+.081*t+.009*sin(t*TAU)),.117-.25*t,-.121-.074*t*t));
+  cord(trimwork,strand,.0023,golden);
+  for(let j=0;j<6;j++)trimwork.put(ballGeo,j%2?light:0x158477,...strand[4*j+2].toArray(),.006,.007,.006);
+  const p=strand[24];
+  trimwork.put(ico,0x22877a,...p.toArray(),.018,.036,.014);
+  for(let j=-3;j<=3;j++)cord(trimwork,line(8,u=>p.clone().add(V(.009*sin(2.7*u)+j*.005*u,-.032-.113*u,.025*u*u))),.0025,j===0?golden:0x7b1f28,10)
+ }
  trimwork.finish(torso,batchMat);
  // Overlapping fluted panels extend the split robe past the knee. They
  // swing independently on the thigh bones, leaving space for the feet.

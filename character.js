@@ -91,7 +91,9 @@ async function loadSwordsman(){
   // Move the centres of the legs, independently of calf and boot width.
   const slim=x*(1-.31*foot),ankle=side*(10.6+(a-19.2)*1.10);
   const thickness=(1+.115*foot);
-  pos.setXYZ(i,mix(slim,ankle,boot)*.0096,(y+7.76)*.0096,((z-6)*thickness)*.0096+side*foot*.165)
+  // Fold the original high shoulder seams underneath the new mantle.
+  const seam=max(0,y-136)*.65*ramp(6,12,a);
+  pos.setXYZ(i,mix(slim,ankle,boot)*.0096,(y+7.76-seam)*.0096,((z-6)*thickness)*.0096+side*foot*.165)
  }
  g.attributes.normal.applyNormalMatrix(new G.Matrix3().set(-1,0,0,0,1,0,0,0,-1));
  g.setAttribute('skinIndex',new G.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new G.Float32BufferAttribute(weights,4));

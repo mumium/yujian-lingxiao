@@ -6,6 +6,19 @@ const swordRig=root(flight),arms=[],legs=[],wings=[],cloth=[],strands=[];
 const aura=flat(0x7effef,{transparent:true,blending:G.AdditiveBlending,depthWrite:false,opacity:.49,side:G.DoubleSide});
 let brocade;
 const textile=gloss(0xffffff,{side:G.DoubleSide,vertexColors:true,shininess:48});
+// Comb highlights along each hair ribbon. Fade fine fibres below a pixel.
+const combedHair=gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,specular:0x272531,shininess:48});
+combedHair.onBeforeCompile=s=>{
+ s.vertexShader='varying vec2 combUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncombUV=uv;');
+ s.fragmentShader='varying vec2 combUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float x=combUV.x*11.+.14*sin(combUV.y*12.+combUV.x);
+  float strand=sin(6.283*x)*.45+.36*sin(11.3*x)+.19*cos(17.1*x);
+  float fibre=strand*(1.-smoothstep(.06,.56,fwidth(x)));
+  float glint=sin(13.1*combUV.y+.27*combUV.x+.16*fibre);
+  diffuseColor.rgb*=.93+.38*fibre;
+  diffuseColor.rgb+=vec3(.014,.013,.023)*pow(max(0.,glint),6.)*(.8+.67*fibre);
+ `)
+};
 function clothStrip(group,kind,side,j,width,length,base,phase){
  const gown=kind==='coat',lock=kind==='hair',nx=gown?38:8,ny=gown?34:26;
  const fabric=surface(nx,ny,(u,v,i,k)=>{
@@ -20,7 +33,7 @@ function clothStrip(group,kind,side,j,width,length,base,phase){
   }
   return [u,v,0,C(gown?0xffffff:col)]
  });
- let m=mesh(group,fabric,gown?brocade:textile);m.frustumCulled=false;
+ let m=mesh(group,fabric,gown?brocade:lock?combedHair:textile);m.frustumCulled=false;
  cloth.push({fabric,kind,side,j,width,length,nx,ny,phase});
 }
 function flutter(p,t){

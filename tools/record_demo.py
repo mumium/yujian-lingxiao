@@ -15,12 +15,12 @@ CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SHOTS = [
  ('jade',1,0,2.1,[],[.13,.67,1.28,2]),
  ('skate',1,0,2.65,[(.28,'+W'),(.75,'E'),(1.26,'+Shift')],[.2,.96,1.58,2.27,2.59]),
- ('river',2,1,4.3,[(.22,'T'),(.48,'+J'),(3.53,'-J')],[.88,1.31,1.93,2.57,3.12,3.61,4.13]),
+ ('river',2,1,4.78,[(.22,'T'),(.48,'+J'),(3.53,'-J')],[.88,1.31,1.93,2.57,3.12,3.61,4.13]),
  ('slash',5,0,2.68,[(.11,'+Shift'),(.12,'T'),(.16,'-Shift'),(.47,'K')],[.72,1.14,1.38,1.55,1.62,1.76,1.93,2.43]),
- ('cast',3,0,3.38,[(.36,'U')],[.68,1.05,1.54,1.71,1.92,2.23,2.69,3.23,1.39,1.50,1.75,1.84]),
- ('dome',2,1,6.87,[(.18,'T'),(.49,'L')],[1.14,1.69,2.09,2.61,3,3.64,4.28,4.79,5.32,5.81,6.31,2.77,2.84,3.96,4.11,4.42]),
+ ('cast',3,0,4.11,[(.36,'U')],[.68,1.05,1.54,1.71,1.92,2.23,2.69,3.23,1.39,1.50,1.75,1.84]),
+ ('dome',2,1,8.69,[(.18,'T'),(.49,'L')],[1.14,1.69,2.09,2.61,3,3.64,4.28,4.79,5.32,5.81,6.31,6.84,7.47,8.21,2.77,2.84,3.96,4.11,4.42]),
  ('ripples',1,0,2.45,[(.20,'K')],[.84,1.26,1.39,1.49,1.62,1.75,1.86,2.04,2.28]),
- ('blossom',4,0,2.55,[(.16,'U')],[.54,1.18,1.34,1.53,1.65,1.77,1.91,2.08,2.27]),
+ ('blossom',4,0,3.12,[(.16,'U')],[.54,1.18,1.34,1.53,1.65,1.77,1.91,2.08,2.27]),
  ('petals',4,0,2.6,[(.05,'+W'),(.77,'E'),(1.41,'+Shift')],[.43,.94,1.31,1.75,2.21,2.56]),
  ('gate',5,0,3.27,[(.03,'+W'),(.14,'+Shift')],[.08,.82,1.33,1.74,2.39,3.13]),
  ('airflow',1,0,4.1,[(.03,'E'),(.06,'+W'),(.8,'+Shift'),(2.04,'-W'),(2.04,'-Shift'),(2.24,'Space')],[.7,1.24,1.87,2.43,2.56,2.68,3.2,4.05]),
@@ -30,7 +30,7 @@ async ({audio,duration})=>{
  frame=()=>{};
  await new Promise(requestAnimationFrame);
  muted=true;$('playerName').value='归舟';$('nameForm').requestSubmit();
- muted=false;paused=false;reset();toggleHud();
+ muted=false;paused=false;$('hunting').checked=false;reset();toggleHud();
  window.audioTime=0;
  if(audio){
   const off=new OfflineAudioContext(2,Math.round((duration+.02)*48000),48000);
@@ -112,7 +112,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["film","photos","test","audio"], nargs="?", default="test")
     parser.add_argument("shots", nargs="*", help="Optional selection of shots by name")
+    parser.add_argument("--arts", action="store_true", help="Record just the four full casts at 720p30")
     options = parser.parse_args()
+    if options.arts:
+        options.shots = ["river", "slash", "cast", "dome"]
     mode = options.mode
     seq = [s for s in SHOTS if not options.shots or s[0] in options.shots]
     if not seq or set(options.shots) - {s[0] for s in SHOTS}:
@@ -121,9 +124,10 @@ def main():
     film=mode=='film'
     sound=mode in ('film','audio')
     size=1920 if mode in ('film','photos') else 800 if mode=='test' else 480
-    fps=60
-    output=Path('work')
-    output.mkdir(exist_ok=True)
+    if options.arts: size=1280
+    fps=30 if options.arts else 60
+    output=Path('work/arts' if options.arts else 'work')
+    output.mkdir(exist_ok=True,parents=True)
     duration=sum(round(s[3]*fps) for s in seq)/fps
     errors=[]
     started=time.monotonic()
@@ -142,11 +146,11 @@ def main():
         assert not errors,errors
         if film:
             encoder=stack.enter_context(subprocess.Popen([
-             FF,'-y','-v','error','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','-',
+             FF,'-y','-v','error','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','-',
              '-an','-vf','scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
              '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
              '-c:v','libx264','-threads','5','-preset','fast','-crf','17','-maxrate','19M','-bufsize','26M',
-             '-g','120','-movflags','+faststart','work/jade-video.mp4'
+             '-g','120','-movflags','+faststart',str(output/'jade-video.mp4')
             ],stdin=subprocess.PIPE,creationflags=CREATION_FLAGS))
         current=0
         chapters=[';FFMETADATA1']
@@ -186,12 +190,12 @@ def main():
             info=page.evaluate("dumpAudio()")
             audio=base64.b64decode(info.pop('data'))
             log('audio',info,len(audio))
-            Path('work/jade.pcm').write_bytes(audio)
+            (output/'jade.pcm').write_bytes(audio)
         browser.close()
     if sound:
         args=[FF,'-v','error','-y']
-        if film:args+=['-i','work/jade-video.mp4']
-        args += ['-f','s16le','-ar','48000','-ac','2','-i','work/jade.pcm',
+        if film:args+=['-i',str(output/'jade-video.mp4')]
+        args += ['-f','s16le','-ar','48000','-ac','2','-i',str(output/'jade.pcm'),
         ]
         if film:
             chapter_file=output/'jade-chapters.txt'
@@ -201,10 +205,10 @@ def main():
                  '-c:a','aac','-b:a','224k','-t',str(duration)]
         if film:
             args+=['-c:v','copy','-movflags','+faststart',
-                   '-metadata','title=御剑凌霄 · 金雷剑影 · 四式剑诀与五境飞行演示',
+                   '-metadata','title=御剑凌霄 · 金雷剑影 · 四式剑诀',
                    '-metadata','comment=Music 云外行舟. Adapted samples from Zhen Li, Hao Zhou, Shusong Xing and Binhui Wang (CC BY 4.0) https://doi.org/10.5281/zenodo.8012071. Character adapted and animated from wuxia chinese swordman by xiamilisite (CC BY 4.0) https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167 https://creativecommons.org/licenses/by/4.0/',
-                   'work/jade-final.mp4']
-        else:args+=['work/jade-audio.m4a']
+                   str(output/'jade-final.mp4')]
+        else:args+=[str(output/'jade-audio.m4a')]
         subprocess.run(args,check=True,creationflags=CREATION_FLAGS)
         if film and (output/'jade-final.mp4').stat().st_size >= 100*1024*1024:
             raise RuntimeError("Demo exceeds the individual GitHub file limit.")

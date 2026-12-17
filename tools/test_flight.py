@@ -116,6 +116,9 @@ def run(page):
 
     js("fresh();mark()")
     mouse.click(496,305)
+    js("tick(.5)")
+    assert js("!pointerLocked() && swordArts.casts.length===1 && swordArts.casts[0].serial>0")
+    key.press("Tab")
     page.wait_for_timeout(120)
     captured=js("pointerLocked()")
     if captured:

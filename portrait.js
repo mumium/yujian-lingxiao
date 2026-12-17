@@ -78,7 +78,20 @@ function buildPortrait(texture){
   return [x,y,-depth]
  });
  const blink={value:0},gaze={value:new G.Vector2()};
- faceMotion={blink,gaze};
+ faceMotion={blink,gaze,lids:[]};
+ // Conform lash roots to the same facial surface in both blink poses.
+ for(const side of [-1,1]){
+  function lid(u,v,closed){
+   const x=.017+.034*u,f=sin(Math.PI*u);
+   const y=.126+.078*(x-.034)+f*(closed?-.003:.00415)+v*(.0004+.0006*u);
+   const p=point(x*side,y);
+   p.z-=(.00034+v*.00077)*f;
+   return p.toArray()
+  }
+  const lash=surface(48,3,(u,v)=>lid(u,v,false));
+  lash.morphAttributes.position=[surface(48,3,(u,v)=>lid(u,v,true)).attributes.position];
+  faceMotion.lids.push(mesh(face,lash,gloss(0x37232a,{side:G.DoubleSide,specular:0x100b0b})))
+ }
  const complexion=shader(`
   varying vec3 local,N,eye;
   void main(){
@@ -115,7 +128,14 @@ function buildPortrait(texture){
    float temple=smoothstep(.05,.06,abs(x));
    float roots=smoothstep(.175-.019*temple,.179-.019*temple,y)*smoothstep(.003,.048,-local.z);
    skin=mix(skin,vec3(.086,.072,.104),roots);
-   float glint=length(h-vec2(sign(x)*.00177,.00122));
+   // The corneal reflections follow the iris and fade under the upper lid.
+   vec2 cornea=h+vec2(-sign(x),1.)*gaze*.157;
+   float glint=length(cornea-vec2(sign(x)*.00177,.00122));
+   float lightArc=length((cornea+vec2(.0007,.0029))*vec2(.34,1.));
+   float lip=length((vec2(x,y)-vec2(0.,.048))*vec2(.21,1.));
+   skin+=vec3(.058,.043,.037)*(1.-smoothstep(.0008,.0037,lip))*(.71+.46*pores)*smoothstep(.07,.08,-local.z);
+   skin+=vec3(.123,.114,.092)*(1.-smoothstep(.00025,.0014,lightArc))*(1.-blink);
+   skin*=1.-.104*smoothstep(.146,.174,y)*smoothstep(.05,.075,-local.z);
    skin+=.34*vec3(.95,.98,1.)*(1.-smoothstep(.00011,.00071,glint))*(1.-blink);
    float rim=pow(1.-max(0.,dot(v,n)),3.);
    gl_FragColor=vec4(skin+rim*vec3(.122,.093,.08),1.);
@@ -260,7 +280,8 @@ function buildPortrait(texture){
    V(.039*sin(a),.314,.04+.054*cos(a)),V(.016*sin(a),.335,.044+.024*cos(a)),
    V(.002*sin(a),.337,.045+.003*cos(a))],.0069,.0027,inkColors[i%5],16,.41)
  }
- locks.finish(face,gloss(0xffffff,{vertexColors:true,side:G.DoubleSide,specular:0x232332,shininess:37}));
+ const coiffure=locks.finish(face,combedHair);
+ coiffure.geometry.setAttribute('uv',pack16(locks.uv,2));
  // Openwork coronet, gold hairpin and translucent kingfisher-coloured stones.
  const gold=0xe9bd72,green=0x1daba0;
  const curveMetal=(pts,r,col=gold)=>detail.put(new G.TubeGeometry(new G.CatmullRomCurve3(pts),18,r,6,false),col,0,0,0);
@@ -288,5 +309,6 @@ function portraitPose(p,t){
  if(!faceMotion)return;
  const phase=t%4.63;
  faceMotion.blink.value=exp(-((phase-3.37)**2)/.0032);
+ for(const eyelid of faceMotion.lids)eyelid.morphTargetInfluences[0]=faceMotion.blink.value;
  faceMotion.gaze.value.set(.0016*sin(t*1.5)+.006*p.lookSide,.0009*cos(t*2))
 }

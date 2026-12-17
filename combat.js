@@ -4,7 +4,7 @@ const swordArts=(()=>{
  const skills=[
   {id:'volley',key:'KeyJ',label:'青竹峰云剑',delay:.24},
   {id:'giant',key:'KeyK',label:'巨剑术',delay:2.19},
-  {id:'array',key:'KeyL',label:'大庚剑阵',delay:6.4},
+  {id:'array',key:'KeyL',label:'大庚剑阵',delay:8.1},
   {id:'throw',key:'KeyU',label:'巨剑掷',delay:3.41}
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
@@ -180,30 +180,11 @@ const swordArts=(()=>{
   const p=player;
   if(!k&&casts.some(c=>!c.kind&&c.closed===null))return;
   leavePortrait(false);
-  p.castPose=max(p.castPose,[.91,1.57,2.97,1.69][k]);
+  p.castPose=max(p.castPose,ART_STRETCH*[1.28,1.62,5.52,1.75][k]);
   skills[k].until=T+skills[k].delay;
-  const c={kind:k,born:T,shots:[],stage:0,rate:1,phase:0,next:.31,serial:0,closed:null,beat:0,chimes:0};
+  const c={kind:k,born:T,shots:[],stage:0,phase:0,next:.31,serial:0,closed:null,beat:0,chimes:0};
   casts.push(c);summonSound(k);
-  if(k===3){
-   const f=frame(p),target=inSight(f,690)[0];
-   if(target)pace(c,p,target.point,HURL.windup,.54)
-  }
-  if(k===2)anchorArray(c,p);
- }
- // A rider can start boosting midway through a cast. Integrate the new rate
- // from this instant rather than jumping to a different pose in the sequence.
- function pace(c,p,point,windup,keep){
-  c.focus=point;c.windup=windup;
-  c.margin=point.distanceTo(p.pos)*keep;
-  updateRate(c,p)
- }
- function updateRate(c,p){
-  if(!c.focus||c.phase>=c.windup)return;
-  // Only motion towards the formation should shorten the sequence.
-  const range=approach.subVectors(c.focus,p.pos).length();
-  const speed=c.kind===2?p.speed*max(0,approach.dot(p.motion)/max(.001,range)):p.speed;
-  const distance=max(1,range-c.margin);
-  c.rate=clamp((c.windup-c.phase)*speed/distance,c.rate,c.kind===2?2.85:2.1)
+  if(k===2)anchorArray(c,p)
  }
  function anchorArray(c,p){
   const f=frame(p);c.aim=f.F;
@@ -217,10 +198,9 @@ const swordArts=(()=>{
   if(wall)dest.copy(wall.point);
   const d=f.o.distanceTo(dest);
   const center=dest.clone();
-  pace(c,p,dest,DA_GENG.strike,.30);
   c.next=DA_GENG.strike;
-  c.span=clamp(d*1.12,158,555);
-  c.radius=c.span*.242;
+  c.span=clamp(d*1.33,194,662);
+  c.radius=c.span*.32;
   c.center=center;c.point=dest;c.type=wall?.kind||'array';
   if(!lock)center.y+=c.radius*.12;
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
@@ -353,7 +333,7 @@ const swordArts=(()=>{
    }
    if(j%3===1)foley.play('friction',river?.164:.124,.86+.41*a,pan,.02);
    if(j%7===1)foley.play('draw',river?.065:.094,.88+.53*a,-pan,.027);
-   c.beat+=(dense?.044:.064)+.041*b
+   c.beat+=((dense?.044:.064)+.041*b)/ART_STRETCH
   }
  }
  function advanceArray(c,t){
@@ -368,7 +348,7 @@ const swordArts=(()=>{
    rushSound(460,2750,.86,.218)
   }
   if(t>=DA_GENG.strike&&c.stage===5){
-   c.stage=6;c.rate=1;foley.play('bolt',.39,.77,.28);
+   c.stage=6;foley.play('bolt',.39,.77,.28);
    rushSound(840,140,1.16,.19)
   }
   if(t<DA_GENG.release+.08)metal(c,t,t>2.61);
@@ -380,16 +360,16 @@ const swordArts=(()=>{
     if(isFloor)q.y=groundAt(q.x,q.z);
     else q.y+=radius*.174*cos(j*3.7)
    }
-   const size=radius*(j?.15+.082*rng(j):.38);
+   const size=radius*(j?.095+.055*rng(j):.28);
    const kind=isFloor?(isWater(q.x,q.z)?'water':'land'):c.type;
-   if(!crystals.length&&j%2===0)for(const e of encounters.units){
+   if(!crystals.length)for(const e of encounters.units){
     if(e.hp>0&&e.volumes.some(v=>v.point.distanceTo(c.point)<radius+v.size&&!blocked(c.point.clone().addScaledVector(UP,1),v.point)))
      encounters.damage(e,'array')
    }
    hit(q,c.f,size,kind,false,251+j*7,true);
    if(j%4===0)foley.play('cleave',.29,.92+rng(j+31)*.36,.67*sin(j*3.6));
    if(j%5===2)foley.play('bolt',.168,.93+rng(j+11)*.32,.61*cos(j));
-   c.next+=.146+.041*rng(j*7)
+   c.next=DA_GENG.strike+c.serial*DA_GENG.interval/ART_STRETCH
   }
   return t>DA_GENG.end
  }
@@ -401,7 +381,7 @@ const swordArts=(()=>{
      p.castPose=max(.3,p.castPose);
      while(t>=c.next){
       shoot(c,p);
-      c.next+=.022+.007*rng(c.serial*71)
+      c.next+=(.032+.007*rng(c.serial*71))/ART_STRETCH
      }
      if(t>=.22)metal(c,t,true)
     }
@@ -425,18 +405,19 @@ const swordArts=(()=>{
   for(let i=c.shots.length-1;i>=0;i--){
    const s=c.shots[i];
    advanceShot(s,c);
-   if(T-s.endTime>(s.giant?.56:.2))c.shots.splice(i,1)
+   if(T-s.endTime>(s.giant?.75:.24))c.shots.splice(i,1)
   }
   return !c.shots.length&&(c.kind===3?c.serial>0:c.closed!==null&&t>c.closed+.46)
  }
  function step(p,dt){
   if(rift.castingLocked(p))return;
-  const held=!!keys.KeyJ||pointer!==null;
+  const held=!!keys.KeyJ||!!keys.MouseLeft||pointer!==null;
   if(held)cast(0);
   for(let i=casts.length-1;i>=0;i--){
    const c=casts[i];
-   updateRate(c,p);
-   c.phase+=dt*c.rate;
+   // All poses, including the four splits, use the same uninterrupted
+   // animation clock. Projectiles and contact effects use real game time.
+   c.phase=(T-c.born)/ART_STRETCH;
    const done=c.kind===2?advanceArray(c,c.phase):advanceEdges(c,p,c.phase,held);
    if(done)casts.splice(i,1)
   }
@@ -482,7 +463,7 @@ const swordArts=(()=>{
     gesture.fov+=(4*span+2.21*finish)*look;
     gesture.kick+=(.006*exp(-abs(t-2.62)*20)+.009*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
-    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.12,min(c.span,124),c.span);
+    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.33,min(c.span,149),c.span);
     gesture.array=1;
     paint.array(c,t,f)
    }

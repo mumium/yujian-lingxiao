@@ -93,7 +93,7 @@ def run(page):
     key.press("2")
     key.press("e")
     key.press("l")
-    js("run(3.51)")
+    js("run(4.47)")
     assert js("visiblePlate() && swordArts.fx.cuts.count>0")
     key.press("Space")
     js("run(.37)")

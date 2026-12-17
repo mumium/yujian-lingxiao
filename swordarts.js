@@ -2,6 +2,7 @@
 // world coordinates, so slow frames cannot change the order of the strikes.
 // Finish growing one full revolution before release so the roll is visible
 // at full scale, without extending the cast or delaying the impact.
+const ART_STRETCH=1.3;
 const HURL={windup:1.264,length:33,turns:4,rises:[.175,.345,.515,.685,.855]};
 const CLEAVE={start:1.025,hit:1.205,end:1.385};
 function makeSwordPainter(fx){
@@ -140,7 +141,7 @@ function makeSwordPainter(fx){
  const spinePoints=Array.from({length:9},()=>V()),wakePoints=Array.from({length:5},()=>V());
  const riverPoint=V(),riverAxis=V(),riverShift=V(),riverEnd=V();
  function river(s){
-  const d=s.distance,life=1-ramp(0,.19,T-s.endTime);
+  const d=s.distance,life=1-ramp(0,.23,T-s.endTime);
   if(life<.01||d<.01)return;
   // A common spine per cluster makes terrain collision affordable even
   // during long casts. Copies have individual separation, roll and delay.
@@ -154,10 +155,10 @@ function makeSwordPainter(fx){
   const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
   // Interleave a second row between the long leaders. The shorter
   // reflections fill the bend without widening the core near the target.
-  const n=d<275?10:8;
+  const n=d<275?8:6;
   for(let j=0;j<n;j++){
-   const second=j>=6;
-   const delay=j?(second?.29+(j-6)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
+   const second=j>=5;
+   const delay=j?(second?.29+(j-5)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
    if(delay>d)continue;
    const pt=flightPath(s,d-delay,riverPoint);
    const a=s.a*1.72+j*2.4+.029*d+s.i*.44;
@@ -434,7 +435,7 @@ function makeSwordPainter(fx){
    }
    return
   }
-  const s=c.shots[0],d=s.distance,h=HURL.length,remain=1-ramp(0,.55,T-s.endTime);
+  const s=c.shots[0],d=s.distance,h=HURL.length,remain=1-ramp(0,.74,T-s.endTime);
   if(remain<.01||d<.01)return;
   const orientation=v=>flightPath(s,v).sub(flightPath(s,max(0,v-h))).normalize();
   const dir=s.length<=h?s.launch:orientation(d);
@@ -442,7 +443,7 @@ function makeSwordPainter(fx){
   const core=s.tip.clone().addScaledVector(dir,-h*.54);
   const a=1-ramp(0,.12,T-s.endTime),age=T-s.born;
   if(a>.01&&d>31){
-   const time=HURL.windup+age;
+   const time=HURL.windup+age/ART_STRETCH;
    blade(core,dir,depth,h,.076,a,6,throwSpin(time),.84*a);
    spinWake(core,dir,side,depth,h,time,.89*a)
   }
@@ -458,7 +459,7 @@ function makeSwordPainter(fx){
    if(head<31)break;
    const tangent=orientation(head),k=1-j/14;
    const point=flightPath(s,head).addScaledVector(tangent,-h*.54);
-   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,throwSpin(HURL.windup+age-(d-head)/(518+s.speed)),5.5)
+   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,throwSpin(HURL.windup+(age-(d-head)/(518+s.speed))/ART_STRETCH),5.5)
   }
   for(let i=0;i<3;i++){
    const strand=curve(36,u=>edge(u).addScaledVector(radial(side,depth,i*TAU/3+u*9+t*5.4),(.49+u*2.19)*swell(u)));

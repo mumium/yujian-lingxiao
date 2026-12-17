@@ -1,5 +1,5 @@
 // Free look works as soon as the pointer moves over the world. Pointer lock is
-// optional and only requested by a deliberate click on the canvas.
+// optional and toggled independently of sword attacks with Tab.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -89,7 +89,7 @@ canvas.addEventListener('wheel',e=>{
 document.addEventListener('pointerlockchange',()=>{
  const wasLocked=locked;locked=pointerLocked();tracking=false;
  document.body.classList.toggle('mouselook',locked);
- $('mouseHint').textContent=locked?'Tab 释放鼠标':'点击锁定鼠标';
+ $('mouseHint').textContent=locked?'Tab 释放鼠标':'Tab 锁定鼠标';
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
@@ -108,9 +108,12 @@ canvas.onmouseleave=()=>{if(!pointerLocked())tracking=false};
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button===0&&!e.altKey&&!e.ctrlKey&&!pointerLocked()&&canvas.requestPointerLock){
-   try{const req=canvas.requestPointerLock();if(req)req.catch(()=>{})}catch{tracking=false}
-  }
+  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();
+  if(!pointerLocked())canvas.setPointerCapture(e.pointerId);
+  if(!sound&&!muted)enableAudio();
+  keys.MouseLeft=true;
+  swordArts.press('KeyJ');
   return
  }
  if(hidden){toggleHud();return}
@@ -132,6 +135,7 @@ canvas.onpointermove=e=>{
  }
 };
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+ if(e.pointerType==='mouse')delete keys.MouseLeft;
  if(e.pointerId===pad.id){pad.id=null;pad.x=pad.z=0;$('thumb').hidden=true}
  if(e.pointerId===finger.id)finger.id=null
 };
@@ -151,7 +155,14 @@ addEventListener('keydown',e=>{
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
  if(/^(Digit|Numpad)[1-6]$/.test(e.code))return travelTo(Number(e.code.slice(-1)));
  if(paused)return;
- if(e.code==='Tab'&&pointerLocked()){e.preventDefault();releaseMouse();return}
+ if(e.code==='Tab'){
+  e.preventDefault();
+  if(pointerLocked())return releaseMouse();
+  if(canvas.requestPointerLock){
+   try{canvas.requestPointerLock()?.catch(()=>{tracking=false})}catch{tracking=false}
+  }
+  return
+ }
  if(e.code==='KeyM')return toggleAudio();
  if(e.code==='KeyF')return fullscreen();
  if(e.code==='KeyH')return toggleHud();
@@ -170,6 +181,8 @@ addEventListener('keydown',e=>{
  }
  if(e.code==='Space')warp()
 });
+// Pointer lock may retarget the release to the document.
+addEventListener('mouseup',e=>{if(!e.button)delete keys.MouseLeft});
 addEventListener('keyup',e=>delete keys[e.code]);
 addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pause()});

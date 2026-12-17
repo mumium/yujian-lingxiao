@@ -14,7 +14,7 @@ const encounters=(()=>{
   ['紫霆雷龙',2050,1,14,220,201,26],
   ['玄岳土龙',2700,1,17,212,197,36]
  ];
- const damageTable={volley:5,giant:325,throw:215,splash:96,array:61};
+ const damageTable={volley:5,giant:325,throw:215,splash:96,array:84};
  const state={xp:0,stones:0,kills:0,count:0,bosses:0,whales:0,dragons:0};
  const key='lingxiao.hunt.v1',toggle=$('hunting');
  try{
