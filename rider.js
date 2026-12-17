@@ -230,8 +230,8 @@ function pose(p,t){
  body.rotation.x=-.12*p.spread;
  torso.rotation.x=-.09-.22*p.boost-.16*p.spread+.039*sin(t*3.5);
  const {hand,lift,seal,slice}=swordArts.gesture;
- torso.rotation.y=.24*(1-p.spread)+p.bank*.38+.21*hand-.38*lift+.46*slice;
- torso.rotation.x+=.12*lift-.21*slice;
+ torso.rotation.y=.24*(1-p.spread)+p.bank*.38+.21*hand-.53*lift+.62*slice;
+ torso.rotation.x+=.17*lift-.27*slice;
  head.rotation.x=-torso.rotation.x*.65+.025*sin(t*1.7);
  head.rotation.y=-torso.rotation.y*.88-p.lookSide;
  swordRig.scale.setScalar(max(.001,1-p.spread));swordRig.visible=p.spread<.99;
@@ -245,7 +245,7 @@ function pose(p,t){
   const send=i?max(hand,slice):0;
   const rise=i?lift:.32*lift;
   const acting=max(send,rise,seal);
-  arms[i].rotation.x=mix(arms[i].rotation.x,1.14+rise*.92-.25*seal,acting);
+  arms[i].rotation.x=mix(arms[i].rotation.x,1.14+rise*1.13-.25*seal-(i?.19*slice:0),acting);
   arms[i].rotation.z=mix(arms[i].rotation.z,s*(-.53+.32*rise+.075*seal),acting);
   forearms[i].rotation.x=mix(forearms[i].rotation.x,.33+seal*.66+.12*rise,acting);
   forearms[i].rotation.z=mix(forearms[i].rotation.z,-s*(.29+.47*seal),acting);

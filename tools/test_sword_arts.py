@@ -129,6 +129,21 @@ def run(page):
             js("tick(1.29)")
             assert js("a.impacts.some(i=>i.heavy && i.point.distanceTo(player.pos)>600)")
         print(skill,"growth in metres",sizes)
+    # Measure the rendered blade, independent of the camera and the cut decal.
+    sweep=js("""()=>{
+      startCase(2,true);setView(.15,0);a.press('KeyK');
+      const m=new THREE.Matrix4();
+      function direction(t){
+        tick(t-T);
+        a.fx.blades.getMatrixAt(0,m);
+        return V().setFromMatrixColumn(m,1).normalize().applyQuaternion(player.frame.clone().invert())
+      }
+      const high=direction(1.025),contact=direction(1.205),low=direction(1.385);
+      return [high.angleTo(low)*180/Math.PI,high.x,high.y,contact.dot(FRONT),low.x,low.y]
+    }""")
+    degrees,right,up,facing,left,down=sweep
+    assert 105<degrees<120 and right>.6 and up>.45 and facing>.998 and left<-.6 and down<-.45,sweep
+    print("Diagonal melee sweep through forward aim in degrees",degrees)
     # Read the actual rendered blade axes. A cartwheel, a stationary sword
     # with a rolling halo, or a jump in angle on release must all fail.
     roll=js("""()=>{

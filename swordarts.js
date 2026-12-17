@@ -3,6 +3,7 @@
 // Finish growing one full revolution before release so the roll is visible
 // at full scale, without extending the cast or delaying the impact.
 const HURL={windup:1.264,length:33,turns:4,rises:[.175,.345,.515,.685,.855]};
+const CLEAVE={start:1.025,hit:1.205,end:1.385};
 function makeSwordPainter(fx){
  const {path,blade,spark,veil,illuminate,jewel,splash,pulse}=fx;
  const jade=0x12e7ab,mint=0x8dffde,cold=0x56dcff,amber=0xff9624,gold=0xffcd49,ivory=0xffefbe,white=0xf3fffc;
@@ -185,7 +186,7 @@ function makeSwordPainter(fx){
  }
  // Both techniques begin with the same physical blade. The short holds
  // between growth pulses are intentional, including at a low frame rate.
- const rises=[.24,.44,.65,.86,1.025];
+ const rises=[.24,.44,.65,.86,CLEAVE.start];
  function growth(t,sizes,beats=rises){
   let n=1.34;
   for(let i=0;i<beats.length;i++)n=mix(n,sizes[i],ramp(beats[i],beats[i]+.113,t));
@@ -205,23 +206,29 @@ function makeSwordPainter(fx){
  }
  function cleavePose(f,t,floor=groundAt(f.o.x,f.o.z)){
   const h=growth(t,[1.91,2.84,4.46,11.1,37.5]);
-  const raise=ramp(.10,.78,t),align=ramp(.74,1.075,t),cut=ramp(1.043,1.387,t);
+  const raise=ramp(.10,.78,t),align=ramp(.74,CLEAVE.start,t),cut=ramp(CLEAVE.start,CLEAVE.end,t);
+  // Swing in a tilted plane, from high right to low left. The small bias
+  // brings the off-centre grip's blade across the aim ray at contact.
+  const angle=.96*(1-2*cut)-.047;
+  const side=mix(.73+.14*raise,.8*sin(angle),align);
+  const windup=-.77+1.08*raise;
+  const up=mix(cos(windup),.6*sin(angle),align);
+  const forward=mix(sin(windup),cos(angle),align);
   // When looking down, delay the dip of the point until the physical
   // contact frame. Otherwise much of the upswing can occur underground.
   const dip=clamp(Math.asin(clamp((floor-f.o.y)/37,-1,0))-Math.asin(clamp(f.F.y,-1,1)),0,1.27);
-  const clearance=dip*ramp(.34,1.04,t)*(1-ramp(1.205,1.391,t));
-  const phi=-.77+1.08*raise+.815*align+.973*cut-clearance;
-  const side=.73+.14*raise-.25*align-1.20*cut+.067*sin(cut*Math.PI);
-  const dir=axis(f,side,cos(phi),sin(phi)).normalize();
+  const clearance=dip*ramp(.34,CLEAVE.start,t)*(1-ramp(CLEAVE.hit,CLEAVE.end,t));
+  const dir=axis(f,side,up,forward).normalize().applyAxisAngle(f.R,clearance);
   // Raise the grip first. Carry it forward as the sword grows, then
   // follow through below the aim point to finish the diagonal stroke.
-  const butt=at(f,.71+.66*raise+.50*align-.57*cut,-.39+1.43*raise-.24*align-.78*cut,
-    -.62+1.4*raise+1.8*align+2.46*cut);
+  const butt=at(f,.71+.66*raise+.82*align-1.46*cut,-.39+1.43*raise+.14*align-1.63*cut,
+    -.62+1.4*raise+1.55*align+2.96*cut);
   butt.y=max(butt.y,floor+.59,groundAt(butt.x,butt.z)+.83);
   // Lift the full plane of the finishing stroke just enough to clear the
   // highest triangle under its edge, including an upslope beyond contact.
   if(h>3&&dir.y<.73){
-   const groundDir=V().crossVectors(UP,f.R).addScaledVector(f.R,side).normalize();
+   // Keep the stroke in front even if a steep dive carries the tip past vertical.
+   const groundDir=V().crossVectors(UP,f.R).multiplyScalar(max(.52,forward)).addScaledVector(f.R,side).normalize();
    const reach=h*.99;
    let slope=-1.55;
    for(let i=1;i<=9;i++){
@@ -258,7 +265,7 @@ function makeSwordPainter(fx){
    flash(tip,right,edge,h*.19*(1-age),ivory,v)
   }
   if(t>.81){
-   const history=u=>cleavePose(f,clamp(t-.328*u,.79,1.387),floor);
+   const history=u=>cleavePose(f,clamp(t-.36*u,.79,CLEAVE.end),floor);
    const sweep=v*ramp(.84,1.117,t);
    fx.crescent(history,sweep);
    for(let j=0;j<5;j++){
@@ -270,7 +277,7 @@ function makeSwordPainter(fx){
    }
    const progress=(t-1.11)/.485;
    const middle=at(f,.28,.12,15);
-   fx.cut(middle,axis(f,-.83,-.72,.09),axis(f,.42,-.84,.2),28,1.55,progress,.06,v);
+   fx.cut(middle,axis(f,-.8,-.6,.09),axis(f,.6,-.8,.2),36,1.55,progress,.06,v);
    if(t>1.19)for(let j=0;j<3;j++){
     const end=at(f,(j-1.5)*1.04,-.85,j*8+9);
     const a=radial(f.R,f.U,3.8+j*.11);

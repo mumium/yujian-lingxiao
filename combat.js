@@ -389,7 +389,7 @@ const swordArts=(()=>{
     if(t<1.02&&c.chimes<1){foley.play('friction',.12,1.12,.53,.31);c.chimes++}
     if(t>=HURL.windup&&!c.serial)shoot(c,p,true)
    }else{
-    if(!c.serial&&t>=1.205){c.serial++;slash(c,p)}
+    if(!c.serial&&t>=CLEAVE.hit){c.serial++;slash(c,p)}
     return t>1.62
    }
   }
@@ -432,10 +432,10 @@ const swordArts=(()=>{
     gesture.stream=1;
     paint.volley(c,t,f)
    }else if(c.kind===1){
-    gesture.lift=ramp(.04,.74,t)*(1-ramp(.94,1.19,t));
-    gesture.slice=ramp(.94,1.18,t)*(1-ramp(1.27,1.61,t));
+    gesture.lift=ramp(.04,.74,t)*(1-ramp(CLEAVE.start,1.25,t));
+    gesture.slice=ramp(CLEAVE.start,1.28,t)*(1-ramp(CLEAVE.end,1.61,t));
     gesture.fov+=4*ramp(.1,.73,t)*(1-ramp(1.21,1.57,t));
-    gesture.kick+=.023*exp(-abs(t-1.205)*18);
+    gesture.kick+=.023*exp(-abs(t-CLEAVE.hit)*18);
     paint.melee(c,t,f)
    }else if(c.kind===3){
     gesture.seal=max(gesture.seal,ramp(0,.22,t)*(1-ramp(1.04,1.23,t)));
