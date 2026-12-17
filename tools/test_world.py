@@ -114,20 +114,31 @@ def run(page):
     assert js("""PERIOD===9600 && groundAt(0,770)===seaHeight(0,770) && groundAt(-87,-125)>210 &&
         Math.abs(rawGround(-87,-125)-rawGround(PERIOD-87,-125))<.001 &&
         encounters.units.some(e=>e.kind===5) && junks.length>=8 && orreries.length===3""")
-    js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770)")
+    assert js("""()=>{
+        const stamp=T,waves=[];
+        for(let i=0;i<100;i++){
+            T=stamp+i*.16;
+            const h=seaHeight(2050,2160);
+            waves.push(h);
+            if(Math.abs(h-seaHeight(2050+PERIOD,2160-PERIOD))>.0001)return false;
+        }
+        T=stamp;
+        return Math.max(...waves)-Math.min(...waves)>3 && lake.geometry===lake.userData.waves
+    }""")
+    js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770);window.pitchBefore=junks[0].hull.rotation.x")
     key.down("w")
     key.down("Shift")
     js("run(3.7)")
     key.up("w")
     key.up("Shift")
-    assert js("Math.abs(seaHeight(0,770)-tideBefore)>.01 && player.pos.z<310 && visiblePlate()")
+    assert js("Math.abs(seaHeight(0,770)-tideBefore)>.01 && junks[0].hull.rotation.x!==pitchBefore && player.pos.z<310 && visiblePlate()")
     js("run(player.cd+.05)")
     key.press("Space")
     js("run(1.65)")
     assert js("region(player.pos)===6 && !player.night && !player.warp && visiblePlate()")
     key.press("4")
     js("run(.1)")
-    assert js("!oceanU.value && heights===mainland.heights && !starSea.sites.some(g=>g.visible) && fieldMeshes.every(m=>m.visible)")
+    assert js("!oceanU.value && lake.geometry===lake.userData.flat && heights===mainland.heights && !starSea.sites.some(g=>g.visible) && fieldMeshes.every(m=>m.visible)")
     key.press("6")
     js("run(.1)")
     assert js("sites.length===seaCount && spellSolids===starSea.spellSolids")

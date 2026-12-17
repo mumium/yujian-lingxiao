@@ -219,11 +219,11 @@ async function weather(){
  }`,{north:{},east:{},south:{},west:{},sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  // Keep a dense grid under the rider and open it out towards the horizon.
- const spread=u=>u*79+4321*u**5;
- const water=surface(320,320,(u,v)=>[spread(2*u-1),0,spread(1-2*v)]);
+ const spread=u=>Math.sign(u)*19*(exp(abs(u)*5.45)-1);
+ const water=surface(384,384,(u,v)=>[spread(2*u-1),0,spread(1-2*v)]);
  const waves=commonVS.replace('void main()',oceanVertex+'\nvoid main()')
   .replace('st=uv;', 'st=uv;if(ocean>.5)displace(w,n);');
- lake=mesh(scene,water,shader(waves,commonFS+noiseGL+dischargeGL+`
+ lake=mesh(scene,water,shader(waves,commonFS+noiseGL+dischargeGL+waveGL+`
  uniform vec4 strikes[12];uniform int strikeCount;
  uniform sampler2D reef;uniform float ocean;
  uniform sampler2D env;uniform vec2 res;uniform vec3 pilot,course;uniform float intensity;
@@ -235,19 +235,42 @@ async function weather(){
   float r=fb(p*vec2(.38,1.4)+vec2(.2,t))-.5;
   float q=fb(p.yx*vec2(.28,.14)-t*.43)-.5;
   float s=noise(p*vec2(3.,10.)-t)-.5;
-  float shore=0.,breakers=0.;
+  float shore=0.,breakers=0.,cap=0.,ridge=0.,lift=0.;
+  vec2 tilt=vec2(0.);
   if(ocean>.5){
-   vec2 tilt=normalize(n).xz;
-   q+=tilt.x*2.4;r+=tilt.y*1.4;
+   // Resolve small ripples in world space beyond the geometric mesh.
+   vec4 field=seaField(p,.24*d);
+   float fine=1.-smoothstep(80.,940.,d);
+   vec2 ripple=p+vec2(r,q)*.38;
+   vec2 chop=vec2(.058,.051)*cos(dot(ripple,vec2(.94,.82))-time*3.5)
+            +vec2(-.031,.063)*cos(dot(ripple,vec2(-.86,1.74))-time*4.36)
+            +vec2(.016,.044)*cos(dot(ripple,vec2(1.19,3.2))-time*5.79);
+   tilt=-field.yz+chop*(1.-smoothstep(43.,303.,d))+
+     vec2(q*.34+s*.15,r*.44)*(.24+.76*fine);
    float bed=texture2D(reef,(p+4803.)/9600.).r*64.-48.;
-   float swell=sin(.27*p.y+.16*p.x+q*2.-t*1.6)+.56*sin(.37*p.x-.22*p.y+1.7*t);
-   shore=smoothstep(-32.,-1.,bed+3.*q);
-   float lip=bed+1.8*swell+4.*r;
-   breakers=smoothstep(-10.,0.,lip)*(.23+.8*smoothstep(.12,.95,cos(lip*1.27-t*2.)+q));
-   q+=.16*swell;r+=.16*sin(.52*p.y+.14*p.x-t*2.1+q*2.);
+   float depth=field.x-bed;
+   shore=1.-smoothstep(0.,32.,depth+3.*q);
+   // Foam forms where wave crests converge. Carry the foam grain forward
+   // more slowly than the crest so its broken edge trails into the trough.
+   vec2 drift=p-vec2(.63,1.76)*time;
+   float froth=fb(drift*vec2(.61,.85)+q*.91);
+   float lace=noise(drift*3.17+froth*1.92);
+   float pores=.74*froth+.26*lace;
+   lift=field.x;
+   ridge=field.w+.06*lift;
+   float compression=ridge+.51*(pores-.42)+r*.23;
+   cap=smoothstep(.46,.82,compression)*smoothstep(.19,.65,pores);
+   cap+=.38*smoothstep(.33,.66,compression)*smoothstep(.44,.72,pores);
+   float lip=depth+.85*r+.51*pores;
+   breakers=(1.-smoothstep(.36,7.1,lip))*(.29+.78*smoothstep(.2,.89,cos(lip*1.9+pores*3.2)+q));
+   breakers*=.29+.93*pores;
   }
   vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;
   uv+=vec2(r*.024,q*.028+r*.052+s*.04*small)*(.22+.78*small);
+  if(ocean>.5){
+   vec2 lens=(viewMatrix*vec4(tilt.x,0.,tilt.y,0.)).xy;
+   uv+=lens*vec2(.147,.116)+vec2(0.,lift*.21/max(8.,d));
+  }
   // Local wave fronts push the actual reflection in opposite directions.
   vec2 slope=vec2(0.);
   float foam=0.;
@@ -285,23 +308,34 @@ async function weather(){
    foam+=band*(.24+.31*max(0.,r+q));
   }
   uv+=(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xy*.052;
+  // Mirror near the reflection buffer edge instead of stretching its last pixel.
+  uv=1.-abs(1.-abs(uv));
   vec3 ref=texture2D(env,clamp(uv,.002,.998)).rgb;
   ref=pow(ref,vec3(.454545));vec3 sea=mix(vec3(.019,.325,.344),vec3(.017,.052,.158),night);
   vec3 col=mix(sea,ref,.32+.67*pow(1.-abs(eye.y),3.));
+  vec3 N=normalize(vec3(q*.21+.63*slope.x,1.,r*.42+s*.18*small+.63*slope.y));
   if(ocean>.5){
-   vec3 blue=mix(vec3(.015,.235,.38),vec3(.053,.81,.74),shore);
+   vec2 normalXZ=tilt+.63*slope;
+   N=normalize(vec3(normalXZ.x,1.,normalXZ.y));
+   vec3 sun=normalize(vec3(mix(.25,-.29,night),.28,-1.));
+   float facing=clamp(dot(eye,N),0.,1.);
+   float fresnel=.052+.91*pow(1.-facing,4.2);
+   float scatter=smoothstep(.13,3.81,lift+1.1*ridge)*(.31+.69*max(0.,dot(-eye,sun)));
+   vec3 deep=mix(vec3(.016,.142,.243),vec3(.027,.296,.431),smoothstep(-3.3,2.4,lift));
+   vec3 blue=mix(deep,vec3(.055,.77,.69),shore)*(.75+.65*max(0.,dot(N,sun)));
+   blue+=vec3(.048,.19,.16)*scatter;
    blue*=mix(vec3(1.),vec3(.32,.51,.77),night);
-   float fresnel=pow(1.-clamp(dot(eye,normalize(n)),0.,1.),3.);
-   col=mix(blue,ref,.18+.61*fresnel);
-   col+=vec3(.31,.76,.78)*smoothstep(.63,1.71,w.y)*(.29+.42*q+.27*s)*(1.-.5*night);
-   col+=mix(vec3(.89,.98,1.),vec3(.11,.94,1.),night)*breakers*(.72+s*.46);
+   col=mix(blue,ref,.12+.74*fresnel);
+   col+=vec3(.07,.135,.117)*scatter*(1.-night*.74);
+   float whiten=clamp(breakers+cap*1.32,0.,1.)*(1.-smoothstep(610.,1860.,d));
+   vec3 foamColor=mix(vec3(.86,.97,1.),vec3(.31,.72,.94),night);
+   col=mix(col,foamColor,whiten);
    col+=night*shore*vec3(.04,.61,.78)*smoothstep(.24,.55,q+.4*r);
   }
-  vec3 N=normalize(vec3(q*.21+.63*slope.x,1.,r*.42+s*.18*small+.63*slope.y));
   col+=vec3(.55,.93,1.)*(min(foam,1.2)+dot(slope,slope)*.56);
   float glitter=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(mix(.25,-.29,night),.28,-1.)))),220.);
   col+=vec3(1.,.87,.53)*glitter*(1.5-night);
-  col+=vec3(.69,.98,1.)*(r*.17+q*.14+.65*smoothstep(.38,.57,r+s*.58)*small);
+  col+=vec3(.69,.98,1.)*(r*.17+q*.14+.65*smoothstep(.38,.57,r+s*.58)*small)*(1.-.48*ocean);
   vec2 tail=w.xz-pilot.xz;
   float behind=-dot(tail,course.xz);
   float side=abs(dot(tail,vec2(-course.z,course.x)));

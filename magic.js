@@ -169,7 +169,7 @@ function drawParticles(arr,m,dt,style){
  let n=0;
  for(let i=arr.length-1;i>=0;i--){
   let q=arr[i];q.life-=dt;
-  if(q.life<=0||q.place.y<0){arr.splice(i,1);continue}
+  if(q.life<=0||q.place.y<(oceanU.value?-7:0)){arr.splice(i,1);continue}
   if(n>=m.instanceMatrix.count)continue;
   q.place.addScaledVector(q.velocity,dt);
   let k=q.size*clamp(q.life/q.span*3);

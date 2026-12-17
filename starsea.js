@@ -1,28 +1,53 @@
 // 乱星海 shares the flight and rendering pipeline, with a separate 9.6 km
 // sea cell. Build it on first arrival and retain it across realm changes.
 const starSea=worldCells(),junks=[],orreries=[];
-// Wave number (x,z), amplitude, angular frequency. Deep-water dispersion
-// gives long swells a higher phase speed. Share phases with boats and hits.
-const waveTrain=[[.048,.076,1.04],[.115,-.042,.51],[-.088,.198,.28],[.34,.27,.12]]
- .map(([x,z,a])=>[x,z,a,sqrt(9.81*hypot(x,z))]);
+// Cross seas. Each wave is periodic across the cell. Deep-water dispersion
+// separates crests of different wavelengths. A second harmonic sharpens each
+// crest and broadens its trough. The CPU, geometry and shading share phases.
+const waveTrain=[
+ [.036,.043,1.72,.31],[-.023,.087,1.27,.35],[.068,.122,.84,.42],
+ [.158,.107,.59,.36],[-.095,.224,.39,.42],[.062,.366,.25,.41],[.38,.35,.15,.38]
+].map(([x,z,a,c])=>{
+ const period=TAU/PERIOD;
+ x=Math.round(x/period)*period;z=Math.round(z/period)*period;
+ const k=hypot(x,z);
+ return [x,z,a,c,sqrt(9.81*k),k]
+});
 function seaHeight(x,z){
  if(!oceanU.value)return 0;
+ const protection=.54+.46*ramp(400,1530,hypot(localAxis(x),localAxis(z-270)));
  let h=0;
- for(const [kx,kz,a,w] of waveTrain)h+=a*sin(kx*x+kz*z-w*T);
- return h
+ for(let i=0;i<waveTrain.length;i++){
+  const [kx,kz,a,c,w]=waveTrain[i],s=sin(kx*x+kz*z-w*T);
+  h+=a*(s+c*(s*s-.5))
+ }
+ return h*protection
 }
+const waveGL=`
+float exposure(vec2 xz){
+ vec2 local=mod(xz+vec2(4800.,4530.),9600.)-4800.;
+ return .54+.46*smoothstep(400.,1530.,length(local));
+}
+vec4 seaField(vec2 xz,float range){
+ vec4 field=vec4(0.);
+ ${waveTrain.map(([x,z,a,c,w,k])=>`{
+  vec2 k=vec2(${x},${z});
+  float theta=dot(k,xz)-time*${w};
+  float s=sin(theta),q=cos(theta);
+  float amplitude=${a}*(1.-smoothstep(${37/k},${98/k},range));
+  field.x+=amplitude*(s+${c}*(s*s-.5));
+  field.yz+=amplitude*q*(1.+${2*c}*s)*k;
+  field.w+=amplitude*${k}*(s+${2*c}*(2.*s*s-1.));
+ }`).join('\n')}
+ return field*exposure(xz);
+}`;
 const oceanVertex=`
 uniform float ocean,time;
+${waveGL}
 void displace(inout vec3 pos,inout vec3 norm){
- vec2 slope=vec2(0.);
- float atten=1.-smoothstep(220.,1300.,length(pos.xz-cameraPosition.xz));
- ${waveTrain.map(([x,z,a,w])=>`{
-  vec2 k=vec2(${x},${z});
-  float angle=dot(k,pos.xz)-time*${w};
-  pos.y+=${a}*sin(angle)*atten;
-  slope+=${a}*cos(angle)*k*atten;
- }`).join('\n')}
- norm=normalize(vec3(-slope.x,1.,-slope.y));
+ vec4 field=seaField(pos.xz,length(pos.xz-cameraPosition.xz));
+ pos.y+=field.x;
+ norm=vec3(-field.y,1.,-field.z);
 }`;
 function selectOcean(enabled){
  if(Boolean(oceanU.value)===enabled)return;
@@ -46,10 +71,11 @@ function seaFrame(p){
  for(const {hull,phase} of junks){
   const {x,z}=hull.parent.position,a=hull.parent.rotation.y;
   const sample=(u,v)=>seaHeight(x+u*cos(a)+v*sin(a),z+v*cos(a)-u*sin(a));
-  const bow=sample(0,-10),stern=sample(0,10);
+  const reach=10*hull.scale.z,beam=4*hull.scale.x;
+  const bow=sample(0,-reach),stern=sample(0,reach);
   hull.position.y=(2*sample(0,0)+bow+stern)*.25;
-  hull.rotation.x=atan2(bow-stern,20);
-  hull.rotation.z=atan2(sample(4,0)-sample(-4,0),8)+.012*sin(T+phase)
+  hull.rotation.x=atan2(bow-stern,2*reach);
+  hull.rotation.z=atan2(sample(beam,0)-sample(-beam,0),2*beam)+.012*sin(T+phase)
  }
  for(const {dial,rate} of orreries)dial.rotation.z=T*rate
 }
