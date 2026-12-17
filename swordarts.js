@@ -1,5 +1,8 @@
 // Analytic 3D choreography. Every effect is rebuilt from simulation time in
 // world coordinates, so slow frames cannot change the order of the strikes.
+// Finish growing one full revolution before release so the roll is visible
+// at full scale, without extending the cast or delaying the impact.
+const HURL={windup:1.264,length:33,turns:4,rises:[.175,.345,.515,.685,.855]};
 function makeSwordPainter(fx){
  const {path,blade,spark,veil,illuminate,jewel,splash,pulse}=fx;
  const jade=0x12e7ab,mint=0x8dffde,cold=0x56dcff,amber=0xff9624,gold=0xffcd49,ivory=0xffefbe,white=0xf3fffc;
@@ -40,9 +43,12 @@ function makeSwordPainter(fx){
  function flightPath(s,d,q=V()){
   const u=clamp(d/s.length);
   if(s.giant){
-   // The first 32.65 metres coincide with the blade held just before
-   // release. Continue on its tangent, then turn in towards the lock.
-   if(d<=s.reach)return s.start.clone().addScaledVector(s.launch,d);
+   // The release pose defines the first blade length. The flight then
+   // eases in from the shoulder to the selected point.
+   // A target already inside the blade is hit immediately. It does
+   // not pull the hilt off axis as the sword leaves the shoulder.
+   if(s.length<=s.reach)return q.lerpVectors(s.start,s.dest,u);
+   if(d<=s.reach)return q.copy(s.start).addScaledVector(s.launch,d);
    const span=s.length-s.reach,v=d-s.reach;
    const t=v/max(.001,span);
    return q.lerpVectors(s.release,s.dest,t)
@@ -65,6 +71,19 @@ function makeSwordPainter(fx){
   const o=ringCenter(f),{R:X,U:Y,F:Z}=f;
   const open=ramp(0,.39,t),r=1.58*(.61+.39*open),turn=t*.45;
   const glow=(.55+.45*sin(t*5)**2)*opacity;
+  // Four travelling highlights follow the actual emission angles. Only
+  // a newly released braid touches the ring. Older shots stay in the world.
+  const emit=[];
+  for(let j=c.shots.length-1;j>=0;j--){
+   const shot=c.shots[j],age=T-shot.born;
+   if(age>.124)break;
+   const v=age/.124,charge=(1-v)**.7*opacity;
+   const origin=o.clone().addScaledVector(radial(X,Y,shot.a),r);
+   const lead=origin.clone().addScaledVector(Z,.53*v);
+   arc(lead,X,Y,.041+.25*sqrt(v),.018*(1-v),ivory,charge*.9,shot.a+v*2.14,5.81,swell);
+   spark(lead,Z,.021*charge,.14*charge,ivory,charge);
+   emit.push([shot.a,charge])
+  }
   illuminate(at(f,.08,.2,-.36),jade,opacity*(2.1+glow));
   fx.sealDisc(o,X,Y,r*.96,.78*opacity,t*.62,.70);
   for(const [depth,radius,color,width] of [[-.01,.65,gold,.011],[.01,.77,mint,.019],[.065,.91,jade,.043],
@@ -78,9 +97,11 @@ function makeSwordPainter(fx){
    const h=(long?1.12:.83)*(.36+.64*show),float=.036*sin(t*3+i*TAU/9);
    const p=o.clone().addScaledVector(dir,r*(long?1.069:1.023)+float*.52)
     .addScaledVector(Z,float+(long?.105:0));
-   const lean=dir.clone().addScaledVector(Z,.095+.049*cos(t*2+a*6)).normalize();
+   let flare=0;
+   for(const [angle,strength] of emit)flare=max(flare,strength*ramp(.973,.999,cos(a-angle)));
+   const lean=dir.clone().addScaledVector(Z,.095+.049*cos(t*2+a*6)+.24*flare).normalize();
    // Edge-on guards allow the jade blades to be densely packed.
-   blade(p,lean,Z,h,0,show,.48+.25*sin(i*.71+t*7),.94+.16*sin(t+i*.35));
+   blade(p,lean,Z,h,.46*flare,show,.48+.25*sin(i*.71+t*7)+1.22*flare,.94+.16*sin(t+i*.35));
    const root=o.clone().addScaledVector(dir,r*.647).addScaledVector(Z,-.068);
    path([root,p],.009,long?ivory:gold,.83*show);
    if(long){
@@ -91,8 +112,8 @@ function makeSwordPainter(fx){
     if(!(i%12)){
      flash(tip,X,Y,.12+.05*glow,ivory,.73*show);
      const tip2=o.clone().addScaledVector(radial(X,Y,a+.46),r*1.27);
-     thunder.arc([tip,tip.clone().lerp(tip2,.5).addScaledVector(dir,.09),tip2],
-       .006,.17,Math.floor(t*11)*37+i,.56*glow,1,3,2)
+     thunder.restrike([tip,tip.clone().lerp(tip2,.5).addScaledVector(dir,.09),tip2],
+       .006,.17,t,113+i,(.61+.39*flare)*glow,1,3,3)
     }
    }
   }
@@ -165,9 +186,9 @@ function makeSwordPainter(fx){
  // Both techniques begin with the same physical blade. The short holds
  // between growth pulses are intentional, including at a low frame rate.
  const rises=[.24,.44,.65,.86,1.025];
- function growth(t,sizes){
+ function growth(t,sizes,beats=rises){
   let n=1.34;
-  for(let i=0;i<rises.length;i++)n=mix(n,sizes[i],ramp(rises[i],rises[i]+.113,t));
+  for(let i=0;i<beats.length;i++)n=mix(n,sizes[i],ramp(beats[i],beats[i]+.113,t));
   return n
  }
  function bladeAura(o,dir,side,depth,h,time,light,seed){
@@ -182,24 +203,48 @@ function makeSwordPainter(fx){
    if(j<2)thunder.arc([line[0],line[3],line[7],line[10]],h*.0028,h*.046,a+j*13,.74*light,j?1:0,4,4)
   }
  }
- function cleavePose(f,t){
+ function cleavePose(f,t,floor=groundAt(f.o.x,f.o.z)){
   const h=growth(t,[1.91,2.84,4.46,11.1,37.5]);
   const raise=ramp(.10,.78,t),align=ramp(.74,1.075,t),cut=ramp(1.043,1.387,t);
-  const phi=-.77+1.08*raise+.815*align+.973*cut;
+  // When looking down, delay the dip of the point until the physical
+  // contact frame. Otherwise much of the upswing can occur underground.
+  const dip=clamp(Math.asin(clamp((floor-f.o.y)/37,-1,0))-Math.asin(clamp(f.F.y,-1,1)),0,1.27);
+  const clearance=dip*ramp(.34,1.04,t)*(1-ramp(1.205,1.391,t));
+  const phi=-.77+1.08*raise+.815*align+.973*cut-clearance;
   const side=.73+.14*raise-.25*align-1.20*cut+.067*sin(cut*Math.PI);
   const dir=axis(f,side,cos(phi),sin(phi)).normalize();
   // Raise the grip first. Carry it forward as the sword grows, then
   // follow through below the aim point to finish the diagonal stroke.
   const butt=at(f,.71+.66*raise+.50*align-.57*cut,-.39+1.43*raise-.24*align-.78*cut,
     -.62+1.4*raise+1.8*align+2.46*cut);
+  butt.y=max(butt.y,floor+.59,groundAt(butt.x,butt.z)+.83);
+  // Lift the full plane of the finishing stroke just enough to clear the
+  // highest triangle under its edge, including an upslope beyond contact.
+  if(h>3&&dir.y<.73){
+   const groundDir=V().crossVectors(UP,f.R).addScaledVector(f.R,side).normalize();
+   const reach=h*.99;
+   let slope=-1.55;
+   for(let i=1;i<=9;i++){
+    const d=i*reach/9;
+    const y=groundAt(butt.x+d*groundDir.x,butt.z+d*groundDir.z);
+    const margin=.22+.022*h*(1-i/10);
+    slope=max(slope,atan2(y+margin-butt.y,d))
+   }
+   const lift=ramp(0,.07,slope-Math.asin(clamp(dir.y,-1,1)))*ramp(.72,.96,t);
+   if(lift>0){
+    groundDir.multiplyScalar(cos(slope)).addScaledVector(UP,sin(slope));
+    dir.lerp(groundDir,lift).normalize()
+   }
+  }
   const center=butt.clone().addScaledVector(dir,.452*h);
   const tip=butt.clone().addScaledVector(dir,.99*h);
   return {butt,center,dir,h,tip}
  }
  function melee(c,t,f){
-  const v=ramp(.0,.115,t)*(1-ramp(1.255,1.61,t));
+  const v=ramp(.0,.115,t)*(1-(c.grounded?ramp(1.227,1.435,t):ramp(1.255,1.61,t)));
   if(v<.008)return;
-  const pose=cleavePose(f,t),{dir,h,center,tip}=pose;
+  const floor=groundAt(f.o.x,f.o.z);
+  const pose=cleavePose(f,t,floor),{dir,h,center,tip}=pose;
   const edge=perpendicular(dir,f.R),right=perpendicular(edge,dir);
   const heat=ramp(.24,1.07,t),turn=.2+1.02*ramp(.7,1.05,t);
   blade(center,dir,edge,h,.061,v,3+heat,turn,.74*v);
@@ -213,7 +258,7 @@ function makeSwordPainter(fx){
    flash(tip,right,edge,h*.19*(1-age),ivory,v)
   }
   if(t>.81){
-   const history=u=>cleavePose(f,clamp(t-.328*u,.79,1.387));
+   const history=u=>cleavePose(f,clamp(t-.328*u,.79,1.387),floor);
    const sweep=v*ramp(.84,1.117,t);
    fx.crescent(history,sweep);
    for(let j=0;j<5;j++){
@@ -233,58 +278,166 @@ function makeSwordPainter(fx){
    }
   }
  }
+ // The local Y axis runs from pommel to point. Keep it parallel to the
+ // aim ray. Offsetting the grip reveals the blade in shoulder perspective.
  function throwPose(f,t){
-  const h=growth(t,[1.96,2.65,3.52,6.66,33]);
-  const amount=ramp(.92,1.264,t);
-  // Four complete revolutions, then the point pitches out of the plane
-  // of the spin. Align towards the target before the final growth step.
-  const spin=.51+TAU*4*clamp(t/1.03);
-  const pitch=.831*ramp(.89,1.208,t);
-  const dir=axis(f,cos(spin)*cos(pitch),sin(spin)*cos(pitch),sin(pitch)).normalize();
-  const butt=at(f,1.34+.81*ramp(.21,.81,t)-.69*amount,.73+.87*ramp(.13,.81,t)-1.16*amount,-.77+3.97*amount);
-  const center=butt.clone().addScaledVector(dir,h*(.454*ramp(.91,1.127,t)));
+  const h=growth(t,[1.96,2.65,3.52,6.66,HURL.length],HURL.rises);
+  const charge=ramp(.18,1.19,t),lift=ramp(.12,.68,t);
+  const range=clamp(orbit.range,.53,1.42);
+  const lateral=range*min(1,cam.aspect/.86);
+  const butt=at(f,(3.95+1.94*charge)*lateral,
+   (1.78+.33*lift+.82*charge)*range,(-1.53+1.78*ramp(.81,HURL.windup,t))*range);
+  const dir=f.F;
+  const center=butt.clone().addScaledVector(dir,h*.46);
   return {center,h,dir,butt}
+ }
+ function throwSpin(t){
+  const u=t/HURL.windup;
+  // Carry the same angular velocity across release, without a phase reset.
+  return .42+TAU*HURL.turns*(u<=1?u*(.79+.21*u):1+1.21*(u-1))
+ }
+ function spinWake(o,dir,side,depth,h,t,v){
+  // The two quillons describe short arcs around the long axis. Turquoise
+  // and gold stay on opposite sides, so the roll reads even from the rear.
+  const angle=throwSpin(t);
+  const giant=ramp(2,HURL.length,h);
+  const radius=mix(.073,.062,giant);
+  const guard=o.clone().addScaledVector(dir,(-.233-.227*.69*giant)*h);
+  // A jade centre with a gilded rim marks the rear of the rotating grip.
+  const pommel=o.clone().addScaledVector(dir,-.464*h);
+  if(giant>.021){
+   arc(pommel,side,depth,h*.012,h*.00077,gold,giant*v*.66);
+   for(let j=0;j<3;j++){
+    const a=-angle+j*TAU/3;
+    arc(pommel,side,depth,h*.015,h*.00058,mint,giant*v*.79,a,.97,swell)
+   }
+  }
+  const hand=(a,r)=>radial(side,depth,-a).multiplyScalar(r);
+  for(let i=0;i<2;i++){
+   const a=angle+i*Math.PI,c=i?ivory:jade;
+   const track=curve(19,u=>guard.clone().add(hand(a-1.92*u,h*(radius+.012*u))));
+   path(track,h*.0056,c,.98*v,taper);
+   path(track,h*.012,i?gold:cold,.33*v,taper);
+   spark(track[0],hand(a+Math.PI*.5,1),.0041*h*v,.011*h,c);
+   for(let j=0;j<8;j++){
+    const u=(t*2.84+rng(j+51*i))%1;
+    const radialDir=hand(a-u*2.39,1);
+    const p=guard.clone().addScaledVector(radialDir,h*(radius+u*(.031+.027*rng(j+19))))
+     .addScaledVector(dir,h*(rng(j+7)-.52)*u*.17);
+    spark(p,hand(a-u*2.39+.5*Math.PI,1),h*.0018*(1-u)*v,h*.0072*(1-u),c,v)
+   }
+   const helix=curve(34,u=>guard.clone().addScaledVector(dir,((.748+.157*giant)*u-.013)*h)
+    .add(hand(a-u*8.36,h*((radius+.004)*(1-u)+.024*swell(u)))));
+   path(helix,h*.004,i?gold:mint,.76*v,swell);
+   if(i===0)thunder.restrike([helix[0],helix[9],helix[17],helix[26],helix[34]],h*.0024,h*.037,
+      t,47,.91*v,1,4,5)
+  }
+ }
+ // Each growth beat draws a ring of sparks inward. Their paths are
+ // deterministic so retiming the wind-up also retimes the infall.
+ function drawCharge(butt,dir,R,U,h,t,opacity){
+  const base=.33+h*.092;
+  for(let i=0;i<HURL.rises.length;i++){
+   const phase=(t-HURL.rises[i]+.065)/.325;
+   if(phase<0||phase>=1)continue;
+   const center=butt.clone().addScaledVector(dir,h*(.084+.69*phase));
+   const rad=base*(1.67-.87*phase);
+   const life=opacity*swell(phase);
+   const along=t*2.17+i*1.67;
+   const goldBeat=i%2===0;
+   for(let j=0;j<3;j++){
+    const a=along+j*TAU/3-i*phase;
+    arc(center,R,U,rad,h*.0017+.005,goldBeat?gold:cold,life*.67,a,1.84,swell);
+   }
+   for(let j=0;j<13;j++){
+    const key=i*89+j*3,a=along+.79*phase+2.39996*j;
+    const outward=radial(R,U,a);
+    const p=center.clone().addScaledVector(outward,rad*(.72+.64*rng(key)))
+     .addScaledVector(dir,(rng(key+1)-.5)*base*2);
+    const drop=dir.clone().addScaledVector(outward,-.47);
+    const w=base*(.006+.015*rng(key+2))*life;
+    spark(p,drop,w,w*5.7,j%3?ivory:jade,life)
+   }
+  }
+ }
+ // The launch leaves two rolled fronts at the casting point and a series
+ // of subtler wakes downstream. Their anchors do not follow the camera.
+ function breakAir(s,d,age,remain){
+  const {R,U}=s.f,dir=s.launch;
+  if(age<.74){
+   const fade=1-ramp(.065,.74,age);
+   const size=min(1,s.length/36);
+   for(let i=0;i<2;i++){
+    const q=(age-i*.084)/(.64-i*.115);
+    if(q<0||q>=1)continue;
+    const u=1-(1-q)**3;
+    const o=s.start.clone().addScaledVector(dir,(5+i*5+14*u)*size);
+    const r=(.94+u*(8.61-2.16*i))*size;
+    fx.pressure(o,dir,r,r*.76,q,i?.82:.06,(1-.44*i)*1.14*(1-q*q)*remain);
+    for(let k=0;k<3;k++){
+     const a=k*TAU/3+q*.9+i;
+     arc(o,R,U,r*(.91-.08*i),r*.009,k===i?gold:mint,fade*.84,a,1.41,swell)
+    }
+   }
+   // The eye can follow a brief echo while the real blade has already
+   // travelled tens of metres. This fades before reaching the first wake.
+   if(age<.265&&d>35&&age>.001){
+    const a=age/.265;
+    const center=s.start.clone().addScaledVector(dir,HURL.length*.46+11*a*a);
+    fx.phantom(center,dir,HURL.length,1.28,.58*(1-a)**2,.085,U,throwSpin(HURL.windup+age*.32),5.94)
+   }
+   for(let k=0;k<62;k++){
+    const u=(age-.105*rng(k*3+1))*(1.57+.92*rng(k+15));
+    if(u<=0||u>=1)continue;
+    const dirOut=radial(R,U,2.39996*k+u*.63);
+    const offset=(1.22+(.21+.93*rng(k+41))*9.4*(1-(1-u)**2))*size;
+    const m=dirOut.clone().addScaledVector(dir,1.4+u*5).normalize();
+    const p=s.start.clone().addScaledVector(dir,size*(3+u*(7+32*rng(11*k))))
+     .addScaledVector(dirOut,offset);
+    const width=(.009+.039*rng(k+67))*(1-u)*size;
+    spark(p,m,width,width*(4+19*u),k%4?mint:gold,fade);
+    if(k%7===0)path([p,p.clone().addScaledVector(m,-.41-2.9*u)],width*1.36,ivory,fade,taper)
+   }
+  }
+  for(const [i,at] of [56,129,245,412,565].entries()){
+   if(d<at)break;
+   const q=(age-(at-s.reach)/(518+s.speed))/.53;
+   if(q<0||q>=1)continue;
+   const origin=flightPath(s,at),forward=flightPath(s,at+1).sub(origin).normalize();
+   const r=(.076+.23*sqrt(q))*at;
+   fx.pressure(origin,forward,r,r*.92,q,.12+.19*(i%2),.92*remain*(1-q));
+  }
  }
  function ranged(c,t,f){
   if(!c.shots.length){
-   const {center,dir,h}=throwPose(f,t);
-   const appear=ramp(0,.112,t);
-   const face=radial(f.F,f.R,ramp(.85,1.1,t)*1.57);
-   const side=perpendicular(dir,face),depth=perpendicular(side,dir);
-   blade(center,dir,face,h,0,appear,3+ramp(.24,1.13,t),t*4.32,.72*appear);
+   const {center,dir,h,butt}=throwPose(f,t);
+   const appear=ramp(0,.112,t),turn=throwSpin(t);
+   blade(center,dir,f.U,h,0,appear,5+ramp(.24,1.13,t),turn,.64*appear);
    illuminate(at(f,.97,.9,.22),mint,4.5*appear);
-   bladeAura(center,dir,side,depth,h,t,appear,47);
-   const trace=appear*(1-ramp(.88,1.094,t));
+   spinWake(center,dir,f.R,f.U,h,t,appear);
+   drawCharge(butt,dir,f.R,f.U,h,t,appear);
+   const trace=appear*(1-ramp(.77,1.014,t));
    if(trace>0){
-    for(let j=0;j<8;j++){
-     const u=(j+1)/9,pose=throwPose(f,t-.088*u);
-     fx.phantom(pose.center,pose.dir,pose.h,pose.h*.037,trace*.43*(1-u),.08,face,0,.72)
+    const p=butt.clone().addScaledVector(dir,h*.32);
+    const r=.46+.176*h;
+    fx.sealDisc(p,f.R,f.U,r,.51*trace,turn*.19,.28);
+    for(let j=0;j<3;j++){
+     arc(p,f.R,f.U,r*(1.1-.144*j),r*.022,j?jade:ivory,.79*trace,-turn+j*TAU/3,1.61,swell)
     }
-    for(const sign of [-1,1]){
-     const spiral=curve(26,u=>{
-      const q=throwPose(f,t-.158*u);
-      return q.center.clone().addScaledVector(q.dir,sign*q.h*.529)
-     });
-     path(spiral,h*.019,sign<0?jade:ivory,.91*trace,taper);
-     path(spiral,h*.048,cold,.27*trace,taper);
-     spark(spiral[0],dir,h*.033*trace,h*.066,ivory)
-    }
-    const p=center.clone().addScaledVector(f.F,-.16);
-    arc(p,f.R,f.U,h*.61,.013*h,ivory,.49*trace,t*5,TAU*.87,swell);
-    fx.sealDisc(p,f.R,f.U,h*.574,.41*trace,t*1.5);
    }
    return
   }
-  const s=c.shots[0],d=s.distance,h=33,remain=1-ramp(0,.55,T-s.endTime);
+  const s=c.shots[0],d=s.distance,h=HURL.length,remain=1-ramp(0,.55,T-s.endTime);
   if(remain<.01||d<.01)return;
-  const orientation=v=>flightPath(s,v).sub(flightPath(s,max(0,v-32.65))).normalize();
-  const dir=orientation(d);
+  const orientation=v=>flightPath(s,v).sub(flightPath(s,max(0,v-h))).normalize();
+  const dir=s.length<=h?s.launch:orientation(d);
   const side=perpendicular(dir,s.f.U),depth=perpendicular(side,dir);
   const core=s.tip.clone().addScaledVector(dir,-h*.54);
   const a=1-ramp(0,.12,T-s.endTime),age=T-s.born;
   if(a>.01&&d>31){
-   blade(core,dir,depth,h,.076,a,4,age*5.7+.81,.84*a);
-   bladeAura(core,dir,side,depth,h,t,.76*a,42)
+   const time=HURL.windup+age;
+   blade(core,dir,depth,h,.076,a,6,throwSpin(time),.84*a);
+   spinWake(core,dir,side,depth,h,time,.89*a)
   }
   // Each echo lags by a fixed travelled distance. Its point and guard
   // follow the same arc the solid blade swept a moment earlier.
@@ -298,20 +451,14 @@ function makeSwordPainter(fx){
    if(head<31)break;
    const tangent=orientation(head),k=1-j/14;
    const point=flightPath(s,head).addScaledVector(tangent,-h*.54);
-   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,j*.41,1.17)
+   fx.phantom(point,tangent,h*(.85+.15*k),h*.041*k,remain*(.05+.55*k),.07,s.f.U,throwSpin(HURL.windup+age-(d-head)/(518+s.speed)),5.5)
   }
   for(let i=0;i<3;i++){
    const strand=curve(36,u=>edge(u).addScaledVector(radial(side,depth,i*TAU/3+u*9+t*5.4),(.49+u*2.19)*swell(u)));
    path(strand,.13,i%2?mint:cold,.68*remain,swell);
-   thunder.arc(strand.filter((p,k)=>k%6===0),.068,min(2.48,.016*l),Math.floor(t*12)*139+i,remain*.76,i%2,4,4)
+   thunder.restrike(strand.filter((p,k)=>k%6===0),.073,min(3.79,.023*l),age,414+i,remain*.87,i%2,4,6)
   }
-  if(age<.52){
-   const launchSide=perpendicular(s.launch,s.f.U),launchUp=perpendicular(launchSide,s.launch);
-   for(let i=0;i<3;i++){
-    const o=s.start.clone().addScaledVector(s.launch,6+i*2.8+age*16);
-    arc(o,launchSide,launchUp,(.81+age*17)*(1-i*.13),.044,i?cold:ivory,.69*(1-age/.52),age*7+i,5.62,swell)
-   }
-  }
+  breakAir(s,d,age,remain)
  }
  const array=makeDaGeng(fx,{axis,at,radial,curve,arc,flash,swell,taper});
  function crystal(c,t){
@@ -334,16 +481,62 @@ function makeSwordPainter(fx){
   arc(p,a,radial(b,f.F,.9),radius*1.62,radius*.047,0xc273ff,.95);
   flash(p.clone().addScaledVector(f.F,-radius),a,b,radius*.65,0xffc5ff,.86)
  }
+ function drawStroke(stroke,t,seed){
+  const {mark,span}=stroke,n=mark.length;
+  const lead=ramp(0,.174,t),end=min(n,2+Math.floor(lead*(n-2)));
+  const fade=1-ramp(.19,.84,t);
+  const scale=min(span,6+.9*mark[n>>1].distanceTo(player.pos));
+  if(fade>.01){
+   const track=[];
+   for(let i=0;i<end;i++){
+    const p=mark[i];
+    const rise=p.y<.01?.089:.14;
+    track.push(p.clone().addScaledVector(UP,rise+.13*fade))
+   }
+   path(track,scale*.023,0x064f64,.84*fade,swell);
+   path(track,scale*.0119,mint,fade,swell);
+   path(track,scale*.005,ivory,fade,swell);
+   if(t<.24)flash(track[end-1],EAST,UP,scale*.109*(1-t/.24),ivory,fade);
+   if(t<.49){
+    const points=track.filter((p,i)=>!(i%7));
+    points.push(track[end-1].clone().addScaledVector(UP,.18));
+    thunder.arc(points,scale*.0028,scale*.078,seed+Math.floor(t*8),fade*.88,1,4,5)
+   }
+   for(let i=0;i<46;i++){
+    const u=rng(seed+i*19),age=(t-.167*u)*1.84;
+    if(age<=0||age>=1)continue;
+    const p=mark[Math.floor((n-1)*u)],dir=radial(EAST,FRONT,i*2.4);
+    const lift=.04+.23*rng(i+11);
+    const v=dir.multiplyScalar(.035+.12*rng(i+32)).addScaledVector(UP,lift);
+    const q=p.clone().addScaledVector(v,scale*(1-(1-age)**3));
+    q.y+=.15-scale*.19*age*age;
+    v.multiplyScalar(3*(1-age)**2).addScaledVector(UP,-age*.38);
+    spark(q,v,scale*.0027*(1-age),scale*.015*(1-age),i%4?ivory:mint)
+   }
+  }
+  for(let j=0;j<=6;j++){
+   const u=(j+.3)/6.6,age=(t-.165*u)/.83;
+   if(age<=0||age>=1||j===3)continue;
+   const p=mark[Math.floor((n-1)*u)],id=seed+j*17;
+   const size=scale*(.067+.046*rng(id));
+   if(p.y<.01)splash(p,size,age,id);
+   else fx.ground.burst(p,size,age,id,region(p))
+  }
+ }
  function impact(effect,t){
   if(effect.type==='chain'){
    if(t<.43)thunder.arc([effect.point,effect.end],effect.size*.011,effect.size*.16,effect.seed+Math.floor(t*12),1-t/.43,1,5,6);
    return
   }
   const {point:p,f,heavy,seed,type}=effect;
+  if(effect.stroke)drawStroke(effect.stroke,t,seed);
   // The hit radius stays physical. Keep local spray and flash readable
   // even when the player casts straight down at their feet.
   const r=effect.array?min(effect.size,1.4+.21*p.distanceTo(player.pos)):effect.size;
   const water=type==='water',gem=type==='crystal',earth=type==='land'||type==='stone';
+  const zone=type==='land'?region(p):0;
+  if(zone)fx.ground.burst(p,min(r*(heavy?1.12:1.23),1.13+.196*p.distanceTo(player.pos)),
+    t/(heavy?1.16:effect.array?1.04:.9),seed,zone);
   const t1=t/(heavy?1.15:water?.94:.65);
   if(t1>=1)return;
   const k=1-t1,burst=1-k**3;
@@ -380,7 +573,7 @@ function makeSwordPainter(fx){
    if(water||earth||gem)q.y-=size*(water?2.55:.65)*t1*t1;
    if(q.y<0)continue;
    const w=size*k*(.004+.014*rng(id+7))*(heavy?.59:1),color=i%4===0?ivory:i%5===1?white:accent;
-   if((earth||(gem&&!heavy))&&i<(heavy?38:20)){
+   if((type==='stone'||zone===2||(gem&&!heavy))&&i<(heavy?38:20)){
     const up=radial(X,Y,i*2.27+t*(9+rng(id)*7)).addScaledVector(f.F,sin(i+t*12)).normalize();
     jewel(q,up,w*(earth?2.12:1.45),w*(earth?3.1:4.6),t*14+i*.17,earth)
    }

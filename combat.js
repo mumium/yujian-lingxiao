@@ -10,7 +10,7 @@ const swordArts=(()=>{
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
  const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
  const approach=V();
- const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0};
+ const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0,stream:0};
  let pointer=null,practiceStart=null,shattered=0,lastImpactSound=-1;
  for(const skill of skills){
   skill.button=$(skill.id);skill.gauge=skill.button.querySelector('.recharge');skill.until=0;
@@ -156,8 +156,11 @@ const swordArts=(()=>{
    if(!heavy)foley.play('hit',.17,1.13+.2*rng(seed));
    if(!crystals.length){$('practice').setAttribute('aria-pressed','false');notify('灵晶尽破　·　再按 T 试剑',1.15)}
   }
-  if(type!=='crystal'||heavy||!broken)impacts.push({point,f,size,type,born:T,heavy,seed,array:all});
-  if(type!=='air'||heavy)burstSound(heavy,type)
+  if(type!=='air'||heavy)burstSound(heavy,type);
+  if(type==='crystal'&&!heavy&&broken)return;
+  const event={point,f,size,type,born:T,heavy,seed,array:all};
+  impacts.push(event);
+  return event
  }
  function cast(k){
   if(!ready||paused||rift.castingLocked(player)||skills[k].until>T+.00001)return;
@@ -170,7 +173,7 @@ const swordArts=(()=>{
   casts.push(c);summonSound(k);
   if(k===3){
    const f=frame(p),target=inSight(f,690)[0];
-   if(target)pace(c,p,target.point,1.26,.54)
+   if(target)pace(c,p,target.point,HURL.windup,.54)
   }
   if(k===2)anchorArray(c,p);
  }
@@ -214,7 +217,7 @@ const swordArts=(()=>{
   const f=frame(p),i=c.serial++,lane=i%4,reach=giant?640:568;
   const list=inSight(f,reach),target=list[giant?0:i%max(1,list.length)];
   const a=paint.spoke(c.phase,lane);
-  const pose=giant?paint.throwPose(f,1.264):null;
+  const pose=giant?paint.throwPose(f,HURL.windup):null;
   const start=giant?pose.butt:paint.streamOrigin(f,a);
   const dest=target?target.point.clone():offset(f,0,0,reach);
   // The near set is reused only while position and aim remain valid.
@@ -229,8 +232,8 @@ const swordArts=(()=>{
     speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
   c.shots.push(s);
   if(giant){
-   s.reach=min(32.65,s.length);
-   s.launch=dest.clone().sub(start).normalize().lerp(pose.dir,ramp(36,102,s.length)).normalize();
+   s.reach=min(HURL.length,s.length);
+   s.launch=pose.dir.clone();
    s.release=start.clone().addScaledVector(s.launch,s.reach);
    const direct=dest.clone().sub(s.release).multiplyScalar(1/max(.001,s.length-s.reach));
    s.swerve=s.launch.clone().sub(direct);
@@ -242,7 +245,7 @@ const swordArts=(()=>{
   if(s.endTime!==Infinity)return;
   const t=T-s.born;
   const delay=.17;
-  const distance=min(s.length,s.giant?32.65+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
+  const distance=min(s.length,s.giant?s.reach+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
   const q=paint.flightPath(s,distance);
   const impact=trace(s.tip,q,s.solids,true);
   if(impact||distance>=s.length){
@@ -270,6 +273,29 @@ const swordArts=(()=>{
   }
   s.distance=distance;s.tip.copy(q)
  }
+ // Sample a diagonal stroke against the same height field used by the
+ // collision ray. Once hit, the furrow stays fixed even if the rider turns.
+ function surfaceStroke(point,f,solids){
+  const span=clamp(point.distanceTo(f.o)*1.21,5,32);
+  const ahead=V().crossVectors(UP,f.R).normalize();
+  const mark=[];
+  for(let i=0;i<=40;i++){
+   const u=i/40,v=u-.5;
+   const p=point.clone().addScaledVector(f.R,-span*.93*v)
+    .addScaledVector(ahead,span*(-.64*v-.29*v*v));
+   p.y=groundAt(p.x,p.z);
+   if(p.distanceTo(f.o)>38.01)continue;
+   // Do not carry the effect through a wall. The contact itself still
+   // owns the hit, so successive sprays never deal additional damage.
+   if(mark.length&&solids.length&&i%5===0){
+    const q=mark.at(-1);
+    const block=trace(q.clone().addScaledVector(UP,.42),p.clone().addScaledVector(UP,.42),solids);
+    if(block?.kind==='stone')break
+   }
+   mark.push(p)
+  }
+  return mark.length>4?{mark,span}:null
+ }
  function slash(c,p){
   // The melee hit volume stops at the fist-to-tip arc. There is no distant
   // projectile. A blocked arc hits the terrain or roof in front of the rider.
@@ -282,7 +308,9 @@ const swordArts=(()=>{
    return along>=0&&along<=38+gem.size&&abs(rel.dot(f.R))<=3.3+along*.21+gem.size&&
       abs(rel.dot(f.U))<=6+gem.size&&!trace(f.o,gem.point,solids)
   }
-  hit(point,f,clamp(.259*d,1.03,10.7),contact?.kind||'air',true,373,false,inArc);
+  const strike=hit(point,f,clamp(.259*d,1.03,10.7),contact?.kind||'air',true,373,false,inArc);
+  c.grounded=strike.type==='land'||strike.type==='water';
+  if(c.grounded)strike.stroke=surfaceStroke(point,f,solids);
   foley.play('bolt',.31,.91,.22,.04);rushSound(540,63,.56,.28)
  }
  // Short metal rubs and glancing contacts, alternating across the stereo
@@ -351,14 +379,15 @@ const swordArts=(()=>{
    }
   }else{
    const ranged=c.kind===3;
-   while(c.stage<paint.rises.length&&t>=paint.rises[c.stage]){
+   const rises=ranged?HURL.rises:paint.rises;
+   while(c.stage<rises.length&&t>=rises[c.stage]){
     const i=c.stage++;
     foley.play(i%2?'draw':'pass',(ranged?.15:.23)+i*.036,1.28-.116*i,.15+i*.097);
     if(i===4)foley.play('cleave',.43,.86,.36)
    }
    if(ranged){
     if(t<1.02&&c.chimes<1){foley.play('friction',.12,1.12,.53,.31);c.chimes++}
-    if(t>=1.264&&!c.serial)shoot(c,p,true)
+    if(t>=HURL.windup&&!c.serial)shoot(c,p,true)
    }else{
     if(!c.serial&&t>=1.205){c.serial++;slash(c,p)}
     return t>1.62
@@ -400,6 +429,7 @@ const swordArts=(()=>{
     const fade=c.closed===null?1:1-ramp(0,.39,t-c.closed);
     gesture.hand=max(gesture.hand,ramp(0,.23,t)*fade);
     gesture.seal=max(gesture.seal,ramp(0,.28,t)*fade*.74);
+    gesture.stream=1;
     paint.volley(c,t,f)
    }else if(c.kind===1){
     gesture.lift=ramp(.04,.74,t)*(1-ramp(.94,1.19,t));
@@ -411,7 +441,7 @@ const swordArts=(()=>{
     gesture.seal=max(gesture.seal,ramp(0,.22,t)*(1-ramp(1.04,1.23,t)));
     gesture.hand=max(gesture.hand,ramp(.84,1.21,t)*(1-ramp(1.37,1.75,t)));
     gesture.fov+=3*ramp(.35,.95,t)*(1-ramp(1.23,1.69,t));
-    gesture.kick+=.017*exp(-abs(t-1.264)*21);
+    gesture.kick+=.017*exp(-abs(t-HURL.windup)*21);
     paint.ranged(c,t,f)
    }else{
     const look=ramp(.35,.91,c.aim.dot(f.F));

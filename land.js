@@ -213,11 +213,15 @@ function snowWind(){
   }`,`varying float light;void main(){gl_FragColor=vec4(vec3(.92,.98,1.)*light,1.);}`,{pilot:pilotU}));
  flurry.layers.set(1);flurry.frustumCulled=false;
 }
+// Strong contacts in the meadow bend living stems for one return stroke.
+// The roots remain fixed to the same terrain triangles used for flight.
+const fieldBlows={count:{value:0},events:{value:Array.from({length:5},()=>new G.Vector4())}};
 function makeFields(){
  // Clumps recycle on a world-locked grid. Plant roots sample the rendered triangle.
  const vs=`
  attribute vec3 seed;attribute float part;
  uniform sampler2D terrain;uniform vec3 pilot,course;uniform float time,reach;
+ uniform int hitCount;uniform vec4 hits[5];
  varying vec3 dye;varying float fog;
  `+floralGL+desertGL+`
  float at(vec2 p){return texture2D(terrain,(p+.5)/800.).r;}
@@ -239,6 +243,21 @@ function makeFields(){
   vec3 q=position*size;float t=q.y;
   q.xz+=t*t*(vec2(.42+.31*gust,.13)+side*sign(width)*wake*1.38);
   q.y*=1.-wake*.63;
+  if(hitCount>0){
+   vec2 bend=vec2(0.);
+   for(int i=0;i<5;i++){
+    if(i>=hitCount)break;
+    vec2 delta=p-hits[i].xy;
+    float d=length(delta),radius=hits[i].z,age=hits[i].w;
+    float a=age-d/(radius*3.2);
+    float fall=1.-smoothstep(.36,1.,d/radius);
+    float push=sin(10.8*clamp(a,0.,.58))*(1.-smoothstep(.04,.58,a));
+    bend+=delta/max(.12,d)*push*fall;
+   }
+   float lean=min(1.,length(bend));
+   q.xz+=t*bend/max(1.,length(bend))*.86;
+   q.y*=1.-.61*lean;
+  }
   vec3 worldPos=vec3(p.x,h-.025,p.y)+q;
   vec3 grass=mix(vec3(.097,.246,.109),vec3(.676,.736,.34),min(1.,position.y))*(.74+.34*seed.z+.1*gust);
   dye=part<.5?grass:part<1.5?mix(species(p),vec3(1.,.945,.77),step(.81,seed.z))*(.91+position.x*.9+position.z*.48):part<2.5?vec3(1.,.694,.21):vec3(1.,.92,.67);
@@ -295,7 +314,7 @@ function makeFields(){
   g.setAttribute('part',new G.Float32BufferAttribute(part,1));g.setAttribute('seed',new G.InstancedBufferAttribute(new Float32Array(seeds),3));g.instanceCount=count;
   const m=mesh(world,g,shader(vs,`varying vec3 dye;varying float fog;uniform vec3 haze;uniform float night;
     void main(){gl_FragColor=vec4(mix(dye*mix(vec3(1.),vec3(.43,.57,.85),night),haze,fog),1.);}`,
-    {pilot:pilotU,course:windU,reach:{value:reach},terrain:elevU},{side:G.DoubleSide}));
+    {pilot:pilotU,course:windU,reach:{value:reach},terrain:elevU,hitCount:fieldBlows.count,hits:fieldBlows.events},{side:G.DoubleSide}));
   m.layers.set(1);cam.layers.enable(1);m.frustumCulled=false;fieldMeshes.push(m)
  }
 }

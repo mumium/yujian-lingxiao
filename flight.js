@@ -281,5 +281,8 @@ function cameraPose(p){
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
  cam.fov=field+min(cast.fov,5)+cinema.fov;
  cam.updateProjectionMatrix();cam.updateMatrixWorld();
- riderDepth.value=cast.array?boom.subVectors(center,cam.position).dot(cam.getWorldDirection(probe)):0
+ // Fast flight can overtake the long tail of the last volley. Keep the
+ // ring just behind the shoulders while clearing the space up to the lens.
+ const depth=boom.subVectors(center,cam.position).dot(cam.getWorldDirection(probe));
+ riderDepth.value=cast.array?depth:cast.stream?max(0,depth-1.14):0
 }

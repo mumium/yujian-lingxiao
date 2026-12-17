@@ -151,6 +151,16 @@ const thunder=(()=>{
   const leader=age<.027?.34:0;
   return leader+strobe+.18*(1-ramp(.13,.38,age))
  }
+ // Moving contacts transport the channel. Sample new forks only after
+ // the return strokes so the leader is legible during fast rolls.
+ function restrike(points,width,spread,clock,id,energy,warmth=1,depth=4,forks=4){
+  const period=.21+.068*rng(67+id);
+  const now=clock+period*rng(19+id);
+  const cycle=Math.floor(now/period),age=now-period*cycle;
+  const key=997*cycle+id;
+  const glow=.24+.77*pulse(age,key);
+  arc(points,width,spread,key,glow*energy,warmth,depth,forks,clamp(age/.027))
+ }
  function wake(curve,t,i,power){
   const span=i===11?.283:.354;
   const clock=t+(i===11?0:.114),age=clock%span;
@@ -308,5 +318,5 @@ const thunder=(()=>{
   }
  }
  clear();
- return {arc,step,clear,end,gold,field,net,detach,wake}
+ return {arc,restrike,step,clear,end,gold,field,net,detach,wake}
 })();

@@ -1,9 +1,21 @@
 let pixelRatio=1,quality=1,frameMean=.017,adaptTime=0;
+// Use coverage samples only when both colour and depth can resolve them.
+// Dynamic resolution, high pixel counts and touch-first devices keep the
+// lighter path. The world-space strand filter is independent of MSAA.
+const edgeSamples=(()=>{
+ if(!renderer.capabilities.isWebGL2||matchMedia('(pointer:coarse)').matches)return 0;
+ const gl=renderer.getContext();
+ const supported=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[];
+ const rgba=supported(gl.RGBA8),depth=supported(gl.DEPTH_COMPONENT24);
+ return [4,2].find(n=>rgba.includes(n)&&depth.includes(n))||0
+})();
 $('native').onchange=()=>{quality=1;resize()};
 function resize(){
  const w=innerWidth,h=innerHeight;
  pixelRatio=min(devicePixelRatio,2,sqrt(8294400/(w*h)))*quality;
  renderer.setPixelRatio(pixelRatio);renderer.setSize(w,h,false);
+ const samples=$('native').checked&&canvas.width*canvas.height<=2359296?edgeSamples:0;
+ if(mainTarget.samples!==samples){mainTarget.dispose();mainTarget.samples=samples}
  mainTarget.setSize(canvas.width,canvas.height);
  for(let a of [bloomA,bloomB])a.setSize(Math.ceil(canvas.width/4),Math.ceil(canvas.height/4));
  reflection.setSize(Math.round(w*pixelRatio*.42),Math.round(h*pixelRatio*.42));

@@ -17,8 +17,10 @@ SHOTS = [
  ('skate',1,0,2.65,[(.28,'+W'),(.75,'E'),(1.26,'+Shift')],[.2,.96,1.58,2.27,2.59]),
  ('river',2,1,4.3,[(.22,'T'),(.48,'+J'),(3.53,'-J')],[.88,1.31,1.93,2.57,3.12,3.61,4.13]),
  ('slash',5,0,2.68,[(.11,'+Shift'),(.12,'T'),(.16,'-Shift'),(.47,'K')],[.72,1.14,1.38,1.55,1.62,1.76,1.93,2.43]),
- ('cast',3,0,3.38,[(.36,'U')],[.68,1.05,1.54,1.71,1.92,2.23,2.69,3.23]),
- ('dome',2,1,6.87,[(.18,'T'),(.49,'L')],[1.14,1.69,2.09,2.61,3,3.64,4.28,4.79,5.32,5.81,6.31]),
+ ('cast',3,0,3.38,[(.36,'U')],[.68,1.05,1.54,1.71,1.92,2.23,2.69,3.23,1.39,1.50,1.75,1.84]),
+ ('dome',2,1,6.87,[(.18,'T'),(.49,'L')],[1.14,1.69,2.09,2.61,3,3.64,4.28,4.79,5.32,5.81,6.31,2.77,2.84,3.96,4.11,4.42]),
+ ('ripples',1,0,2.45,[(.20,'K')],[.84,1.26,1.39,1.49,1.62,1.75,1.86,2.04,2.28]),
+ ('blossom',4,0,2.55,[(.16,'U')],[.54,1.18,1.34,1.53,1.65,1.77,1.91,2.08,2.27]),
  ('petals',4,0,2.6,[(.05,'+W'),(.77,'E'),(1.41,'+Shift')],[.43,.94,1.31,1.75,2.21,2.56]),
  ('gate',5,0,3.27,[(.03,'+W'),(.14,'+Shift')],[.08,.82,1.33,1.74,2.39,3.13]),
  ('airflow',1,0,4.1,[(.03,'E'),(.06,'+W'),(.8,'+Shift'),(2.04,'-W'),(2.04,'-Shift'),(2.24,'Space')],[.7,1.24,1.87,2.43,2.56,2.68,3.2,4.05]),
@@ -49,6 +51,8 @@ async ({audio,duration})=>{
   window.schedule=schedule;window.sceneId=id;
   reset();travelTo(area);player.night=night;lightRealm(night);
   if(id==='jade'){portrait();orbit.range=.163;setView(Math.PI-.62,.073)}
+  if(id==='ripples'){player.pos.y=6;setView(.072,-.4)}
+  if(id==='blossom'){player.pos.y=groundAt(player.pos.x,player.pos.z)+4.2;setView(.048,-.35)}
   if(id==='petals'){player.pos.y=groundAt(player.pos.x,player.pos.z)+1.64;setView(0,-.064)}
   if(id==='airflow'){player.pos.y=2.17;setView(0,-.077)}
   updateControls();wrapWorld(player.pos);clearTrails();
@@ -66,6 +70,8 @@ async ({audio,duration})=>{
    }
    if(sceneId==='skate')orbit.pitch=-.064*ramp(.01,1.12,T)+.127*ramp(1.41,2.75,T);
    if(sceneId==='river')orbit.yaw=.114*ramp(1.41,2.51,T)-.2*ramp(2.74,4.4,T);
+   if(sceneId==='ripples')orbit.pitch=-.4+.108*ramp(1.38,2.4,T);
+   if(sceneId==='blossom')orbit.pitch=-.35+.163*ramp(1.42,2.55,T);
    if(sceneId==='petals')orbit.pitch=-.064+.163*ramp(1.39,2.66,T);
    if(sceneId==='dome')orbit.yaw=.065*ramp(.86,2.22,T)-.1*ramp(2.33,4.4,T);
    if(sceneId==='airflow')orbit.pitch=-.078+.18*ramp(1.18,2.4,T)-.21*ramp(3.29,4.95,T);
@@ -139,12 +145,12 @@ def main():
              FF,'-y','-v','error','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','-',
              '-an','-vf','scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
              '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
-             '-c:v','libx264','-threads','5','-preset','fast','-crf','17','-maxrate','21M','-bufsize','30M',
+             '-c:v','libx264','-threads','5','-preset','fast','-crf','17','-maxrate','19M','-bufsize','26M',
              '-g','120','-movflags','+faststart','work/jade-video.mp4'
             ],stdin=subprocess.PIPE,creationflags=CREATION_FLAGS))
         current=0
         chapters=[';FFMETADATA1']
-        labels=dict(jade='玉冠剑修',skate='云阙仙洲',river='青竹峰云剑',slash='巨剑斩',cast='巨剑掷',dome='大庚剑阵',petals='锦花原',gate='鸣沙古关',airflow='风雷破空')
+        labels=dict(jade='玉冠剑修',skate='云阙仙洲',river='青竹峰云剑',slash='巨剑斩',cast='巨剑掷',dome='大庚剑阵',ripples='一剑分浪',blossom='剑起飞花',petals='锦花原',gate='鸣沙古关',airflow='风雷破空')
         for idx,shot in enumerate(seq):
             name,area,night,length,schedule,stills=shot
             page.evaluate("x=>playScene(x)",shot)
