@@ -5,17 +5,24 @@ const starSea=worldCells(),junks=[],orreries=[];
 // separates crests of different wavelengths. A second harmonic sharpens each
 // crest and broadens its trough. The CPU, geometry and shading share phases.
 const waveTrain=[
- [.036,.043,1.72,.31],[-.023,.087,1.27,.35],[.068,.122,.84,.42],
- [.158,.107,.59,.36],[-.095,.224,.39,.42],[.062,.366,.25,.41],[.38,.35,.15,.38]
+ [.036,.043,1.36,.29],[-.023,.087,.92,.32],[.068,.122,.72,.4],
+ [.011,.048,.84,.31],[-.053,.039,.62,.22],[.094,.057,.47,.26],
+ [.158,.107,.53,.36],[-.095,.224,.38,.41],[.062,.366,.26,.41],[.38,.35,.16,.37]
 ].map(([x,z,a,c])=>{
  const period=TAU/PERIOD;
  x=Math.round(x/period)*period;z=Math.round(z/period)*period;
  const k=hypot(x,z);
  return [x,z,a,c,sqrt(9.81*k),k]
 });
+// Two slow, periodic currents turn long straight crest lines into swells.
+// Both coordinates and their gradients are shared by the water passes.
+const currents=[[-17,24,15.31,.072],[23,11,13.48,-.053]]
+ .map(([x,z,a,w])=>[x*TAU/PERIOD,z*TAU/PERIOD,a,w]);
 function seaHeight(x,z){
  if(!oceanU.value)return 0;
  const protection=.54+.46*ramp(400,1530,hypot(localAxis(x),localAxis(z-270)));
+ const a=currents[0],b=currents[1],u=x*a[0]+z*a[1]+T*a[3],v=x*b[0]+z*b[1]+T*b[3];
+ x+=a[2]*sin(u);z+=b[2]*sin(v);
  let h=0;
  for(let i=0;i<waveTrain.length;i++){
   const [kx,kz,a,c,w]=waveTrain[i],s=sin(kx*x+kz*z-w*T);
@@ -30,6 +37,13 @@ float exposure(vec2 xz){
 }
 vec4 seaField(vec2 xz,float range){
  vec4 field=vec4(0.);
+ vec2 home=xz;
+ ${currents.map(([x,z,a,w],i)=>`
+ vec2 k${i}=vec2(${x},${z});
+ float phase${i}=dot(k${i},home)+time*(${w});
+ xz[${i}]+=${a}*sin(phase${i});
+ vec2 grad${i}=k${i}*${a}*cos(phase${i});
+ `).join('')}
  ${waveTrain.map(([x,z,a,c,w,k])=>`{
   vec2 k=vec2(${x},${z});
   float theta=dot(k,xz)-time*${w};
@@ -39,7 +53,8 @@ vec4 seaField(vec2 xz,float range){
   field.yz+=amplitude*q*(1.+${2*c}*s)*k;
   field.w+=amplitude*${k}*(s+${2*c}*(2.*s*s-1.));
  }`).join('\n')}
- return field*exposure(xz);
+ field.yz+=grad0*field.y+grad1*field.z;
+ return field*exposure(home);
 }`;
 const oceanVertex=`
 uniform float ocean,time;
@@ -77,6 +92,7 @@ function seaFrame(p){
   hull.rotation.x=atan2(bow-stern,2*reach);
   hull.rotation.z=atan2(sample(beam,0)-sample(-beam,0),2*beam)+.012*sin(T+phase)
  }
+ starCity.rotate(T);
  for(const {dial,rate} of orreries)dial.rotation.z=T*rate
 }
 function buildSea(){
@@ -141,22 +157,19 @@ function buildSea(){
    const k=i*31+seed*120,a=rng(k)*TAU,d=r*(.26+.84*rng(k+2));
    const X=d*cos(a),Z=d*sin(a),Y=rawGround(x+X,z+Z),w=2+8*rng(k+5);
    if(Y<5){
-    b.put(rockBud,i%2?0x566868:0x938675,X,Y-1,Z,w,w*.62,w*.85);
+    if(Y>=-8)b.put(shorelineStones[(i+seed)%5],0xffffff,X,Y-1,Z,w,w*.62,w*.85);
     continue
    }
-   if(i%9===0)cragPine(pines,X,Y-1,Z,1.8*w+3,k);
-   b.bar(0x503425,V(X,Y-2,Z),V(X,Y+w,Z),w*.094);
-   for(let j=0;j<3;j++){
-    const size=w*(.84-.18*j);
-    b.put(leafTuft,[0x0c443c,0x16634a,0x497839][j],X+sin(k+j)*w*.44,Y+.43*w+j*w*.32,Z+cos(k+j)*w*.34,size,size*.52,size*.9)
-   }
+   const height=1.79*w+(i%4===1?1.2:3.1);
+   if(i%3===0)cragPine(pines,X,Y-1,Z,height,k);
+   else grove(pines,X,Y-.91,Z,height,k,i%41===0&&seed<400)
   }
-  finer.push({g,mesh:b.finish(g),radius:1210});
-  if(pines.v.length)finer.push({g,mesh:pines.finish(g),radius:625});
-  if(seed>850&&seed%5===0)temple(g,0,groundAt(x,z)-1,0,min(25,r*.2),2);
+  if(b.v.length)finer.push({g,mesh:b.finish(g,cliff),radius:1120});
+  if(pines.plants)finer.push({g,mesh:pines.finish(g),radius:930});
+  if(seed>850&&seed%5===0)starCity.tower(g,0,groundAt(x,z)-1,0,min(25,r*.2),2);
   if(h>125)cloudBank(x+46,h*.65,z+42,r*.76,seed)
  }
- starHarbour();starWards();outerIsles();
+ starHarbour();starCity.curtain();starWards();outerIsles();
 }
 function starHarbour(){
  // Stacked retaining walls, covered galleries and hilltop shrines.
@@ -169,6 +182,7 @@ function starHarbour(){
   solid(mesh(g,foundation,cliff));
   // Twin rows of corbels support the upper galleries above the cliff.
   const roof=new G.CylinderGeometry(r,r*1.18,r*.14,32);
+  const tile=0xe4e0d2,gold=0xb09464,red=0xf5f4e6,ivory=0xe5e5e0;
   for(const level of [.19,.55]){
    const y=h-r*level;
    b.put(roof,tile,0,y,0);
@@ -188,9 +202,9 @@ function starHarbour(){
    b.bar(0xf2d69e,point(a).addScaledVector(UP,-2),point(a).addScaledVector(UP,.54),.38);
    b.bar(red,point(a),point(a+TAU/32),.22)
   }
-  solid(b.finish(g));
+  solid(b.finish(g,starCity.masonry));
   obstacles.push({g,x:0,z:0,y:base,top:h+2.5,r:r*1.13});
-  temple(g,0,h+.6,0,r*.74,levels)
+  starCity.tower(g,0,h+.6,0,r*.92,levels)
  }
  terrace(-87,-125,64,338,5);
  for(const s of [-1,1]){
@@ -216,9 +230,7 @@ function starHarbour(){
   quay(side*112,368,side);
   cloudBank(side*225,152,128,138,side+167)
  }
- const gate=site(0,0,319);
- temple(gate,0,0,0,57,2,true);
- bridge(0,91,291,278);
+ starCity.gate();
  for(const [i,entry] of [[-62,649,1.27,-.7],[83,614,1.48,.77],[-97,535,.86,-.4],[162,493,1.16,-.66],
    [51,425,.77,.36],[-60,223,1.18,.5],[206,230,.91,1.7],[-346,705,1.6,-.73],[390,707,.94,.18],
    [47,1033,1.12,.76],[-156,-831,1.47,.28],[563,102,1.31,.16]].entries()){
@@ -244,44 +256,58 @@ function quay(x,z,side){
  solid(b.finish(g));lamps.finish(g,lampMat);
  obstacles.push({g,x:0,z:0,y:0,top:5.4,r:12,depth:63,box:true});
  obstacles.push({g,x:side*34,z:0,y:0,top:4,r:24,depth:7,box:true});
- temple(g,0,5,0,8,1,true)
+ starCity.tower(g,0,5,0,9,1)
 }
 function sailingJunk(x,z,scale,yaw,seed){
- const g=site(x,0,z),hull=root(g),b=new Batch(),lamps=new Batch();
- g.rotation.y=yaw;hull.scale.setScalar(scale);junks.push({hull,phase:seed*2.65});
- // Raised bow and stern, a dark keel and two brass rubbing strakes.
- function rim(t,s,v){
-  const breadth=(1-.81*t*t)*(2.3+v*2.4);
-  return V(breadth*s,-1.9+v*(5.5+3.1*t**4),t*(14+v*4))
+ const g=site(x,0,z),hull=root(g),lod=new G.LOD();
+ g.rotation.y=yaw;hull.scale.setScalar(scale);hull.add(lod);
+ junks.push({hull,phase:seed*2.65});
+ // Bend spars and canvas in the same coordinates. The luff and the
+ // shrouds stay anchored. Pennants at the mastheads flutter separately.
+ const white=seed%3===1;
+ const sheet=atelier.surface('Sea silk '+white,`
+  float phase=time*2.83+modelMatrix[3].x*.018;
+  float loose=smoothstep(.46,6.6,abs(p.x));
+  float flag=step(6.6,finish)*(1.-step(7.4,finish));
+  float wave=.23*sin(phase+.42*p.y+p.z*.23)+.092*cos(.65*p.x-1.49*phase);
+  p.z+=loose*(wave+flag*.41*sin(p.x*2.3-2.4*phase));
+  p.y+=loose*.081*sin(phase+.96*p.x);
+  if(abs(finish-11.)<.45){
+   ${white?'c*=vec3(1.09,2.7,4.53);':''}
+   c*=.99+.072*sin(st.x*12.58+st.y*5.);
+   N.x+=.024*cos(st.x*93.+wave*4.);
+  }`);
+ if(!sheet.userData.silk){
+  sheet.userData.silk=true;
+  sheet.fragmentShader=sheet.fragmentShader.replace('/* glaze */',`
+   if(abs(tile-11.)<.47){
+    // Concentric brass astrolabe and eight rays dyed into the sail.
+    vec2 uv=(st-.5)*vec2(1.,1.89);
+    float d=length(uv),a=atan(uv.x,uv.y);
+    float ring=min(abs(d-.332),abs(d-.301));
+    float ray=abs(sin(4.*a))*.115*smoothstep(.021,.154,d);
+    float arm=(.16+.117*pow(abs(cos(2.*a)),8.))*(1.-smoothstep(.0,.062,ray));
+    float aa=max(.0015,fwidth(d));
+    float mark=1.-smoothstep(.004-aa,.004+aa,ring);
+    mark=max(mark,1.-smoothstep(arm-aa,arm+aa,d));
+    mark=max(mark,1.-smoothstep(.012-aa,.012+aa,abs(d-.091)));
+    mark=max(mark,(1.-smoothstep(.008-aa,.013+aa,abs(abs(st.x-.5)-.458)))*.77);
+    float seam=abs(fract(st.x*8.+.5)-.5);
+    float linen=1.-.21*(1.-smoothstep(.0,.032+aa,seam))*(1.-smoothstep(.001,.014,aa));
+    vec3 paint=mix(base,vec3(${white?'.47,.079,.031':'.96,.594,.19'}),mark*.834);
+    float back=sat(dot(-N,L));
+    vec3 sail=paint*(diffuse*.89+vec3(1.,.77,.49)*(.23+back*.55)*mix(1.,.29,night));
+    gl_FragColor.rgb=mix(sail*linen,pow(haze,vec3(2.2)),mist());
+   }`)
  }
- for(const s of [-1,1]){
-  b.put(surface(32,6,(u,v)=>rim(2*u-1,s,v).toArray()),0x572517,0,0,0);
-  for(let i=0;i<24;i++){
-   const a=i/12-1,c=a+1/12;
-   for(const f of [.67,.97,1.18])b.bar(f===.67?red:gold,rim(a,s,f),rim(c,s,f),f===1.18?.075:.135);
-   b.bar(wood,rim(a,s,1),rim(a,s,1.2),.093)
-  }
-  b.bar(gold,rim(s,1,1),rim(s,-1,1),.14)
+ for(let i=0;i<3;i++){
+  const level=root(lod);
+  const ship=mesh(level,atelier.geometry('junk','keel',i),atelier.surface('Cedar and brass'));
+  const rig=mesh(level,atelier.geometry('junk','rig',i),sheet);
+  if(i===2){solid(ship);solid(rig)}
+  lod.addLevel(level,[0,96,225][i]*scale,.12)
  }
- b.put(surface(28,2,(u,v)=>rim(u*2-1,2*v-1,1).toArray()),0xab6637,0,0,0);
- b.box(wood,0,6.2,10,6,4.4,6.6);b.box(tile,0,8.6,10,7.9,.7,8.4);
- for(const s of [-1,1])for(let j=0;j<5;j++)lamps.box(0xffb554,3.04*s,6.8,7.8+j*1.1,.16,1.6,.75);
- for(const [mast,H,W] of [[-8,21,8],[2,30,12],[12,16,6]]){
-  b.bar(wood,V(0,3,mast),V(0,H+5,mast),.25);
-  for(const s of [-1,1])b.bar(0x4e2820,V(0,H+3,mast),rim(mast/20,s,1),.052);
-  const panel=(u,v)=>{
-   const span=W*(.87+.27*sin(v*3.6)-.29*v**4);
-   return V((u-.36)*span-v*v*2.4,6+v*(H-5)+u*(1.9+3.1*v),mast-2.4*sin(u*Math.PI)-.32*sin(v*8*Math.PI)+u*2.7)
-  };
-  b.put(surface(12,32,(u,v)=>panel(u,v).toArray()),seed%3===1?0xffc37a:0xbf3718,0,0,0);
-  for(let j=0;j<=8;j++)for(let k=0;k<8;k++)
-   b.bar(j===0||j===8?gold:0x70361c,panel(k/8,j/8),panel((k+1)/8,j/8),.09);
-  for(let s of [0,1])for(let j=0;j<8;j++)b.bar(gold,panel(s,j/8),panel(s,(j+1)/8),.083);
-  b.put(surface(12,2,(u,v)=>[u*6,H+4.8-v*1.6-u*.6,mast+sin(u*8)*u*.6]),red,0,0,0);
-  lamps.put(ico,0xffb238,0,H+5,mast,.42,.68,.42)
- }
- solid(b.finish(hull));lamps.finish(hull,lampMat);
- for(const d of [-10,0,10])obstacles.push({g,x:sin(yaw)*d*scale,z:cos(yaw)*d*scale,y:0,r:5.4*scale,top:(d===0?34:d<0?26:21)*scale})
+ for(const d of [-10,0,10])obstacles.push({g,x:sin(yaw)*d*scale,z:cos(yaw)*d*scale,y:0,r:5.4*scale,top:(d===0?36:d<0?27:24)*scale})
 }
 function skyDial(x,y,z,r){
  const g=site(x,y,z);
@@ -307,14 +333,15 @@ function skyDial(x,y,z,r){
 // Staggered hillside wards. Each ward shares its draw calls, while each
 // house keeps its own foundation and collision volume on the slope.
 function starWards(){
+ const ivory=0xdfdfd6,wood=0xe9e2d1,red=0xbcbfb9,gold=0xab8656,tile=0x455866;
  const eaves=surface(12,8,(u,v)=>{
   const x=u*2-1,z=v*2-1;
   const h=1-max(abs(z),max(0,abs(x)-.36)/.64);
-  return [x,.51*h*h+.21*x**6*z**4,.71*z]
+  return [x,.47*h,.71*z]
  });
  const ridge=surface(12,1,(u,v)=>{
   const x=2*u-1;
-  return [x,.21*x**6-v*.051,.713]
+  return [x,-v*.051,.713]
  });
  const back=new G.Quaternion().setFromAxisAngle(UP,Math.PI);
  let seed=411;
@@ -337,7 +364,7 @@ function starWards(){
    const floors=rng(k+778)>.68?2:1;
    // Terraces step down into the rock with open timber galleries.
    const depth=(y-base)/w;
-   box(b,0x344652,0,-depth*.5,-.16,1.42,depth,.72);
+   box(b,0x898780,0,-depth*.5,-.13,1.53,depth,.94);
    for(let j=0;j<5;j++)box(b,wood,(j-2)*.37,-depth*.5,.46,.074,depth,.082);
    for(let t=-.21;t>-depth;t-=.71){
     box(b,red,0,t,.44,1.65,.11,.18);
@@ -351,29 +378,32 @@ function starWards(){
    box(b,ivory,0,0,0,1.8,.08,1.23);
    for(let f=0;f<floors;f++){
     const h=f*.71,top=h+.66;
-    box(b,f?red:wood,0,h+.32,0,1.34,.63,.83);
-    b.put(eaves,tile,...pt(0,top,0).toArray(),w,w,w,q);
+    box(b,f?wood:i%4?0xe6e0cf:0xd5c1a9,0,h+.32,0,1.34,.63,.83);
+    if(f===floors-1)b.put(eaves,[tile,0x536776,0x955c40,0x865744,0x647376][k%5],...pt(0,top,0).toArray(),w,w,w,q);
     for(const s of [-1,1]){
      b.put(ridge,gold,...pt(0,top,0).toArray(),w,w,w,s>0?q:q.clone().multiply(back));
      box(detail,red,0,h+.54,.54*s,1.68,.095,.09);
      box(detail,gold,0,h+.49,.54*s,1.7,.022,.1);
      for(let j=-2;j<=2;j++){
-      box(lanterns,j%2?0xffbd66:0xed9549,j*.256,h+.31,.422*s,.18,.31,.019);
-      box(detail,wood,j*.256,h+.31,.436*s,.022,.32,.016)
+      const u=j*.256;
+      box(b,0x25364a,u,h+.32,.421*s,.167,.338,.024);
+      if((k+j+f)%3!==0)box(lanterns,0xffcd8c,u,h+.31,.438*s,.095,.232,.016);
+      box(detail,wood,j*.256,h+.31,.455*s,.022,.32,.016)
      }
      for(const l of [-1,1]){
       box(detail,red,.717*l,h+.3,.53*s,.062,.59,.063);
-      detail.bar(gold,pt(.67*l,top+.032,s*.49),pt(l*1.045,top+.27,.74*s),.022*w);
+      detail.bar(gold,pt(.67*l,top+.032,s*.49),pt(l*.932,top+.015,.694*s),.022*w);
       lanterns.put(ico,0xff7321,...pt(.871*l,top-.06,.61*s).toArray(),.06*w,.102*w,.06*w)
      }
     }
    }
-   box(b,gold,0,floors*.71+.46,0,.85,.069,.079);
+   box(b,gold,0,floors*.71+.412,0,.85,.052,.079);
+   if(k%3===1)box(b,ivory,.43,floors*.71+.31,.22,.19,.69,.153);
    obstacles.push({g,x,z,y:base,top:y+(floors*.71+.48)*w,r:w*.84})
   }
   if(b.v.length){
-   solid(b.finish(g));lanterns.finish(g,lampMat);
-   finer.push({g,mesh:detail.finish(g),radius:800})
+   solid(b.finish(g,starCity.masonry));lanterns.finish(g,lampMat);
+   finer.push({g,mesh:detail.finish(g,starCity.masonry),radius:2.05*r+16*size})
   }
  }
  for(const [d,n,w] of [[264,53,13],[189,40,11],[128,28,10],[76,18,8]])ward(-87,-125,d,n,w,.24*d);

@@ -1,26 +1,18 @@
 // Landmarks and close-range detail. Each cell supplies scenery in a
 // single local frame, the same one used by wrapping and collision.
 const rockBud=new G.IcosahedronGeometry(1,1);
-const leafTuft=new G.IcosahedronGeometry(1,0);
-function cragPine(batch,x,y,z,h,id,snow=false){
- const trunk=0x48302a;
- const bend=sin(id*5.13)*h*.23,tilt=cos(id*3.7)*h*.19;
- const point=t=>V(x+bend*t+.065*h*sin(t*7),y+t*h,z+tilt*t);
- const stem=point(.38),peak=point(.93);
- batch.bar(trunk,point(-.13),stem,h*.038);batch.bar(trunk,stem,peak,h*.024,true);
- for(let j=0;j<7;j++){
-  const a=j*2.4+id,t=.37+j*.1;
-  const width=h*(.38-.028*j)*(.86+.36*rng(j+id));
-  const tip=point(t).add(V(width*cos(a),.072*h,width*sin(a)));
-  batch.bar(trunk,point(t-.08),tip,h*.017,true);
-  for(let k=-1;k<=1;k++){
-   const r=width*(.58+.25*rng(id*89+j*15+k));
-   const X=tip.x+r*.72*k*sin(a),Y=tip.y+r*(.097+.26*rng(id*6+k+j*7)),Z=tip.z-r*.72*k*cos(a);
-   batch.put(leafTuft,[0x16443e,0x215845,0x306c50,0x234d42][(j+k+3)%4],X,Y,Z,r,.47*r,.89*r);
-   if(snow)batch.put(leafTuft,0xf0f7fa,X,Y+r*.179,Z,r*.96,.36*r,.83*r)
-  }
- }
-}
+// Salt-eroded slabs with fractured shoulders. Reuse the topology of the
+// same few headlands but vary the chain of fissures from shoulder to base.
+const shorelineStones=Array.from({length:5},(_,k)=>{
+ const skew=.11+.36*rng(510+k);
+ return surface(13,7,(u,v)=>{
+  const a=TAU*u,phi=(v-.5)*Math.PI;
+  const R=pow(max(0,cos(phi)),.66)*(.91+.12*cos(3*a+k)+.092*sin(8*a-k+v*4.5)+.081*cos(a*4-v*5+k));
+  const X=R*sin(a),Z=R*cos(a);
+  const y=Math.sign(phi)*pow(abs(sin(phi)),.74)+X*skew+.085*Z+.17*R*sin(a*6+v*.96+k);
+  return [X+.13*v-.097*cos(8*v+k),y,Z+.18*v]
+ })
+});
 // A weathered limestone group. Instead of a circular cap, several tapering
 // ridges join the main cliff at different elevations along a tilted fault.
 function limestone(x,z,r,h,seed){
@@ -92,7 +84,7 @@ function cliffGarden(g,r,h,seed,garden,fly){
   }
  }
  rockwork.finish(g,cliff);
- if(pines.v.length)finer.push({g,mesh:pines.finish(g),radius:720})
+ if(pines.v.length||pines.plants)finer.push({g,mesh:pines.finish(g),radius:720})
 }
 
 // Lotus leaves, buds, reed heads and the bleached shoreline. The broad
@@ -278,26 +270,5 @@ function pasture(){
    }
   }
   finer.push({g,mesh:b.finish(g),radius:423},{g,mesh:wild.finish(g),radius:167})
- }
-}
-
-// Tufted firs. Each snow cap rests on an individual bough, with gaps
-// between levels so the snowy forest still reads from close range.
-const firTuft=geo([0,.17,0, .21,.09,.36, .62,-.1,.31, .51,-.09,.18, 1,-.32,0,
- .65,-.08,-.17,.69,-.11,-.29,.25,.058,-.35,.38,.196,0,.26,-.15,0],
- [0,1,8,1,2,8,2,3,8,3,4,8,4,5,8,5,6,8,6,7,8,7,0,8,
-  1,9,2,2,9,4,4,9,6,6,9,7,7,9,1]);
-function subalpineFir(batch,X,H,Z,h,seed){
- const angle=new G.Quaternion();
- batch.bar(0x513625,V(X,H-.89,Z),V(X,H+h,Z),h*.024,true);
- for(let i=0;i<31;i++){
-  const id=seed*109+i,t=i/31,a=i*2.3978+seed;
-  angle.setFromAxisAngle(UP,a);
-  const y=H+h*(.248+.723*t+.033*rng(id+5));
-  const width=h*(.259-.185*t)*(.79+.41*rng(id));
-  batch.put(firTuft,i%3?0x113c43:0x20534c,X,y,Z,width,width*1.18,width,angle);
-  if(i%5!==1){
-   batch.put(firTuft,i%3?0xdbeaf1:0xf3f6ec,X,y+.059*width,Z,width*.91,width*.88,width*.89,angle)
-  }
  }
 }

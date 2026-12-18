@@ -60,6 +60,7 @@ function syncAudio(){
  clearTimeout(suspendTimer);
  const audible=sound&&!paused;
  if(audible)ac.resume();
+ syncScore();
  master.gain.setTargetAtTime(audible?.58:0,ac.currentTime,.05);
  if(!audible)suspendTimer=setTimeout(()=>{if(paused||!sound)ac.suspend()},300)
 }
@@ -82,7 +83,7 @@ function enableAudio(){
    const left=ac.createStereoPanner();left.pan.value=-.66;wingBreeze.connect(left).connect(master)
   }else wingBreeze.connect(master);
  }
- sound=true;muted=false;syncAudio();startScore();$('audio').classList.remove('silent')
+ sound=true;muted=false;syncAudio();$('audio').classList.remove('silent')
 }
 function toggleAudio(){
  if(!sound){enableAudio();tone(659,.7,.08);return}
@@ -239,17 +240,25 @@ function cameraPose(p){
  const close=orbit.portrait,a=max(.85,cam.aspect);
  const cast=swordArts.gesture,cinema=rift.camera;
  const f=FRONT.clone().applyQuaternion(p.frame),u=UP.clone().applyQuaternion(p.frame),r=EAST.clone().applyQuaternion(p.frame);
- const center=p.pos.clone().addScaledVector(UP,close?1.45+p.spread*.205+.169*(1-ramp(.13,.24,orbit.range)):1.04+p.spread*.10);
+ const center=p.pos.clone().addScaledVector(UP,1.04+p.spread*.10);
+ if(close){
+  // Follow the actual face on a tight lens, including the lean in wing
+  // mode. Ease down through the lapel and waist to the full silhouette.
+  const focus=V(0,.126,-.052).applyMatrix4(head.matrixWorld);
+  center.y-=.097-p.spread*.09;
+  focus.y-=.122*ramp(.087,.211,orbit.range);
+  center.lerp(focus,1-ramp(.214,.47,orbit.range))
+ }
  // Temporarily frame the cut for the shockwave. Keep the player's wheel
  // setting, including any new zoom input during the recoil.
  const range=p.warp?mix(clamp(orbit.range,.86,1.16),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
  const d=(6.25+.63*p.boost+1.42*p.spread)*range*max(1,1.05/a)*cinema.distance;
  // A fixed shoulder line in the camera's horizontal frame, independent
  // of banking, attack direction, and the rider's movement or facing.
- const baseFov=close?57:clamp(360/Math.PI*Math.atan(.51/cam.aspect),57,96);
+ const baseFov=close?mix(39,46,ramp(.12,.43,range)):clamp(360/Math.PI*Math.atan(.51/cam.aspect),57,96);
  const field=baseFov+15*p.boost+5*p.dive+6*p.hit;
  const halfWidth=d*Math.tan(field*Math.PI/360)*cam.aspect;
- const shoulder=min(d*.38,halfWidth*(close?.18:.31-.063*p.spread));
+ const shoulder=min(d*.38,halfWidth*(close?min(.18,.108/max(.6,cam.aspect)+.073*ramp(.1,.22,range)):.31-.063*p.spread));
  const height=d*(close?.007:.14);
  cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+shoulder);
  if(clearCameraArm(center)){

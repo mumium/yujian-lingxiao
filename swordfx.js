@@ -19,7 +19,7 @@ function makeSwordFX(){
 
  // One master mesh. The blade is a lenticular jade crystal with a bright bevel,
  // engraved lozenges, bamboo nodes, curled wing guards and a suspended jewel.
- function carveSword(fittings=false){
+ function carveSword(){
   const vertices=[],indices=[],pigment=[];
   function point(x,y,z,c){
    vertices.push(x,y,z);pigment.push(c);return pigment.length-1
@@ -45,40 +45,12 @@ function makeSwordFX(){
    const g=geo(vertices,indices);
    g.setAttribute('metal',new G.Float32BufferAttribute(pigment,1));return g
   }
-  // Only the two large blades get this second draw. On the smaller ranks
-  // the pommel occupies less than a pixel and the extra edges would shimmer.
   const feathers=Array.from({length:3},(_,i)=>{
    const ys=[0,.031,.049,.044,.021,.020,.061];
    return [0,.044,.074,.093,.112,.131,.16].map((x,j)=>({
     x:x*(1-.105*i),y:-.294+ys[j]+i*(.018-j*.008),r:[.032,.018,.015,.014,.012,.007,.001][j]*(1-.19*i)
    }))
   });
-  if(fittings){
-   // A recessed jade cabochon surrounded by a scalloped bronze setting.
-   // Its small facets face the camera during the axial cast.
-   turn([[-.449,.015,6],[-.453,.025,6],[-.46,.026,5],[-.466,.024,6],[-.468,.022,6],
-    [-.466,.019,5],[-.467,.018,6],[-.467,.015,6]],28);
-   turn([[-.466,.016,4],[-.471,.012,4],[-.473,.006,4],[-.474,.0001,4]],12);
-   for(let k=0;k<12;k++){
-    const a=k*TAU/12;
-    strip([[.005,-.474,.008],[.016,-.47,.075],[.024,-.468,.064],[.028,-.459,.001]].map(([r,y,w])=>
-     [-1,0,1].map(s=>point(cos(a+s*w)*r,y+(s?.001:-.001),sin(a+s*w)*r,s?5:6))));
-   }
-   for(const sign of [-1,1]){
-    // Chase the raised centre line of each feather. Use the very same
-    // contours as the guard so the inlay cannot float free at the tip.
-    for(const face of [-1,1]){
-     feathers.forEach((feather,j)=>{
-      strip(feather.map(({x,y,r})=>[-1,0,1].map(s=>
-       point(sign*x,y+s*.31*r,face*r*((face>0?1.33:1.12)+(s?-.19:.17)),s?5:j===1?4:6))))
-     });
-     for(const {x,y,r} of feathers[0].slice(1,-1)){
-      facet(sign*x,y,face*r*1.35,.39*r,.31*r,.39*r,6)
-     }
-    }
-   }
-   return finish()
-  }
   const profile=[[-.282,.025],[-.241,.045],[-.181,.037],[-.154,.042],[-.13,.036],
     [.16,.031],[.355,.026],[.436,.015],[.54,.00015]];
   const bevel=[[-1,0,3],[-.9,.36,2],[-.72,.6,.35],[-.18,.94,.76],[-.09,1,2],[0,1.08,3],
@@ -114,6 +86,9 @@ function makeSwordFX(){
   varying vec3 local,style,normalV,eye;
   varying float part;
   void main(){
+   // A negative coverage reserves this transform for the detailed
+   // instanced sword. The far-rank mesh must not render on top of it.
+   if(instanceColor.y<0.){gl_Position=vec4(2.,0.,0.,1.);return;}
    vec3 p=position;
    // With a forward-facing giant the grip is closest to the camera.
    // Shorten it as the blade grows, keeping both endpoints and the roll
@@ -221,7 +196,29 @@ function makeSwordFX(){
  // 144 main and court swords, two overlapping wheels while recasting,
  // their near volleys, and both giant techniques can all coexist.
  const blades=pool(carveSword(),bladeMat,336,1);
- const mounts=pool(carveSword(true),bladeMat,2,1);
+ // Use the same carved fittings, guard, blade and edge as the sword
+ // underfoot. Only the two giants pay for the extra geometry. These
+ // attributes alias the original GPU buffers, except for the metal IDs.
+ const giants=pool(blades.geometry,bladeMat,2,1);
+ function mountGiants(){
+  const g=atelier.geometry('relics','jian',0);
+  const {position,normal,pigment,finish}=g.attributes;
+  const ids=new Float32Array(position.count);
+  for(let j=0;j<ids.length;j++){
+   const y=position.getY(j),k=finish.getX(j);
+   const red=pigment.getX(j),green=pigment.getY(j);
+   const hilt=y<-.242;
+   let metal=.18+.64*green;
+   if(k===4)metal=green>red&&y>-.256?2.25:1.14+.72*red;
+   if(k===6)metal=2.97;
+   if(hilt)metal=k===4?6:k===5||k===6?4:5;
+   ids[j]=metal;
+  }
+  giants.geometry=new G.BufferGeometry().setIndex(g.index)
+    .setAttribute('position',position).setAttribute('normal',normal)
+    .setAttribute('metal',new G.BufferAttribute(ids,1));
+  giants.geometry.name='巨剑术 · 竹叶镂金'
+ }
  const obj=new G.Object3D(),basis=new G.Matrix4(),X=V(),Y=V(),Z=V(),vec=V();
  function blade(pt,dir,front,size,gold=0,opacity=1,power=0,roll=0,flame=0){
   if(size<=.0001||opacity<.01||blades.count>=blades.instanceMatrix.count)return;
@@ -233,9 +230,10 @@ function makeSwordFX(){
   const i=blades.count++;blades.setMatrixAt(i,obj.matrix);blades.instanceColor.setXYZ(i,gold,opacity,power);
   if(flame>.01){
    blueFlame(flame,power>=5);
-   if(mounts.count<mounts.instanceMatrix.count){
-    const j=mounts.count++;
-    mounts.setMatrixAt(j,obj.matrix);mounts.instanceColor.setXYZ(j,gold,opacity,power)
+   if(giants.count<giants.instanceMatrix.count){
+    const j=giants.count++;
+    blades.instanceColor.setY(i,-opacity);
+    giants.setMatrixAt(j,obj.matrix);giants.instanceColor.setXYZ(j,gold,opacity,power)
    }
   }
  }
@@ -778,7 +776,7 @@ function makeSwordFX(){
   light.position.copy(p);light.color.setHex(c);light.intensity=power
  }
  const ground=makeGroundImpacts(pool);
- const pools=[ground.plumes,ground.fragments,cuts,curtains,seals,copies,blades,sparks,jewels,crowns,pulses,fronts,flames,mounts,echoes];
+ const pools=[ground.plumes,ground.fragments,cuts,curtains,seals,copies,blades,sparks,jewels,crowns,pulses,fronts,flames,giants,echoes];
  function begin(){
   count=0;tri=0;
   for(const m of pools)m.count=0;
@@ -810,6 +808,7 @@ function makeSwordFX(){
  // long first frame even after GLSL compilation. Exercise each draw path once
  // in the original 1x1 offscreen target, before the loading screen comes down.
  function prime(){
+  mountGiants();
   const p=V(0,0,-3);
   begin();cut(p,EAST,UP,.88,.1,.2,1,.92);
   crescent(u=>({butt:p,tip:V(u,.5,-3)}),1);
@@ -825,5 +824,5 @@ function makeSwordFX(){
   renderer.setRenderTarget(null);
   hide()
  }
- return {begin,end,hide,cut,cuts,crescent,sweep,blade,spark,jewel,curtain,sealDisc,seals,phantom,copies,path,veil,illuminate,splash,pulse,prime,group,blades,threads,sparks,pressure,fronts,flames,echoes,ground}
+ return {begin,end,hide,cut,cuts,crescent,sweep,blade,spark,jewel,curtain,sealDisc,seals,phantom,copies,path,veil,illuminate,splash,pulse,prime,group,blades,giants,threads,sparks,pressure,fronts,flames,echoes,ground}
 }

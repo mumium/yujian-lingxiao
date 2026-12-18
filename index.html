@@ -6,7 +6,7 @@
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=hunt1">
+<link rel="stylesheet" href="game.css?v=starstone3">
 </head>
 <body>
 <canvas id="world" aria-label="御剑凌霄，移动鼠标环视，WASD 移动"></canvas><div id="thumb" hidden><i></i></div>
@@ -94,9 +94,18 @@
 <label class="resolution"><input type="checkbox" checked id="native" title="桌面端在支持的分辨率下启用多重采样抗锯齿，取消勾选后按帧率调节画质"> 原生画质（最高 4K）</label><div class="setting"><label for="sensitivity">水平视角</label><input id="sensitivity" type="range" min="20" max="100" step="5" value="60"><output id="senseValue" for="sensitivity">60%</output></div>
 <div class="setting"><label for="pitchControl">垂直视角</label><input id="pitchControl" type="range" min="20" max="100" step="5" value="45"><output id="pitchValue" for="pitchControl">45%</output></div>
 <div class="setting"><label for="musicLevel">背景音乐</label><input id="musicLevel" type="range" min="0" max="100" step="5" value="60"><output id="musicValue" for="musicLevel">60%</output></div>
-<div class="song">《云外行舟》　<kbd>B</kbd> 音乐开关</div>
+<div class="song">
+<label for="songChoice">曲目</label>
+<select id="songChoice">
+<option value="bufan">不凡 · 王铮亮</option>
+<option value="instrumental">不凡 · 伴奏</option>
+<option value="yunwai">云外行舟 · 离线</option>
+</select>
+<span id="songInfo" role="status"></span>
+<kbd>B</kbd> 开关
+</div>
 <button id="resume">继续飞行</button><button id="reset">重新出发</button><button id="rename">修改姓名</button>
-<div class="credit">角色改编自 <a href="https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167" target="_blank" rel="noopener">xiamilisite · wuxia chinese swordman</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>民乐采样改编自 <a href="https://doi.org/10.5281/zenodo.8012071" target="_blank" rel="noopener">Zhen Li, Hao Zhou, Shusong Xing, Binhui Wang · FolkMusic</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+<div class="credit">青衫剑修、玄鸦卫　·　御剑凌霄原创造型<br>《不凡》由 <a id="songLink" href="https://music.163.com/song?id=1465288702" target="_blank" rel="noopener noreferrer">网易云音乐</a> 在线播放　·　《云外行舟》采样改编自 <a href="https://doi.org/10.5281/zenodo.8012071" target="_blank" rel="noopener">Zhen Li, Hao Zhou, Shusong Xing, Binhui Wang · FolkMusic</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
 </dialog>
 <div id="loader">
  <svg class="peak" viewBox="0 0 1440 430" preserveAspectRatio="none" aria-hidden="true">
@@ -137,7 +146,7 @@ const loading=(()=>{
  let received=0;
  function advance(bytes){
   received+=bytes;
-  const n=18+Math.min(62,Math.floor(62*received/31749825));
+  const n=18+Math.min(62,Math.floor(62*received/57388726));
   if(n>percent)update(n,'正在载入山水与人物')
  }
  async function asset(url){
@@ -175,31 +184,35 @@ window.addEventListener('error',e=>{
 },true);
 </script>
 <script src="assets/three.min.js"></script>
-<script src="scene.js?v=tide2"></script>
-<script src="realms.js?v=hunt1"></script>
-<script src="vistas.js?v=glint3"></script>
-<script src="desert.js?v=hunt1"></script>
-<script src="land.js?v=hunt1"></script>
-<script src="rider.js?v=blade5"></script>
-<script src="regalia.js?v=blade5"></script>
-<script src="portrait.js?v=blade5"></script>
-<script src="character.js?v=blade5"></script>
-<script src="magic.js?v=tide2"></script>
-<script src="music.js?v=glint3"></script>
-<script src="groundfx.js?v=glint3"></script>
-<script src="swordfx.js?v=glint3"></script>
-<script src="dageng.js?v=blade5"></script>
-<script src="swordarts.js?v=blade5"></script>
-<script src="dragons.js?v=hunt1"></script>
-<script src="raider.js?v=blade5"></script>
-<script src="foes.js?v=blade5"></script>
-<script src="encounters.js?v=blade5"></script>
-<script src="combat.js?v=blade5"></script>
-<script src="lightning.js?v=glint3"></script>
-<script src="rift.js?v=hunt1"></script>
-<script src="starsea.js?v=tide2"></script>
-<script src="flight.js?v=hunt1"></script>
-<script src="controls.js?v=blade5"></script>
-<script src="identity.js?v=glint3"></script>
-<script src="game.js?v=hunt1"></script>
+<script src="scene.js?v=starstone3"></script>
+<script src="atelier.js?v=starstone3"></script>
+<script src="realms.js?v=starstone3"></script>
+<script src="vistas.js?v=starstone3"></script>
+<script src="desert.js?v=starstone3"></script>
+<script src="land.js?v=starstone3"></script>
+<script src="groves.js?v=starstone3"></script>
+<script src="rider.js?v=starstone3"></script>
+<script src="regalia.js?v=starstone3"></script>
+<script src="portraitlight.js?v=starstone3"></script>
+<script src="portrait.js?v=starstone3"></script>
+<script src="character.js?v=starstone3"></script>
+<script src="magic.js?v=starstone3"></script>
+<script src="music.js?v=starstone3"></script>
+<script src="groundfx.js?v=starstone3"></script>
+<script src="swordfx.js?v=starstone3"></script>
+<script src="dageng.js?v=starstone3"></script>
+<script src="swordarts.js?v=starstone3"></script>
+<script src="dragons.js?v=starstone3"></script>
+<script src="raider.js?v=starstone3"></script>
+<script src="foes.js?v=starstone3"></script>
+<script src="encounters.js?v=starstone3"></script>
+<script src="combat.js?v=starstone3"></script>
+<script src="lightning.js?v=starstone3"></script>
+<script src="rift.js?v=starstone3"></script>
+<script src="starcity.js?v=starstone3"></script>
+<script src="starsea.js?v=starstone3"></script>
+<script src="flight.js?v=starstone3"></script>
+<script src="controls.js?v=starstone3"></script>
+<script src="identity.js?v=starstone3"></script>
+<script src="game.js?v=starstone3"></script>
 </body></html>

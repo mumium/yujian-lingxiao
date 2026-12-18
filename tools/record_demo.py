@@ -25,12 +25,21 @@ SHOTS = [
  ('gate',5,0,3.27,[(.03,'+W'),(.14,'+Shift')],[.08,.82,1.33,1.74,2.39,3.13]),
  ('airflow',1,0,4.1,[(.03,'E'),(.06,'+W'),(.8,'+Shift'),(2.04,'-W'),(2.04,'-Shift'),(2.24,'Space')],[.7,1.24,1.87,2.43,2.56,2.68,3.2,4.05]),
 ]
+TOUR = [
+ ('portrait',2,0,4.2,[],[1.16,2.12,3.74]),
+ ('vesture',4,0,3.7,[],[1.1,2.34,3.54]),
+ ('harbour',6,0,5.3,[(.51,'+W'),(1.15,'+Shift'),(3.84,'-Shift'),(4.31,'-W')],[.39,1.36,2.54,3.19,3.58,4.24,5.07]),
+ ('moon',6,1,3.86,[(.07,'E'),(.49,'+W'),(1.22,'+Shift')],[.07,.99,1.61,2.39,3.73]),
+ ('summit',6,0,3.8,[(.05,'+D')],[.29,1.71,2.88,3.61]),
+ ('leviathan',6,0,5.6,[],[.36,1.88,2.57,3.89,5.43]),
+ SHOTS[2],SHOTS[5],
+]
 SETUP = """
 async ({audio,duration})=>{
  frame=()=>{};
  await new Promise(requestAnimationFrame);
  muted=true;$('playerName').value='归舟';$('nameForm').requestSubmit();
- muted=false;paused=false;$('hunting').checked=false;reset();toggleHud();
+ selectScore('yunwai');muted=false;paused=false;$('hunting').checked=false;reset();toggleHud();
  window.audioTime=0;
  if(audio){
   const off=new OfflineAudioContext(2,Math.round((duration+.02)*48000),48000);
@@ -50,6 +59,16 @@ async ({audio,duration})=>{
  window.playScene=([id,area,night,length,schedule])=>{
   window.schedule=schedule;window.sceneId=id;
   reset();travelTo(area);player.night=night;lightRealm(night);
+  if(window.beast){scene.remove(beast.group);flight.visible=true}
+  if(id==='portrait'||id==='vesture'){
+   portrait();orbit.range=id==='portrait'?.097:.46;setView(Math.PI-.58,.006)
+  }
+  if(id==='moon'){player.pos.y=28;setView(.045,.095)}
+  if(id==='summit'){player.pos.set(-48,330,677);setView(.017,-.177)}
+  if(id==='leviathan'){
+   player.pos.set(-195,710,1270);flight.visible=false;
+   window.beast=starWhale();scene.add(beast.group);beast.group.position.copy(player.pos)
+  }
   if(id==='jade'){portrait();orbit.range=.163;setView(Math.PI-.62,.073)}
   if(id==='ripples'){player.pos.y=6;setView(.072,-.4)}
   if(id==='blossom'){player.pos.y=groundAt(player.pos.x,player.pos.z)+4.2;setView(.048,-.35)}
@@ -64,6 +83,13 @@ async ({audio,duration})=>{
    window.audioTime=base+T;
    while(schedule.length&&T+.000001>=schedule[0][0])cue(schedule.shift()[1]);
    const dt=Math.min(to-T,1/120);
+   if(sceneId==='portrait'){
+    orbit.yaw=Math.PI-.58+.786*ramp(-1.21,5.38,T);
+    orbit.range=.097+.017*ramp(1.64,4.66,T)
+   }
+   if(sceneId==='vesture')orbit.yaw=Math.PI-.58+.981*ramp(-.68,4.38,T);
+   if(sceneId==='harbour')orbit.pitch=.092*ramp(1.02,2.35,T)-.094*ramp(2.93,4.68,T);
+   if(sceneId==='summit')orbit.yaw=-.049-.126*T;
    if(sceneId==='jade'){
     orbit.yaw=Math.PI-.62+.47*ramp(-.29,2.72,T);
     orbit.range=.163+.057*ramp(.05,2.68,T)
@@ -83,6 +109,13 @@ async ({audio,duration})=>{
   }
   window.audioTime=base+to;
   draw(Math.min(.033,to-start));
+  if(sceneId==='leviathan'){
+   beast.animate(T+1.42,0,0,0);beast.group.updateMatrixWorld(true);
+   const a=.52+.151*T;
+   cam.position.copy(beast.group.position).add(V(606*Math.sin(a),122+12*T,606*Math.cos(a)));
+   cam.up.copy(UP);cam.lookAt(beast.group.position);
+   cam.fov=34;cam.updateProjectionMatrix();cam.updateMatrixWorld();renderWorld()
+  }
   if(!snap)return null;
   return canvas.toDataURL('image/jpeg',.962).split(',')[1]
  };
@@ -113,20 +146,25 @@ def main():
     parser.add_argument("mode", choices=["film","photos","test","audio"], nargs="?", default="test")
     parser.add_argument("shots", nargs="*", help="Optional selection of shots by name")
     parser.add_argument("--arts", action="store_true", help="Record just the four full casts at 720p30")
+    parser.add_argument("--tour", action="store_true", help="Portrait, Star Harbour, whale and spells")
     options = parser.parse_args()
+    if options.arts and options.tour:
+        parser.error("Choose one shot list.")
+    shots = TOUR if options.tour else SHOTS
     if options.arts:
         options.shots = ["river", "slash", "cast", "dome"]
     mode = options.mode
-    seq = [s for s in SHOTS if not options.shots or s[0] in options.shots]
-    if not seq or set(options.shots) - {s[0] for s in SHOTS}:
-        parser.error("Choose from " + ", ".join(s[0] for s in SHOTS))
+    seq = [s for s in shots if not options.shots or s[0] in options.shots]
+    if not seq or set(options.shots) - {s[0] for s in shots}:
+        parser.error("Choose from " + ", ".join(s[0] for s in shots))
     os.chdir(Path(__file__).resolve().parents[1])
     film=mode=='film'
     sound=mode in ('film','audio')
     size=1920 if mode in ('film','photos') else 800 if mode=='test' else 480
     if options.arts: size=1280
-    fps=30 if options.arts else 60
-    output=Path('work/arts' if options.arts else 'work')
+    if options.tour and film: size=1440
+    fps=30 if options.arts or options.tour else 60
+    output=Path('work/tour' if options.tour else 'work/arts' if options.arts else 'work')
     output.mkdir(exist_ok=True,parents=True)
     duration=sum(round(s[3]*fps) for s in seq)/fps
     errors=[]
@@ -154,7 +192,7 @@ def main():
             ],stdin=subprocess.PIPE,creationflags=CREATION_FLAGS))
         current=0
         chapters=[';FFMETADATA1']
-        labels=dict(jade='玉冠剑修',skate='云阙仙洲',river='青竹峰云剑',slash='巨剑斩',cast='巨剑掷',dome='大庚剑阵',ripples='一剑分浪',blossom='剑起飞花',petals='锦花原',gate='鸣沙古关',airflow='风雷破空')
+        labels=dict(portrait='青衫照影',vesture='云鹤长袍',harbour='天星城',moon='风雷入夜',summit='星宫云海',leviathan='巨星鲸鲲',jade='玉冠剑修',skate='云阙仙洲',river='青竹峰云剑',slash='巨剑斩',cast='巨剑掷',dome='大庚剑阵',ripples='一剑分浪',blossom='剑起飞花',petals='锦花原',gate='鸣沙古关',airflow='风雷破空')
         for idx,shot in enumerate(seq):
             name,area,night,length,schedule,stills=shot
             page.evaluate("x=>playScene(x)",shot)
@@ -205,8 +243,8 @@ def main():
                  '-c:a','aac','-b:a','224k','-t',str(duration)]
         if film:
             args+=['-c:v','copy','-movflags','+faststart',
-                   '-metadata','title=御剑凌霄 · 金雷剑影 · 四式剑诀',
-                   '-metadata','comment=Music 云外行舟. Adapted samples from Zhen Li, Hao Zhou, Shusong Xing and Binhui Wang (CC BY 4.0) https://doi.org/10.5281/zenodo.8012071. Character adapted and animated from wuxia chinese swordman by xiamilisite (CC BY 4.0) https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167 https://creativecommons.org/licenses/by/4.0/',
+                   '-metadata','title=御剑凌霄 · 青衫入星海' if options.tour else 'title=御剑凌霄 · 金雷剑影 · 四式剑诀',
+                   '-metadata','comment=Music 云外行舟. Adapted samples from Zhen Li, Hao Zhou, Shusong Xing and Binhui Wang (CC BY 4.0) https://doi.org/10.5281/zenodo.8012071. https://creativecommons.org/licenses/by/4.0/',
                    str(output/'jade-final.mp4')]
         else:args+=[str(output/'jade-audio.m4a')]
         subprocess.run(args,check=True,creationflags=CREATION_FLAGS)

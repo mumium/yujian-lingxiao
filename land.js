@@ -118,14 +118,17 @@ const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
   }
   vec3 meadow=mix(vec3(.125,.302,.185),vec3(.683,.701,.32),smoothstep(.06,.94,turf+.14*(grain-.5)));
   float sweep=sin(p.y*.13+p.x*.04+sin(p.x*.09)+turf*6.-time*1.75);
-  meadow+=.057*sweep+.15*(grain2-.48);
+  float cloudShade=smoothstep(.34,.68,fb(p*.011+vec2(.043,-.009)*time));
+  float brushed=noise(vec2(p.x*1.28+p.y*.104,p.y*2.85)+grain*2.);
+  meadow+=.038*sweep+.104*(grain2-.48)+.077*(brushed-.47);
+  meadow*=mix(vec3(.693,.764,.829),vec3(1.084,1.042,.96),cloudShade);
   // Distant grasses lose chroma before the flowers thin out. Their
   // colour follows the same species field as the instanced petals.
   float farAway=smoothstep(42.,248.,dist);
   float buds=smoothstep(.34,.86,grain2+grain*.27)*smoothstep(.27,.68,drifts);
   float field=fb(p*.012+vec2(.42*turf,.16*turf));
   float cover=mix(buds,smoothstep(.24,.79,field)*(.85+.13*turf),farAway);
-  meadow=mix(meadow,species(p),cover*mix(.61,.45,farAway));
+  meadow=mix(meadow,species(p),cover*mix(.215,.377,farAway));
   meadow=mix(meadow,vec3(.083,.276,.219)*(.7+turf),k);
   meadow=mix(meadow,stone,smoothstep(.19,.53,1.-N.y+.075*grain));
   float snow=smoothstep(.51,.92,N.y+(drifts-.56)*.53+.14*grain+.00035*w.y+.092*smoothstep(200.,485.,w.y));
@@ -284,7 +287,7 @@ function populate(){
    if(j%7===0){cragPine(batch,X,H-.45,Z,h,k,true);continue}
    subalpineFir(batch,X,H,Z,h,k)
   }
-  if(batch.v.length)batch.finish(g)
+  if(batch.v.length||batch.plants)batch.finish(g)
  }
 }
 const fieldMeshes=[];
@@ -312,8 +315,8 @@ const fieldBlows={count:{value:0},events:{value:Array.from({length:5},()=>new G.
 function makeFields(){
  // Clumps recycle on a world-locked grid. Plant roots sample the rendered triangle.
  const vs=`
- attribute vec3 seed;attribute float part;
- uniform sampler2D terrain;uniform vec3 pilot,course;uniform float time,reach;
+ attribute vec3 seed;attribute float part;attribute vec3 stemColour;
+ uniform sampler2D terrain;uniform vec3 pilot,course;uniform float time,reach,nearPatch;
  uniform int hitCount;uniform vec4 hits[5];
  varying vec3 dye;varying float fog;
  `+floralGL+desertGL+`
@@ -327,13 +330,29 @@ function makeFields(){
   vec2 pos=mod(seed.xy-cameraPosition.xz+reach,reach*2.)-reach;
   vec2 p=pos+cameraPosition.xz;float h=sampleY(p);
   float scale=smoothstep(.0,.24,1.-length(pos)/reach)*smoothstep(3.,8.,h)*(1.-smoothstep(.04,.43,sands(p)));
-  float gust=sin(time*2.-p.x*.25+p.y*.1)+.37*sin(4.*time+.69*p.y);
+  // The detailed patch and its neighbouring cells use the same seeds.
+  // Swap on a per-stem threshold, keeping height, yaw and bending phase.
+  float range=length(pos);
+  float switchover=nearPatch*(4.3+1.47*seed.z);
+  if(reach<15.){
+   if(range>=switchover){gl_Position=vec4(0.,0.,2.,1.);return;}
+   scale=smoothstep(3.,8.,h)*(1.-smoothstep(.04,.43,sands(p)));
+  }else if(abs(reach-30.)<.5&&range<switchover||reach>90.&&reach<105.&&range<.81*switchover){
+   gl_Position=vec4(0.,0.,2.,1.);return;
+  }
+  float swell=sin(time*1.46-p.x*.173+p.y*.117+.63*sin(.27*p.y+.073*p.x-1.732*time));
+  float gust=.89*swell+.36*sin(3.67*time+.69*p.y+seed.z)+.12*sin(6.4*time+seed.z*31.);
+  float patchLight=.5+.29*sin(p.x*.413+p.y*.17)+.2*cos(.29*p.y-.038*p.x);
   vec2 v=p-pilot.xz;
   float back=-dot(course.xz,v);
   vec2 side=vec2(course.z,-course.x);float width=dot(side,v);
   float wake=(1.-smoothstep(0.,3.6,abs(width)))*smoothstep(-2.,1.,back)*(1.-smoothstep(2.,25.,back))*(1.-smoothstep(1.,6.,pilot.y-h));
-  float size=(.48+.63*seed.z)*scale;
+  float size=(.48+.64*seed.z)*scale*(.89+.192*patchLight);
+  // Rotate around the rooted stem, preserving a common wind direction.
   vec3 q=position*size;float t=q.y;
+  float theta=seed.z*49.8+mod(seed.y,12.)*.486;
+  float co=cos(theta),si=sin(theta);
+  q.xz=mat2(co,si,-si,co)*q.xz;
   q.xz+=t*t*(vec2(.42+.31*gust,.13)+side*sign(width)*wake*1.38);
   q.y*=1.-wake*.63;
   if(hitCount>0){
@@ -352,12 +371,27 @@ function makeFields(){
    q.y*=1.-.61*lean;
   }
   vec3 worldPos=vec3(p.x,h-.025,p.y)+q;
-  vec3 grass=mix(vec3(.097,.246,.109),vec3(.676,.736,.34),min(1.,position.y))*(.74+.34*seed.z+.1*gust);
+  float base=clamp(position.y,0.,1.);
+  float shimmer=.101*gust+.074*si+.058*co;
+  vec3 grass=mix(vec3(.057,.163,.108),vec3(.613,.737,.293),base)*(.81+.202*seed.z+.16*patchLight+shimmer);
+  grass+=vec3(.117,.087,.037)*smoothstep(.19,.93,base)*max(swell,0.);
   dye=part<.5?grass:part<1.5?mix(species(p),vec3(1.,.945,.77),step(.81,seed.z))*(.91+position.x*.9+position.z*.48):part<2.5?vec3(1.,.694,.21):vec3(1.,.92,.67);
-  fog=smoothstep(79.,332.,length(pos));
+  if(reach<15.){
+   dye=stemColour;
+   if(part>.5&&part<1.5)dye*=mix(species(p),vec3(1.),.44);
+   vec3 bent=normal;bent.xz=mat2(co,si,-si,co)*bent.xz;
+   float wrap=abs(dot(bent,normalize(vec3(.46,.85,-.49))));
+   dye*=.636+shimmer*.65+.163*base+.08*patchLight+.33*wrap;
+  }
+  // A slight colour difference between the inner and outer petals.
+  if(part>0.&&part<2.5)dye*=.916+.151*seed.z+.074*swell;
+  float low=1.-smoothstep(2.,7.,pilot.y-h);
+  dye*=1.-.32*low*exp(-dot(v,v)*.48);
+  fog=smoothstep(88.,358.,length(pos));
   gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
  }`;
- for(let kind=0;kind<5;kind++){
+ const nearPatch={value:0};
+ for(let kind=0;kind<6;kind++){
   let xyz=[],part=[],indices=[],seeds=[];
   const vertex=(p,id)=>{part.push(id);xyz.push(...p);return part.length-1};
   const strip=(a,b,r,id)=>{
@@ -367,10 +401,22 @@ function makeFields(){
   };
   if(kind===0||kind===3){
    for(let j=0;j<6;j++){
-    let a=j*2.4,x=.18*sin(a),z=.18*cos(a),r=kind===3?.089:.032;
-    let i=vertex([x-r,0,z],0);vertex([x+r,0,z],0);vertex([x*1.95,.38+.46*rng(j+3),z*2.4],0);
-    indices.push(i,i+1,i+2)
+    let a=j*2.4,x=.143*sin(a),z=.143*cos(a),r=kind===3?.071:.025;
+    const h=.449+.419*rng(j+3),dx=r*cos(a),dz=-r*sin(a);
+    const i=vertex([x-dx,0,z-dz],0);vertex([x+dx,0,z+dz],0);
+    if(kind===3){
+     vertex([x*1.84,h,z*1.89],0);indices.push(i,i+1,i+2)
+    }else{
+     vertex([x*1.38+.58*dx,h*.64,z*1.33+.58*dz],0);
+     vertex([x*1.38-.58*dx,h*.64,z*1.33-.58*dz],0);
+     vertex([x*2.41,h,z*2.49],0);
+     indices.push(i,i+1,i+2,i,i+2,i+3,i+3,i+2,i+4)
+    }
    }
+  }else if(kind===5){
+   const plant=atelier.geometry('gardens','anemone',0);
+   xyz=plant.getAttribute('position').array;indices=plant.index;
+   part=Array.from(plant.getAttribute('finish').array,k=>k===14?1:k===4?2:0)
   }else if(kind===4){
    // Folded, veined blossoms near the rider. Petal tips sit above the
    // pollen cup, and opposing leaves cant to either side of the stem.
@@ -401,14 +447,28 @@ function makeFields(){
    strip([0,0,0],[0,.77,0],.011,0);
    for(let j=0;j<7;j++)strip([0,.72+j*.044,0],[.056+.042*sin(j*4.),.83+j*.047,.05*cos(j*4.)],.024,3)
   }
-  const count=[48700,33700,13100,47500,7330][kind],reach=[54,88,91,181,31][kind];
-  for(let j=0;j<count;j++){let k=j*7+kind*11;seeds.push(rng(k)*2*reach,rng(k+1)*2*reach,rng(k+2))}
+  const count=[31900,32000,12200,45100,8800,352][kind],reach=[43,91,97,179,30,6][kind];
+  for(let j=0;j<count;j++){
+   if(kind>=4){
+    const i=Math.floor(j/352),k=(j%352)*7+44;
+    seeds.push((rng(k)+i%5)*12,(rng(k+1)+Math.floor(i/5))*12,rng(k+2))
+   }else{
+    const k=j*7+kind*11;seeds.push(rng(k)*2*reach,rng(k+1)*2*reach,rng(k+2))
+   }
+  }
   const g=new G.InstancedBufferGeometry();g.setIndex(indices);g.setAttribute('position',new G.Float32BufferAttribute(xyz,3));
   g.setAttribute('part',new G.Float32BufferAttribute(part,1));g.setAttribute('seed',new G.InstancedBufferAttribute(new Float32Array(seeds),3));g.instanceCount=count;
-  const m=mesh(world,g,shader(vs,`varying vec3 dye;varying float fog;uniform vec3 haze;uniform float night;
+  if(kind===5){
+   const model=atelier.geometry('gardens','anemone',0);
+   g.setAttribute('stemColour',model.getAttribute('pigment'));
+   g.setAttribute('normal',model.getAttribute('normal'))
+  }
+  const vsCode=kind===5?vs:vs.replace('attribute vec3 stemColour;','const vec3 stemColour=vec3(1.);');
+  const m=mesh(kind===5?fieldMeshes[4]:world,g,shader(vsCode,`varying vec3 dye;varying float fog;uniform vec3 haze;uniform float night;
     void main(){gl_FragColor=vec4(mix(dye*mix(vec3(1.),vec3(.43,.57,.85),night),haze,fog),1.);}`,
-    {pilot:pilotU,course:windU,reach:{value:reach},terrain:elevU,hitCount:fieldBlows.count,hits:fieldBlows.events},{side:G.DoubleSide}));
-  m.layers.set(1);cam.layers.enable(1);m.frustumCulled=false;fieldMeshes.push(m)
+    {pilot:pilotU,course:windU,nearPatch,reach:{value:reach},terrain:elevU,hitCount:fieldBlows.count,hits:fieldBlows.events},{side:G.DoubleSide}));
+  m.layers.set(1);cam.layers.enable(1);m.frustumCulled=false;
+  if(kind===5)m.name='Anemone';else fieldMeshes.push(m)
  }
 }
 function landFrame(p){
@@ -420,4 +480,8 @@ function landFrame(p){
  const meadow=sand<.76&&snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;
  const nearShore=hypot(localAxis(p.pos.x),localAxis(p.pos.z))>810;
  for(const m of fieldMeshes)m.visible=meadow&&nearShore;
+ const altitude=p.pos.y-groundAt(p.pos.x,p.pos.z);
+ const detailed=fieldMeshes[4].children[0];
+ detailed.visible=altitude<17&&quality>.67;
+ detailed.material.uniforms.nearPatch.value=detailed.visible?1:0;
 }

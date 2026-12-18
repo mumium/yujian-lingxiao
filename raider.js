@@ -1,174 +1,189 @@
-// Reuse the licensed swordman's rest mesh and texture atlas. Each opponent
-// owns its bones, while the mask, armour, cloth and blades share geometry.
+// Black Sun sentries. Bake each LOD into one skinned draw. The joint
+// palettes remain independent even when several hunters share a mesh.
 const raiderParts=new Map();
+const ravenJoints=[
+ [-1,0,0,0],[0,0,.981,0],[1,0,.539,.014],
+ ...[-1,1].flatMap((s,i)=>[
+  [1,.173*s,.435,0],[3+4*i,.085*s,-.301,0],
+  [4+4*i,.025*s,-.261,.078],[0,s*.081,.881,s*.123]
+ ])
+];
+function raiderMesh(lod){
+ if(raiderParts.has(lod))return raiderParts.get(lod);
+ const pivots=ravenJoints.map(([,x,y,z])=>V(x,y,z));
+ for(let i=1;i<pivots.length;i++)pivots[i].add(pivots[ravenJoints[i][0]]);
+ let count=0,ix=0;
+ const pieces=[];
+ function link(file,name,joint,scale=1,x=0,y=0,z=0,blend=null){
+  const g=atelier.geometry(file,name,lod),at=pivots[joint].clone().add(V(x,y,z));
+  pieces.push({name,joint,g,at,scale,blend});
+  count+=g.attributes.position.count;ix+=g.index.count
+ }
+ const neck=y=>[2,1,1-ramp(-.17,.1,y)];
+ const hem=y=>[0,1,ramp(.71,1.08,y)];
+ for(const key of ['tunic','waist'])link('robes',key,1);
+ for(const key of ['skirt','mantle','stole'])link('robes',key,0,1,0,0,0,hem);
+ link('marauder','gorget',1);
+ link('marauder','obsidian',2);
+ link('portrait','fringe',2);
+ link('portrait','coronet',2);
+ link('portrait','lengths',2,1,0,0,0,neck);
+ for(let i=0;i<2;i++){
+  const s=i*2-1,j=3+i*4;
+  link('marauder','train',1,s,.081*s,.491,-.088);
+  link('marauder','quills',j,s,0,-.019,0,()=>[j,1,.42]);
+  link('robes','sleeve',j,s);
+  link('robes','wrist',j+1,s);
+  link('marauder','glove',j+2,s);
+  link('robes',i?'leadLeg':'rearLeg',j+3,s);
+  link('robes','boot',j+3,s,-s*.014,-.881,0)
+ }
+ const indices=new (count>65535?Uint32Array:Uint16Array)(ix);
+ const pos=new Float32Array(3*count),normal=new Int8Array(3*count),pigment=new Uint8Array(3*count);
+ const uv=new Int16Array(2*count),finish=new Uint8Array(count),bones=new Uint8Array(4*count),weights=new Uint8Array(4*count);
+ let v=0,k=0;
+ for(const {name,joint,g,at,scale,blend} of pieces){
+  const a=g.attributes,n=a.position.count,src=a.position.array;
+  const nx=a.normal.array;
+  finish.set(a.finish.array,v);pigment.set(a.pigment.array,3*v);uv.set(a.uv.array,2*v);
+  for(let j=0;j<n;j++){
+   const p=3*(v+j),r=j*3,h=4*(v+j);
+   pos[p]=src[r]*scale+at.x;pos[p+1]=src[r+1]+at.y;pos[p+2]=src[r+2]+at.z;
+   normal[p]=nx[r]*scale;normal[p+1]=nx[r+1];normal[p+2]=nx[r+2];
+   if(blend){
+    const [i,b,w]=blend(src[r+1]);
+    bones[h]=i;bones[h+1]=b;weights[h+1]=Math.round(255*w);weights[h]=255-weights[h+1]
+   }else{bones[h]=joint;weights[h]=255}
+   if(name==='train'&&finish[v+j]===8)pigment[p+2]=74;
+  }
+  const tri=g.index.array;
+  for(let j=0;j<tri.length;j+=3){
+   indices[k++]=tri[j]+v;
+   indices[k++]=tri[j+(scale<0?2:1)]+v;
+   indices[k++]=tri[j+(scale<0?1:2)]+v
+  }
+  v+=n
+ }
+ const mesh=new G.BufferGeometry();
+ mesh.setIndex(new G.BufferAttribute(indices,1));
+ for(const [name,b,n,norm] of [['position',pos,3],['normal',normal,3,true],['pigment',pigment,3,true],['finish',finish,1],
+   ['uv',uv,2],['skinIndex',bones,4],['skinWeight',weights,4,true]]){
+  mesh.setAttribute(name,new G.BufferAttribute(b,n,norm))
+ }
+ mesh.name='玄鸦卫 / '+lod;mesh.computeBoundingSphere();
+ raiderParts.set(lod,mesh);
+ return mesh
+}
+function ravenSilk(){
+ const m=silkSurface('raven',`
+  // The two scarf tails and the ponytail carry the motion through to
+  // the free end after the extended arm has already come to rest.
+  float hem=smoothstep(.06,.87,1.05-position.y);
+  float trail=(1.-smoothstep(-.33,-.048,p.z))*smoothstep(.1,.98,1.63-p.y);
+  float k=hem*.18+trail*.89;
+  p.x+=k*.077*sin(p.x*9.+time*3.73+p.y*8.6);
+  p.z-=k*(.216+.096*cos(time*3.97-p.y*9.9));
+  p.y+=k*.042*cos(3.7*time-11.*p.y+6.*p.x);
+  mat4 pose=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y);
+  mat4 actor=bindMatrixInverse*pose*bindMatrix;
+  p=(actor*vec4(p,1.)).xyz;N=mat3(actor)*N;
+  if(abs(finish-5.)<.5)c=vec3(.809*c.g,.197*c.b,.247*c.g);
+ `,`
+  #include <skinning_pars_vertex>
+ `);
+ if(!m.userData.vermillion){
+  m.userData.vermillion=true;
+  m.fragmentShader=m.fragmentShader.replace('base=mix(base,silkColour',`
+   float lum=dot(woven,vec3(.19,.62,.19));
+   float lightSilk=smoothstep(.38,.93,lum);
+   vec3 wine=mix(vec3(.041,.026,.052),vec3(.62,.038,.071),lightSilk+.32*(1.-ink.b));
+   vec3 goldBraid=vec3(.69,.387,.168)*(.36+.82*lum);
+   silkColour=mix(wine*(.29+lum*.77),goldBraid,thread);
+   base=mix(base,silkColour`)
+ }
+ return m
+}
+
+
 function makeRaider(){
  const group=new G.Group(),frame=root(group,0,-2.37,0);
- frame.scale.setScalar(2.63);frame.rotation.y=Math.PI;
- const source=hips.parent;
- let robe=raiderParts.get('robe');
- if(!robe){
-  robe=source.material.clone();
-  robe.emissive.set(0xcf4860);
-  robe.onBeforeCompile=s=>{
-   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    vec3 texel=diffuseColor.rgb;
-    float value=dot(texel,vec3(.24,.59,.17));
-    vec3 brocade=mix(vec3(.032,.014,.043),vec3(.56,.062,.082),smoothstep(.022,.22,value));
-    diffuseColor.rgb=mix(brocade*(.37+value*2.4),texel*vec3(1.43,.95,.82),smoothstep(.027,.12,texel.r-texel.b));
-   `)
-  };
-  raiderParts.set('robe',robe)
- }
- const suit=new G.SkinnedMesh(source.geometry,robe);
- suit.name='玄衣剑修 · xiamilisite 改编';suit.frustumCulled=false;
- const ref=source.skeleton.bones,bones=ref.map(b=>joint(null,...b.position.toArray()));
- ref.forEach((b,i)=>(i?bones[ref.indexOf(b.parent)]:suit).add(bones[i]));
- suit.bind(new G.Skeleton(bones,source.skeleton.boneInverses),source.bindMatrix);
- frame.add(suit);
+ frame.scale.setScalar(2.63);
+ const robe=new G.SkinnedMesh(raiderMesh(2),ravenSilk());
+ robe.name='玄鸦卫 · 赤翎';robe.frustumCulled=false;
+ const bones=ravenJoints.map(([,x,y,z])=>joint(null,x,y,z));
+ ravenJoints.forEach(([up],i)=>(up<0?robe:bones[up]).add(bones[i]));
+ robe.bind(new G.Skeleton(bones));
+ frame.add(robe);
  const [,chest,skull]=bones;
- const brass=0xd7a56a,bronze=0x8b5136,midnight=0x201931,iron=0x33344c,redSilk=0x851b31;
- function part(parent,key,build,mat=stoneMat){
-  if(!raiderParts.has(key)){
-   const b=new Batch();build(b);
-   raiderParts.set(key,b.finish(new G.Group(),mat))
+ const steel=atelier.surface('bloodsteel',`
+   if(finish==5.||finish==6.||finish==10.)c=vec3(c.g*1.22,c.b*.216,c.g*.36);
+   if(finish==6.)c+=vec3(.311,.05,.052);
+ `);
+ const {part,detail}=atelier.rig('relics',steel);
+ const sword=part(group,'jian',0,-2.462,.48);
+ sword.rotation.set(Math.PI/2,.113,0,'YXZ');
+ sword.scale.set(9.7,6.4,7.81);
+ let ring=raiderParts.get('red-ring');
+ if(!ring){
+  const unit=atelier.geometry('relics','jian',2);
+  const red=unit.attributes.pigment.clone(),f=unit.attributes.finish;
+  ring=new G.BufferGeometry();
+  for(let i=0;i<f.count;i++)if([5,6,10].includes(f.getX(i))){
+   const g=red.getY(i);
+   red.setXYZ(i,min(1,g*1.04),g*.184,g*.284)
   }
-  const m=raiderParts.get(key).clone();parent.add(m);return m
+  for(const [name,a] of Object.entries(unit.attributes))ring.setAttribute(name,name==='pigment'?red:a);
+  ring.setIndex(unit.index);
+  raiderParts.set('red-ring',ring)
  }
- function curve(b,c,r,...p){
-  b.put(new G.TubeGeometry(new G.CatmullRomCurve3(p),16,r,6,false),c,0,0,0)
- }
- const mask=(u,v)=>{
-  const width=.092*(.4+.6*sin(v*2.14)**.68);
-  const x=u*width,y=.005+.212*v+.042*u*u*(1-v);
-  const z=-.027-(.086+.016*sin(v*3.14))*sqrt(max(0,1-u*u))-.026*exp(-u*u*33-((v-.34)**2)*21);
-  return V(x,y,z)
- };
- part(skull,'mask',b=>{
-  b.put(ballGeo,midnight,0,.126,.009,.097,.127,.115);
-  b.put(ballGeo,midnight,0,.254,.044,.055,.065,.061);
-  b.put(surface(56,34,(u,v)=>mask(2*u-1,v).toArray()),iron,0,0,0);
-  for(const s of [-1,1]){
-   const P=(x,y)=>mask(s*x,y).add(V(0,0,-.0035));
-   curve(b,brass,.004,P(.02,.04),P(.16,.43),P(.066,.71),P(.34,.95),P(.36,1));
-   for(let i=0;i<3;i++){
-    const k=i*.044;
-    curve(b,i===1?bronze:brass,.0012,P(.18+k,.74),P(.33+k,.83),P(.47+k,.911),P(.69+k,.943));
-    curve(b,bronze,.0013,P(.19,.484-k*.42),P(.48,.469-k*.42),P(.88,.608-k*.42))
-   }
-   for(let i=0;i<7;i++)b.put(ico,brass,...P(.26+i*.084,.66+.025*sin(i*.63)).toArray(),.002,.002,.002);
-   curve(b,brass,.006,P(.05,.61),P(.33,.69),P(.76,.71),P(.975,.89));
-   for(let j=0;j<4;j++)curve(b,j===0?brass:bronze,.0023,
-    P(.1,.43-.084*j),P(.42,.404-.086*j),P(.86,.54-.089*j),P(.987,.64-.1*j));
-   for(let j=0;j<7;j++){
-    const a=.64+j*.36;
-    curve(b,0x111020,.012,V(s*.065,.176,.003),V(.094*s,.136,.037+.008*j),
-     V(s*(.112+.019*sin(a)),.014,.081+.012*j),V(s*.112,-.074,.189+.022*j))
-   }
-   for(let j=0;j<3;j++){
-    const p=V(s*(.067-.012*j),.169+j*.019,-.037);
-    b.bar(j===1?brass:midnight,p,V(s*(.146-.025*j),.269+j*.044,.069),.026-j*.003,true)
-   }
-   curve(b,brass,.0034,V(0,.194,-.125),V(s*.07,.227,-.059),V(s*.083,.236,.043),V(0,.235,.093))
+ const small=atelier.surface('raven-steel',`
+   p=(instanceMatrix*vec4(p,1.)).xyz;N=mat3(instanceMatrix)*N;
+ `);
+ // For a distant patrol use the same lean silhouette as the sword
+ // wheel. Retain the bevel, guard, gem and correct ring transforms.
+ let proxy=raiderParts.get('patrol');
+ if(!proxy){
+  const g=swordArts.fx.blades.geometry,n=g.attributes.position.count;
+  proxy=new G.BufferGeometry().setIndex(g.index);
+  for(const attr of ['position','normal'])proxy.setAttribute(attr,g.attributes[attr]);
+  const ids=[],hue=[];
+  for(let i=0;i<n;i++){
+   const a=g.attributes.metal.getX(i),gold=a>.99&&a<1.93;
+   ids.push(gold?4:5);
+   hue.push(...(gold?[217,155,78]:a>1.95?[244,151,122]:[157,21,46]))
   }
-  b.put(ico,0xbc183d,0,.182,-.116,.014,.023,.009);
-  b.bar(brass,V(-.115,.252,.046),V(.114,.275,.036),.004)
- });
- part(skull,'eyes',b=>{
-  for(const s of [-1,1])b.put(surface(18,4,(u,v)=>{
-   const y=.52+.115*u+.067*(v-.5)*sin(Math.PI*u);
-   return mask(s*(.155+.62*u),y).add(V(0,0,-.004)).toArray()
-  }),0xff6773,0,0,0)
- },lampMat);
- part(chest,'gorget',b=>{
-  b.put(ballGeo,midnight,0,.578,-.012,.127,.096,.108);
-  b.put(ballGeo,iron,0,.48,.005,.235,.085,.114);
-  for(let j=0;j<4;j++){
-   const r=.123+j*.027;
-   b.put(surface(56,7,(u,v)=>{
-    const a=u*TAU,R=r+.044*v;
-    return [R*sin(a),.647-.038*j-.068*v-.078*max(cos(a),0)**6,-.013-R*.82*cos(a)]
-   }),j%2?midnight:redSilk,0,0,0);
-   const ring=Array.from({length:49},(_,i)=>{
-    const a=i*TAU/48;return V((r+.044)*sin(a),.579-.038*j-.078*max(cos(a),0)**6,-.013-(r+.044)*.82*cos(a))
-   });
-   b.put(new G.TubeGeometry(new G.CatmullRomCurve3(ring),54,.0036,5,false),brass,0,0,0)
-  }
-  b.put(ico,brass,0,.334,-.197,.04,.064,.02);
-  b.put(ico,0xb60d35,0,.334,-.211,.026,.044,.017)
- });
- const hems=[];
- for(let i=0;i<2;i++){
-  const side=2*i-1,arm=bones[3+i*3],fore=bones[4+i*3];
-  const plate=part(arm,'shoulder',b=>{
-   for(let j=0;j<4;j++){
-    const panel=(a,v)=>{
-     const R=.159-.014*j-.037*v+.012*sin(3.14*v);
-     return V(.032+j*.029+cos(a)*R,.101-j*.055-.093*v-.051*sin(a)**2,-.013+.136*sin(a))
-    };
-    b.put(surface(32,7,(u,v)=>panel((u-.5)*4,v).toArray()),j%2?iron:midnight,0,0,0);
-    const hem=Array.from({length:25},(_,k)=>panel((k-12)/6,1));
-    b.put(new G.TubeGeometry(new G.CatmullRomCurve3(hem),26,.0043,5,false),brass,0,0,0);
-    for(let k=-4;k<=4;k++)b.put(ico,brass,...panel(k*.41,.69).toArray(),.006,.006,.006)
-   }
-   for(let j=0;j<4;j++)b.bar(j%2?bronze:iron,V(.032,.052,.008*j),V(.211+.025*j,.104+.031*j,.118+.024*j),.046,true)
-  });
-  plate.scale.x=side;
-  const gauntlet=part(fore,'sleeve',b=>{
-   const sleeve=(u,v,bias=0)=>{
-    const a=TAU*u,r=bias+.097-.036*v+.012*cos(a*9)*sin(Math.PI*v);
-    return [.14*v+r*sin(a),.023-.257*v,-.117*v+r*cos(a)]
-   };
-   b.put(surface(44,20,(u,v)=>sleeve(u,v)),iron,0,0,0);
-   for(let j=0;j<5;j++)b.put(surface(44,2,(u,v)=>sleeve(u,.047+.219*j+v*.05,.003)),brass,0,0,0);
-   b.put(ballGeo,midnight,.144,-.276,-.125,.039,.071,.051);
-   for(let j=0;j<5;j++){
-    const end=V(.116+.006*j,-.382+.013*abs(j-2),-.188+.026*j);
-    b.bar(iron,V(.14,-.289,-.169+j*.021),end,.012);
-    b.bar(brass,end,end.clone().add(V(-.023,-.032,-.007)),.011,true)
-   }
-  });
-  gauntlet.scale.x=side;
-  const cape=part(chest,'mantle',b=>{
-   const edge=(u,v)=>[.17+(.23+v*.25)*(u-.5)+v*v*.22,
-     .45-1.36*v+.082*sin(7*u)*v**4,.11+v*v*.59+.038*sin(u*19-v*4)];
-   b.put(surface(36,38,edge),redSilk,0,0,0);
-   for(let j=0;j<4;j++)b.put(surface(2,35,(u,v)=>{
-    const p=edge(j%2?.94+.044*(j>>1)+u*.011:.02+.042*(j>>1)+u*.011,v);
-    p[2]+=.006;return p
-   }),brass,0,0,0)
-  });
-  cape.scale.x=side;hems.push(cape)
+  proxy.setAttribute('finish',new G.Uint8BufferAttribute(ids,1));
+  proxy.setAttribute('pigment',new G.Uint8BufferAttribute(hue,3,true));
+  proxy.setAttribute('uv',new G.Int16BufferAttribute(new Int16Array(2*n),2));
+  raiderParts.set('patrol',proxy)
  }
- function sword(b){
-  b.put(surface(8,24,(u,v)=>{
-   const r=(.048+.019*(1-v))*(1-ramp(.79,1,v));
-   return [r*sin(u*TAU),-1.11+v*3.42,.021*cos(u*TAU)]
-  }),0xe0dcef,0,0,0);
-  b.bar(redSilk,V(0,-1.78,0),V(0,-1.09,0),.039);
-  b.bar(0xfa316d,V(0,-1.03,.021),V(0,2,.015),.012,true);
-  for(const s of [-1,1])curve(b,brass,.047,V(0,-1.07,0),V(.23*s,-1.1,0),V(.49*s,-.92,0));
-  b.put(ico,brass,0,-1.81,0,.087,.162,.083)
- }
- const ride=part(group,'sword',sword);ride.position.y=-2.37;ride.rotation.set(Math.PI/2,.56,0,'YXZ');
- ride.scale.set(2.96,1.32,1.14);
- const blades=Array.from({length:5},()=>part(group,'sword',sword));
- const flame=mesh(group,ballGeo,glowMaterial(0xff3067,.85),0,.06,1.6);
- return {group,animate(t,wind,flash){
-  chest.rotation.set(-.14+.053*sin(t*2)-.22*wind,.32+.18*wind,.04*sin(t*2));
-  skull.rotation.set(.12,-.31,0);
+ const ranks=new G.InstancedMesh(ring,small,5);
+ ranks.frustumCulled=false;group.add(ranks);
+ const blade=new G.Object3D();
+ const muzzle=root(group,0,.817,1.762);
+ const contact=mesh(muzzle,ballGeo,breathCore(0xff3050));
+ return {group,muzzle,animate(t,wind,flash,lod=0){
+  const breath=sin(t*2.1),lift=ease(wind);
+  robe.geometry=raiderMesh(lod);detail(min(2,lod+1));
+  ranks.geometry=lod===0?ring:proxy;
+  chest.rotation.set(.081+.027*breath+.16*lift,-.24+.38*lift,.033*sin(t*2));
+  skull.rotation.set(-.029-.18*lift,.224-.35*lift,-.044*cos(t*1.56));
   for(let i=0;i<2;i++){
-   const s=i*2-1,spell=i?wind:0;
-   bones[3+3*i].rotation.set(-.18+.13*s+1.21*spell,0,s*(.14+.1*sin(t*1.7)-.49*spell));
-   bones[4+3*i].rotation.set(.58+.52*spell,0,-.23*s);
-   bones[5+3*i].rotation.x=-.09+s*.09;
-   hems[i].rotation.set(-.074*sin(t*2.4+s)-.135*wind,s*.126*sin(t*1.87),s*.062*cos(t))
+   const j=3+4*i,s=i*2-1,q=sin(t*1.84+s);
+   bones[j].rotation.set(.19+.066*q-(i?1.32:.68)*lift,-s*.077,s*(.1+.05*q+.19*lift));
+   bones[j+1].rotation.set(-.33-.19*s-.31*lift,s*.106,-s*(.27+(i?.023:.67)*lift));
+   bones[j+2].rotation.set(-.46-(i?.17:1.71)*lift,.23*s,.018*s);
+   bones[j+3].rotation.x=.142-.102*s+.04*q
   }
-  blades.forEach((m,i)=>{
+  for(let i=0;i<5;i++){
    const a=t*.64+TAU*i/5;
-   m.position.set((2.42+.49*wind)*sin(a),.26+2.17*cos(a),-1.06+.24*sin(a*2)+1.33*wind);
-   m.rotation.set(.7+wind*.87,.16*sin(a),-.46*sin(a));
-   m.scale.setScalar(.67+.11*wind)
-  });
-  flame.visible=flash+wind>0;flame.scale.setScalar(flash?3.17:.31+wind*1.12)
+   blade.position.set((2.417+.48*lift)*sin(a),.34+2.21*cos(a),-1.12+.26*sin(a*2)+1.486*lift);
+   blade.rotation.set(.412+lift*1.15,.08*sin(a),-.49*sin(a));
+   blade.scale.setScalar(2.416+.226*lift);blade.updateMatrix();
+   ranks.setMatrixAt(i,blade.matrix)
+  }
+  ranks.instanceMatrix.needsUpdate=true;
+  contact.visible=flash+wind>0;
+  contact.scale.setScalar(flash?2.26:.139+.881*wind)
  }}
 }

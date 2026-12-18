@@ -2,7 +2,9 @@
 
 **[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![月夜试剑，青竹剑环从背后展开](previews/volley.jpg)](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)
+[![清砚御剑入天星城](previews/port.jpg)](https://mumium.github.io/yujian-lingxiao/previews/azure.mp4)
+
+**[看新版实机短片《青衫入星海》](https://mumium.github.io/yujian-lingxiao/previews/azure.mp4)**，约 40 秒。按 **6** 进入乱星海，沿初始方向加速就能穿过双塔水幕。按 **V** 观察角色，滚轮拉近看眉眼，拉远看整件青袍。演示使用游戏渲染器逐帧录制，鲸鲲一段使用专门的观察机位，配乐为本地《云外行舟》。其他旧版演示保留了早期的角色与场景。
 
 御剑过水，振翅穿云，沿着雪岭俯冲到花海，或穿过风沙里的古关。镜头从剑修右肩上方看向前方，人物靠左，画面中央留给路线和剑诀。飞行和施法时都能自由转动视角。
 
@@ -12,7 +14,7 @@
 |:---:|:---:|
 | 输入角色姓名 | 按 V 观察人物，滚轮调节远近 |
 
-在线版首次载入约 33 MB 的资源，建议使用开启硬件加速的桌面版 Edge 或 Chrome。也可以下载 [御剑凌霄.html](御剑凌霄.html) 后双击运行。模型、贴图、字体、配乐和音效已嵌在离线文件里。
+在线版首次载入约 57 MB 的资源，建议使用开启硬件加速的桌面版 Edge 或 Chrome。也可以下载 [御剑凌霄.html](御剑凌霄.html) 后双击运行。离线文件内含模型、贴图、字体、音效和备用配乐。在线曲目需要网络。
 
 [飞行与剑诀演示](previews/wind-thunder.mp4)录制于战斗系统加入前，片中剑诀的起手和收式比当前版本短，按 1080p、每秒 60 帧从游戏画面逐帧录制，配有游戏原声。演示在不同地点间切镜，并使用 **H** 隐藏了界面和姓名。实际帧率取决于设备和画质设置。可从第 5 秒看青竹剑环，第 9 秒看近战巨剑，第 12 秒看远程投掷，第 15 秒看完整剑阵。第 22 秒开始演示斩浪和飞花，第 30 秒飞过沙漠古关。
 
@@ -170,7 +172,7 @@
 | 3 | [玉龙雪岭](previews/snow.jpg) | 对准山口俯冲，在积雪的林线上方找冰崖和山巅飞雪 |
 | 4 | [锦花原](previews/meadow.jpg) | 朝花田略微低头，贴地掠过奶白与浅粉色花丛，回头看气流压弯草浪 |
 | 5 | [鸣沙古关](previews/desert.jpg) | 按住 W 和 Shift 穿过拱门，越过沙脊、残柱和绿洲 |
-| 6 | [乱星海](previews/port.jpg) | 在帆船之间穿过海门，沿瀑布爬升，飞向主岛最高处的星盘 |
+| 6 | [乱星海](previews/port.jpg) | 在帆船之间穿过海门，沿瀑布爬升，飞向主岛最高处的[星盘](previews/star-temple.jpg) |
 
 | [![乱星海港口](previews/port.jpg)](previews/port.jpg) | [![月夜星盘](previews/stars.jpg)](previews/stars.jpg) |
 |---|---|
@@ -188,7 +190,9 @@
 
 ## 飞行配乐
 
-确认角色姓名入境后，游戏会循环播放两分钟的原创配乐[《云外行舟》](assets/yunwai.mp3)。洞箫与竹笛轮流领奏，古筝铺底，琵琶以短句和轮指回应。悬停和月夜时音色放柔，空间跃迁时音乐短暂降低，给破空声和雷声留出空间。切换地区时音乐继续播放，暂停后可从原处接续。
+入境后默认请求网易云音乐在线播放[王铮亮《不凡》](https://music.163.com/song?id=1465288702)。按 **Esc** 可切换原唱、伴奏或离线曲目。浏览器在本机记住选择。曲源可用性取决于平台和地区，游戏和视频未打包原唱或伴奏。网络恢复后按两次 **B** 可重新尝试在线播放。
+
+断网或曲源不可用时，游戏会循环播放两分钟的原创配乐[《云外行舟》](assets/yunwai.mp3)。洞箫与竹笛轮流领奏，古筝铺底，琵琶以短句和轮指回应。悬停和月夜时音色放柔，空间跃迁时音乐短暂降低，给破空声和雷声留出空间。切换地区时音乐继续播放，暂停后可从原处接续。
 
 民乐单音采样改编自 Zhen Li、Hao Zhou、Shusong Xing 和 Binhui Wang 的 [China traditional music instrument dataset](https://doi.org/10.5281/zenodo.8012071)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。截取、调音与处理说明见[采样清单](tools/notes/README.md)。剑诀使用分层的金属摩擦、刃鸣、掠空与重击声。音效由 [tools/sounds.py](tools/sounds.py) 生成，游戏从 [foley.mp3](assets/foley.mp3) 分段播放。
 
@@ -198,9 +202,11 @@
 
 使用 Three.js 和 WebGL 实时渲染。三维地形按 9600 米的水平周期延展，远处的天幕是环绕绘景。水平航向可以连续旋转，俯仰最大约 84 度，飞行高度约为 0.65 到 1260 米，仪表显示离地高度。跃迁按 3000 米累计里程。碰撞使用近似包围体，宫殿内部没有布置可探索的房间。
 
-剑修有分段关节和动态衣摆、发束，双翼共 90 片飞羽和 48 片覆羽。水面使用镜像相机。乱星海用七组不同方向的涌浪驱动海面网格，同一套波形用于船只起伏、贴海飞行和剑击水面。遁光、雷弧、破空碎片和冲击波都有三维几何体。镜头特效包括泛光、环境遮蔽和加速时的边缘模糊。关闭原生画质后引擎会按帧耗时调整分辨率、远景细节和倒影刷新频率。极近距离仍可能看到头发或衣片穿插。
+剑修有分段关节和动态衣摆、发束，左右翼分别使用风与雷的颜色和运动细节。水面使用镜像相机。乱星海用十组不同方向的涌浪驱动海面网格，同一套波形用于船只起伏、贴海飞行和剑击水面。遁光、雷弧、破空碎片和冲击波都有三维几何体。镜头特效包括泛光、环境遮蔽和加速时的边缘模糊。关闭原生画质后引擎会按帧耗时调整分辨率、远景细节和倒影刷新频率。极近距离仍可能看到头发或衣片穿插。
 
-主角和御剑邪修的衣袍与四肢源自 xiamilisite 的 [wuxia chinese swordman](https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 改编。保留衣袍与四肢的授权网格，重新制作面部、手指、束发、冠饰和服饰细节，调整身形与动作。御剑邪修使用独立骨骼、赤黑染色、面具与披风。详细来源见[美术素材与生成提示词](美术素材.md)。
+本版青袍剑修、玄鸦卫、蛟龙、鲸鲲、植被、楼船和天星城双塔等由 [Blender 脚本](tools/atelier) 生成。天星城以白石海墙、双塔星盘和水幕为入口，内城沿山布置拱窗厅堂和塔院。大陆保留原有的琉璃瓦、鸱吻和斗拱。建筑与树木按远近切换细节。
+
+旧版演示中的人物衣袍和肢体源自 xiamilisite 的 [wuxia chinese swordman](https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 改编。旧版保留衣袍与四肢的授权网格，重新制作面部、手指、束发、冠饰和服饰细节，调整身形与动作。御剑邪修使用独立骨骼、赤黑染色、面具与披风。详细来源见[美术素材与生成提示词](美术素材.md)。
 
 ## 构建与验证
 
@@ -208,7 +214,7 @@ GitHub Pages 从 main 分支根目录读取静态资源。开发时可用 HTTP �
 
 加载条按脚本、资源下载量和场景初始化分段推进，首次绘制后达到 100%。更换启动时载入的图片、模型或音效时，需同步更新 index.html 中的资源总字节数。
 
-若要重录演示，可安装 Python 包 `imageio-ffmpeg` 和 `playwright`，完成离线构建后运行 `python tools/record_demo.py film`。[录制脚本](tools/record_demo.py)调用游戏本身的输入、渲染和音频逻辑，将带章节的成片输出至 `work/jade-final.mp4`。单独录制四式剑诀可运行 `python tools/record_demo.py film --arts`，成片为 `work/arts/jade-final.mp4`。
+新版短片用 `python tools/record_demo.py film --tour` 生成，输出到 `work/tour/jade-final.mp4`。若要重录演示，可安装 Python 包 `imageio-ffmpeg` 和 `playwright`，完成离线构建后运行 `python tools/record_demo.py film`。[录制脚本](tools/record_demo.py)调用游戏本身的输入、渲染和音频逻辑，将带章节的成片输出至 `work/jade-final.mp4`。单独录制四式剑诀可运行 `python tools/record_demo.py film --arts`，成片为 `work/arts/jade-final.mp4`。
 
 运行游戏无需安装 Python。下列离线测试使用 Python、Playwright 和本机 Edge。环境变量 `GAME_BROWSER=chrome` 可切到本机 Chrome。重新生成剑鸣或民乐配乐的工具及采样信息可在 [tools](tools) 中查看。
 
@@ -218,6 +224,7 @@ python tools/test_flight.py
 python tools/test_sword_arts.py
 python tools/test_world.py
 python tools/test_combat.py
+python tools/test_score.py
 ```
 
 - [飞行测试](tools/test_flight.py)覆盖自由环视、悬停、移动、触控、指针锁定、振翅、贴水放电、六处地点与五种方向的跃迁。设置 `$env:GAME_STRESS="1"` 后运行会额外抽查 200 个跃迁落点。

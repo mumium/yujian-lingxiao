@@ -67,7 +67,7 @@ async function start(){
  const readyArts=Promise.all([swordArts.fx.group,thunder.field,rift.group].map(g=>renderer.compileAsync(g,cam,scene)));
  renderer.setRenderTarget(null);
  try{
-  await Promise.all([weather(),swordsmanReady,readyArts,foley.ready]);
+  await Promise.all([weather(),swordsmanReady,atelier.ready,forest.ready,readyArts,foley.ready]);
   loading.update(83,'正在凝聚云海');
   await new Promise(requestAnimationFrame)
  }finally{
@@ -79,7 +79,7 @@ async function start(){
  thunder.net.visible=true;
  swordArts.fx.prime();
  thunder.clear();
- makeLand();makeWorld();modelRider();forgeEffects();reset();resize();rift.prime();
+ makeLand();makeWorld();modelRider();portraitLight.init();forgeEffects();reset();resize();rift.prime();
  loading.update(94,'正在展开仙境');
  await new Promise(requestAnimationFrame);
  draw(0);ready=true;last=performance.now();

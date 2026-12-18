@@ -125,6 +125,26 @@ def run(page):
         T=stamp;
         return Math.max(...waves)-Math.min(...waves)>3 && lake.geometry===lake.userData.waves
     }""")
+    assert js("""()=>{
+        const gate=sites.find(g=>g.position.x===0&&g.position.z===319);
+        let piers=0,orbits=0,eaves=0;
+        for(const site of sites)site.traverse(o=>{
+          const name=o.geometry?.name||'';
+          if(name==='harbour/pier0')piers++;
+          if(name==='harbour/astrolabe0')orbits++;
+          if(name.startsWith('eaves/'))eaves++
+        });
+        if(!gate||piers!==2||orbits!==4||eaves)return false;
+        for(const y of [15,58,120,147])for(const x of [-16,0,16]){
+          for(let z=385;z>255;z-=3){
+            const p=V(x,y,z);avoidTerrain(p);
+            if(p.distanceTo(V(x,y,z))>.05)return false
+          }
+        }
+        const wall=V(51,93,319);avoidTerrain(wall);
+        return wall.distanceTo(V(51,93,319))>1
+    }""")
+    print("White-stone gate, clear passage at four heights, wall collision and realm separation passed")
     js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770);window.pitchBefore=junks[0].hull.rotation.x")
     key.down("w")
     key.down("Shift")

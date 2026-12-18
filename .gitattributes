@@ -6,3 +6,4 @@
 *.glb binary
 *.mp3 binary
 *.mp4 binary
+*.mesh binary

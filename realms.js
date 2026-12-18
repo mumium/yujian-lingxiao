@@ -70,19 +70,78 @@ const lampMat=flat(0xffffff,{vertexColors:true,side:G.DoubleSide});
 // Architecture is authored in eave units, so towers with the same number
 // of storeys and the same plan share all four immutable geometries.
 const palacePlans=new Map();
+function decorateRoof(group,g,size,levels,open){
+ // A common material and shared carved meshes on the nearest gates. The
+ // silhouette and flight portal stay aligned with the original eave plan.
+ const mat=atelier.surface('architectural bronze',`
+  #ifdef USE_INSTANCING
+   p=(instanceMatrix*vec4(p,1.)).xyz;
+   N=normalize(mat3(instanceMatrix)*N);
+  #endif
+ `);
+ const fittings=root(group),level=new G.LOD();
+ level.position.y=levels*.428+(open?.76:0);
+ fittings.add(level);
+ const pieces=[];
+ function add(name,x,y,z,yaw,scale=1){
+  const n=pieces.findIndex(p=>p.name===name);
+  const q=new G.Quaternion().setFromAxisAngle(UP,yaw);
+  const matrix=new G.Matrix4().compose(V(x,y-level.position.y,z),q,V(scale,scale,scale));
+  if(n<0)pieces.push({name,matrices:[matrix]});else pieces[n].matrices.push(matrix)
+ }
+ const width=open?1.42:1,depth=open?.55:.86;
+ let start=0;
+ for(let i=0;i<levels;i++){
+  const k=1-.08*i;
+  start+=(open&&!i)?1.37:.61;
+  for(let x of [-1,1])for(let z of [-1,1]){
+   add('chiwen',x*width*k,start+.176*k,z*depth*k,Math.atan2(x*width,z*depth),k*(open?.98:.78))
+  }
+  start+=.31
+ }
+ add('baoding',0,start+.226,0,0,.86);
+ if(open){
+  for(const a of [-1,1]){
+   for(const b of [-1,1])add('column',.966*a,0,.374*b,0);
+  }
+ }
+ const count=levels>3||!open?2:3;
+ for(let j=0;j<count;j++){
+  const lod=count===3?j:j+1;
+  const details=new G.Group();
+  for(const {name,matrices} of pieces){
+   const model=new G.InstancedMesh(atelier.geometry('eaves',name,lod),mat,matrices.length);
+   matrices.forEach((m,i)=>model.setMatrixAt(i,m));
+   model.name='Eaves · '+name;
+   details.add(model)
+  }
+  level.addLevel(details,[0,3.29,6.57][j],.13)
+ }
+ // Three.js evaluates LOD in world units. Scale the thresholds explicitly.
+ for(const a of level.levels)a.distance*=size;
+ finer.push({g,mesh:fittings,radius:open?size*12.2:size*6.45+19});
+}
 function temple(g,x,y,z,size,levels,open=false){
  const group=root(g,x,y,z);group.scale.setScalar(size);
  const key=levels*2+Number(open);
  let plan=palacePlans.get(key);
  if(!plan){
- const b=new Batch(),light=new Batch(),details=new Batch(),proxy=new Batch();
+ const b=new Batch(),light=new Batch(),details=new Batch(),proxy=new Batch(),distant=new Batch();
  const width=open?1.42:1,depth=open?.55:.86;
  function lantern(x,y,z,s){
-  const shell=surface(14,9,(u,v)=>{
+  const shell=surface(28,13,(u,v)=>{
    let a=u*TAU,k=sin(v*Math.PI)**.38*(.066-.004*cos(a*12));
    return [k*sin(a),.171*(v-.5),k*cos(a)]
   });
-  light.put(shell,0xff8736,x,y,z,s,s,s);
+  light.put(shell,0xf78a32,x,y,z,s,s,s);
+  distant.put(ico,0xf78a32,x,y,z,.071*s,.099*s,.071*s);
+  details.bar(0xeebe6c,V(x,y+.09*s,z),V(x,y+.227*s,z),.0031*s);
+  for(const level of [-.056,-.047,.049,.058]){
+   for(let j=0;j<12;j++){
+    const bead=i=>V(x+.058*s*sin(i*TAU/12),y+level*s,z+.058*s*cos(i*TAU/12));
+    details.bar(level>0?0xce742e:0xeb9748,bead(j),bead(j+1),.0027*s)
+   }
+  }
   for(let f of [-1,1]){
    details.put(beamGeo,gold,x,y+s*.084*f,z,s*.047,.014*s,s*.047);
    details.put(beamGeo,wood,x,y+s*.096*f,z,s*.035,.012*s,s*.035)
@@ -113,6 +172,14 @@ function temple(g,x,y,z,size,levels,open=false){
    b.put(roofGeo,tile,0,0,0);
    proxy.put(surface(7,3,(u,v)=>point(u,v,a).toArray()),tile,0,0,0);
    for(let k=0;k<6;k++)proxy.bar(gold,point(k/6,0,a),point((k+1)/6,0,a),.023);
+   // Water-shedding ceramic ribs curl upward at the hip.
+   const ribs=surface(168,9,(u,v)=>{
+    const p=point(u,v,a);
+    const flute=.5+.5*cos(42*TAU*u);
+    p.y+=.003+(.011+.003*cos(21*TAU*u))*flute*(1.-.66*v);
+    return p.toArray()
+   });
+   details.put(ribs,tile,0,0,0);
    // Raised hip ridges, tile ends and layered dougong brackets.
    for(let k=0;k<32;k++){
     let v=point((k+.5)/32,0,a);
@@ -120,7 +187,14 @@ function temple(g,x,y,z,size,levels,open=false){
     if(k%2===0){
      let e=v.clone().multiply(V(.73,1,.73));e.y=base-.095;
      details.bar(0x942811,e,v,.016);
-     details.box(0xe9ac4e,e.x,e.y,e.z,.066,.033,.066)
+     details.box(0xe9ac4e,e.x,e.y,e.z,.066,.033,.066);
+     const foot=e.clone().add(V(0,-.047,0));
+     details.box(0x1d5b5c,foot.x,foot.y,foot.z,.041,.059,.041);
+     for(const d of [-1,1]){
+      const fang=e.clone().add(V(.068*d*cos(a),.018,-.068*d*sin(a)));
+      details.bar(0x892d18,foot,fang,.011);
+      details.box(gold,fang.x,fang.y,fang.z,.026,.017,.026)
+     }
     }
    }
    for(let k=0;k<12;k++){
@@ -137,11 +211,6 @@ function temple(g,x,y,z,size,levels,open=false){
     }
    }
    // Curling ridge ends, ceramic finials and gilded trim beneath the tiles.
-   const corner=point(0,0,a);
-   const snout=V(corner.x*1.084,corner.y+.123*r,corner.z*1.084);
-   const horn=snout.clone().multiply(V(.971,1,.971)).add(V(0,.094*r,0));
-   details.bar(0x4a7466,corner,snout,.034*r);details.bar(gold,snout,horn,.021*r,true);
-   details.put(ico,0xffca6b,snout.x,snout.y,snout.z,.041*r,.035*r,.041*r);
    for(let t=1;t<7;t++){
     const rider=point(0,t/22,a),d=.009*(1+t*.27);
     details.bar(0xe7b04a,rider,rider.clone().add(V(0,.064,0)),d);
@@ -153,7 +222,7 @@ function temple(g,x,y,z,size,levels,open=false){
     details.bar(gold,lo,low,.007);details.bar(gold,low,hi,.007);
     details.bar(0x18a69a,low,low.clone().add(V(0,-.05,0)),.012)
    }
-   let p=point(0,0,a);b.bar(gold,p,V(p.x*1.07,p.y+.16*r,p.z*1.07),.039,true);
+   let p=point(0,0,a);b.bar(gold,p,V(p.x*1.023,p.y+.049*r,p.z*1.023),.036,true);
    b.bar(gold,p,p.clone().add(V(0,-.21,0)),.007);
    lantern(p.x,p.y-.211,p.z,.79)
   }
@@ -170,12 +239,21 @@ function temple(g,x,y,z,size,levels,open=false){
    proxy.box(red,0,start,0,w*2.39,.097,d*2.36);
    for(let s of [-1,1]){
     for(let j=-2;j<=2;j++){
-     light.box(0xffb546,j*w*.26,start+.33,s*d*.75,w*.202,.29,.016);
-     light.box(0xffb546,s*w*.77,start+.33,j*d*.26,.016,.29,d*.19)
+     for(const lit of [light,distant]){
+      lit.box(0xffb546,j*w*.26,start+.33,s*d*.75,w*.202,.29,.016);
+      lit.box(0xffb546,s*w*.77,start+.33,j*d*.26,.016,.29,d*.19)
+     }
     }
     for(let j=-15;j<=15;j++){
      details.box(wood,j*w*.046,start+.33,s*d*.768,.009,.32,.012);
      details.box(wood,s*w*.787,start+.33,j*d*.046,.014,.32,.009)
+     if(j%2===0&&abs(j)<14){
+      for(let t of [-1,1]){
+       const X=j*w*.046,H=start+.33+t*.107;
+       const A=V(X,H,s*d*.779),B=V(X+.043*w,H-t*.033,s*d*.779);
+       details.bar(wood,A,B,.005);details.bar(wood,B,V(X+.092*w,H,s*d*.779),.005)
+      }
+     }
     }
     for(let j=-8;j<=8;j++){
      details.box(red,w*j*.135,start+.135,d*s*1.115,.02,.134,.023)
@@ -201,6 +279,11 @@ function temple(g,x,y,z,size,levels,open=false){
   }
   if(open&&l===0){
    b.box(wood,0,start+H,0,2.2,.086,.89);
+   for(const s of [-1,1])for(let i=-3;i<=3;i++){
+    const x=i*.246;
+    details.box(wood,x,1.34,s*.468,.082,.079,.15);
+    details.box(gold,x,1.34,s*.5,.09,.09,.018)
+   }
    for(let j of [-1,1]){
     for(let s of [-1,1]){
      let xx=w*j,zz=d*s;
@@ -218,54 +301,26 @@ function temple(g,x,y,z,size,levels,open=false){
  }
  b.bar(gold,V(0,start+.13,0),V(0,start+.62,0),.049,true);
  b.put(ico,gold,0,start+.39,0,.064,.064,.064);
- plan={near:b.finish(group),far:proxy.finish(group),lamps:light.finish(group,lampMat),trim:details.finish(group),height:start+.6};
+ plan={near:b.finish(group),far:proxy.finish(group),lamps:light.finish(group,lampMat),glints:distant.finish(group,lampMat),trim:details.finish(group),height:start+.6};
  palacePlans.set(key,plan)
  }else{
-  const {near,far,lamps,trim,height}=plan;
-  plan={near:near.clone(),far:far.clone(),lamps:lamps.clone(),trim:trim.clone(),height};
-  group.add(plan.near,plan.far,plan.lamps,plan.trim)
+  const {near,far,lamps,glints,trim,height}=plan;
+  plan={near:near.clone(),far:far.clone(),lamps:lamps.clone(),glints:glints.clone(),trim:trim.clone(),height};
+  group.add(plan.near,plan.far,plan.lamps,plan.glints,plan.trim)
  }
  solid(plan.far);
- lods.push({g,near:plan.near,far:plan.far,radius:645+size*3});
- finer.push({g,mesh:plan.trim,radius:355+size*4});
+ decorateRoof(group,g,size,levels,open);
+ // Screen size is proportional to eave width / distance. A roof
+ // hundreds of metres away needs the profile and the windows, not
+ // thousands of individual ceramic flutes or lantern ribs.
+ lods.push({g,near:plan.near,far:plan.far,radius:74+size*17.5},
+           {g,near:plan.lamps,far:plan.glints,radius:33+size*7.44});
+ finer.push({g,mesh:plan.trim,radius:35+size*(open?8.44:7.63)});
  if(open){
   for(let i of [-1,1])for(let j of [-1,1])obstacles.push({g,x:x+i*size*.966,z:z+j*size*.374,r:size*.088,y,top:y+1.44*size});
  }
  obstacles.push({g,x,z,r:size*(open?.94:.78),y:y+(open?1.24*size:0),top:y+plan.height*size,box:open,depth:.49*size})
 }
-function grove(b,x,y,z,h,seed,pink){
- const bark=0x412629;
- let base=V(x,y,z),bend=V(x+.115*h,y+h*.34,z-.056*h),fork=V(x-.053*h,y+h*.56,z+h*.04);
- b.bar(bark,base,bend,h*.043);b.bar(bark,bend,fork,h*.032);
- // Individually forked branches and three-dimensional flower sprays.
- for(let j=0;j<7;j++){
-  let a=j*2.4+seed,k=seed*46+j*21;
-  let e=V(x+h*cos(a)*(.39-j*.034),y+h*(.48+.069*j),z+h*sin(a)*(.35-j*.029));
-  let m=e.clone().lerp(j<2?bend:fork,.47).add(V(0,-.067*h,0));
-  b.bar(bark,j<2?bend:fork,m,.021*h);b.bar(bark,m,e,.014*h,true);
-  for(let t=0;t<5;t++){
-   let b1=k+t*37,pt=e.clone().add(V(cos(t*2.51)*h*.138,h*rng(b1)*.122,sin(t*2.51)*h*.121));
-   b.bar(0x683129,m,pt,.008*h,true);
-   let r=(.094+.057*rng(b1+11))*h;
-   b.put(ico,pink?0xb8425c:0x0b4535,pt.x,pt.y,pt.z,r,r*(pink?.52:.32),r);
-   for(let i=0;i<(pink?66:16);i++){
-    const q=b1*301+i*7,c=rng(q)*TAU,f=r*sqrt(rng(q+1))*1.32;
-    const u=pt.x+f*sin(c),v=pt.y+r*(.72*rng(q+3)+.28-.52*f/r),w=pt.z+f*cos(c);
-    const sz=r*(.079+.249*rng(q+2));
-    const color=pink?[0xffa98e,0xe65e74,0xf68986,0xffada8,0xffd6b9,0xeb7169][i%6]:[0x295531,0x659154,0x36715c,0x25966d][i%4];
-    b.put(pink?flowerBud:budGeo,color,u,v,w,sz,sz*(pink?.84:.51),sz,new G.Quaternion().setFromEuler(new G.Euler(q*.235,c,1.3*q)))
-   }
-  }
- }
-}
-const budGeo=new G.TetrahedronGeometry(1,0);
-const flowerBud=(()=>{let p=[0,-.32,0],f=[];
- for(let i=0;i<15;i++){
-  let a=i*TAU/15,r=i%3===0?.46:1;
-  p.push(r*cos(a),i%3===0?-.06:.75,r*sin(a));f.push(0,1+i,1+(i+1)%15)
- }
- return geo(p,f)
-})();
 function crag(x,z,r,h,seed,flags=''){
  if(!flags&&x<-1020)return limestone(x,z,r,h,seed);
  const fly=flags.includes('f'),palace=flags.includes('p'),garden=flags.includes('t'),waterfall=flags.includes('w');
@@ -281,23 +336,20 @@ function crag(x,z,r,h,seed,flags=''){
   return [d*sin(a),mix(bottom,h,t)+sin(t*Math.PI)*.046*r*sin(a*6+t*8),d*cos(a)]
  });
  solid(mesh(g,body,cliff));
- const b=new Batch(),low=new Batch();
+ const b=new Batch();
  solid(mesh(g,new G.CylinderGeometry(r*.52,r*(fly?.76:.57),r*.108,27),cliff,0,h-.038*r,0));
  for(let j=0;j<(garden?4:12);j++){
   let a=phase+j*2.4,d=r*(.44+.115*rng(j+seed));
-  const crown=r*(garden?.225:.109)*(.69+.58*rng(seed+j));
-  const y=h+(garden?.46:.027)*r;
-  low.put(rockBud,garden?0xef8889:j%2?0x305f3c:0x194839,d*sin(a),y,d*cos(a),crown,r*(garden?.128:.085),crown);
-  low.put(ico,garden?0xf7b09d:0x497950,d*sin(a)+.33*crown,y+.51*crown,d*cos(a),.75*crown,.42*crown,crown*.71);
-  if(garden)low.bar(0x431b28,V(d*sin(a),h,d*cos(a)),V(d*sin(a),h+.48*r,d*cos(a)),.033*r);
-  if(garden||j%4===0)grove(b,d*sin(a),h-r*.086,d*cos(a),r*(garden?(.54+.68*rng(j+seed+13)):.39),seed+j,garden||j===3);
-  else { for(let k=0;k<68;k++){let v=seed*3+j*122+k,dx=d*sin(a)+(.5-rng(v))*.3*r,dz=d*cos(a)+(.5-rng(v+97))*.27*r; b.put(budGeo,[0x9e2c17,0xb94a22,0xd9772a,0x324736,0x375340][(k+j)%5],dx,h+r*(rng(v+54)*.147-.053),dz,r*.065,r*.033,r*.061)}}
+  const x=d*sin(a),z=d*cos(a),k=seed+j;
+  if(garden||j%4===0)grove(b,x,h-r*.062,z,r*(garden?(.54+.68*rng(k+13)):.39),k,garden);
+  else if(j%3===1)cragPine(b,x,h-r*.061,z,.29*r,k);
+  else grove(b,x,h-r*.051,z,r*(.152+.12*rng(k+75)),k,false)
  }
  cliffGarden(g,r,h,seed,garden,fly);
  if(garden)waterGarden(g,r,seed);
  if(garden)trees.push({g,h:h+.39*r,r:r});
- lods.push({g,near:b.finish(g),far:low.finish(g),radius:garden?395:264});
- if(palace)temple(g,0,h,0,r*(fly?.48:.49),seed%2===0?3:2);
+ finer.push({g,mesh:b.finish(g),radius:garden?1330:975});
+ if(palace)(oceanU.value?starCity.tower:temple)(g,0,h,0,r*(fly?.48:.49),seed%2===0?3:2);
  if(fly){
   const spike=new G.ConeGeometry(r*.28,r*.56,11);spike.rotateX(Math.PI);solid(mesh(g,spike,cliff,0,bottom-r*.18,0))
  }

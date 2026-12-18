@@ -253,3 +253,8 @@ dialog #stats{margin:.55rem 0}
 #menu .hunt input{width:auto;vertical-align:middle}
 @media(max-width:580px){#vitals{width:11rem;top:calc(3.4% + 4.4rem)}.goal{top:calc(3.4% + 9rem)}#meters{font-size:.84rem}}
 @media(max-height:500px){#vitals{top:calc(3.4% + 4.7rem)}}
+
+.song{display:flex;align-items:center;justify-content:center;gap:.58em;flex-wrap:wrap}
+.song select{font:inherit;color:#ffebbd;background:#122c32;border:1px solid #d2bc856e;border-radius:.35em;padding:.32em .45em;cursor:pointer}
+.song select:focus-visible{outline:2px solid #f9deb2;outline-offset:2px}
+#songInfo{color:#aad4c7;font-size:.94em}

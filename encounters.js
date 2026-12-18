@@ -54,8 +54,7 @@ const encounters=(()=>{
   e={...model,kind,tag,point:model.group.position,home:V(),velocity:V(),look:V(),axis:V(),goal:V()};
   // Damage is credited once per creature. The leviathan has a chain
   // of tapering hit volumes so a broadside also hits the head or tail.
-  e.volumes=model.volumes||(kind===5?[[177,39],[125,60],[65,65],[0,54],[-52,41],[-99,28],[-138,19],[-166,14],[-189,11],[-209,10]]
-   .map(([offset,size])=>({offset,size,point:V()})):[{point:e.point,size:0}]);
+  e.volumes=model.volumes||[{point:e.point,size:0}];
   pool.push(e);return e
  }
  function spawn(kind,where){
@@ -150,7 +149,11 @@ const encounters=(()=>{
    mesh(m,ballGeo,glowMaterial(0xff7737,.76)).scale.set(1.1,1.1,2)
   }
   m.visible=true;m.position.copy(e.point);
-  const v=e.goal.clone().sub(e.point).normalize().applyAxisAngle(UP,angle);
+  if(e.muzzle&&e.muzzle.visible&&e.point.distanceTo(e.goal)>e.size*1.57){
+   e.muzzle.getWorldPosition(m.position);
+   if(m.position.distanceTo(e.point)>min(e.size*(e.kind===5?3.61:2.9),e.point.distanceTo(e.goal)*.72))m.position.copy(e.point)
+  }
+  const v=e.goal.clone().sub(m.position).normalize().applyAxisAngle(UP,angle);
   const giant=e.kind>=5;
   m.scale.setScalar(giant?4:e.kind===2?1.9:1);
   const ice=e.kind===6,rock=e.kind===9;
@@ -193,10 +196,7 @@ const encounters=(()=>{
    const phase=t*.046;
    e.point.set(e.home.x-480*sin(phase),e.home.y+32*sin(t*.17),e.home.z-480*cos(phase));
    e.axis.set(-cos(phase),.08*cos(t*.17),sin(phase)).normalize();
-   for(const v of e.volumes){
-    v.point.copy(e.point).addScaledVector(e.axis,v.offset);
-    v.point.y+=28*((221-v.offset)/471)**2
-   }
+   e.swimAt(t+e.seed,e.axis,.07*sin(t*1.5+e.seed));
   }
   const d=dir.subVectors(p.pos,e.point).length();
   if(!giant&&d>680||giant&&e.home.distanceTo(p.pos)>3100)return false;
@@ -287,7 +287,10 @@ const encounters=(()=>{
     e.group.lookAt(to.copy(e.point).add(e.axis));
     e.group.rotateZ(.07*sin(t*1.5+e.seed)+(e.hp?0:2*(1-k)))
    }
-   e.animate(t+e.seed,e.wind,e.flash);
+   // Projected size governs mesh detail, not the apparent size of the tag.
+   const d=cam.position.distanceTo(e.point)/e.size;
+   const lod=e.kind===1?(d<5.2?0:d<17?1:2):(d<10?0:d<38?1:2);
+   e.animate(t+e.seed,e.wind,e.flash,lod);
    if(e.blocked||!e.hp||e.point.distanceTo(p.pos)>780){e.tag.hidden=true;continue}
    point.copy(e.point);point.y+=e.size*1.35;
    project(e.tag,point.project(cam));

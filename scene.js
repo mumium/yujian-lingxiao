@@ -101,6 +101,10 @@ class Batch{
   this.put(cone?coneGeo:beamGeo,color,o.x,o.y,o.z,r,v.length(),r,new G.Quaternion().setFromUnitVectors(UP,v.normalize()))
  }
  finish(group,mat=stoneMat){
+  if(this.plants&&!this.v.length){
+   const anchor=root(group);
+   forest.mount(group,anchor,this.plants);return anchor
+  }
   // Full precision positions, with normalized attributes for shading.
   const g=geo(this.v,this.i),norm=g.attributes.normal.array;
   const quantized=new Int8Array(norm.length);
@@ -111,7 +115,9 @@ class Batch{
    g.setAttribute('uv',pack16(this.uv,2));
    g.setAttribute('finish',new G.Uint8BufferAttribute(this.tiles,1))
   }
-  return mesh(group,g,mat)
+  const surface=mesh(group,g,mat);
+  if(this.plants)forest.mount(group,surface,this.plants);
+  return surface
  }
 }
 const sandU={value:0};
@@ -193,7 +199,7 @@ async function weather(){
   float dustBand=1.-smoothstep(.015,.237,d.y);
   col=mix(col,mix(col*warmth,haze,dustBand*.89),sand);
   if(ocean>.5){
-   col=mix(col*vec3(.78,1.03,1.16),haze,.73*(1.-smoothstep(.01,.158,d.y)));
+   col=mix(col*vec3(.78,1.03,1.16),haze,1.-smoothstep(.121,.29,d.y));
    // A pale river of stars rotates with the sky, not the camera.
    float band=d.y-.46-.37*d.x+.16*d.z;
    float veil=exp(-band*band*42.)*smoothstep(.06,.28,d.y)*night;
@@ -264,6 +270,14 @@ async function weather(){
    float lip=depth+.85*r+.51*pores;
    breakers=(1.-smoothstep(.36,7.1,lip))*(.29+.78*smoothstep(.2,.89,cos(lip*1.9+pores*3.2)+q));
    breakers*=.29+.93*pores;
+   // A broken plume expands at the foot of the harbour cascade.
+   vec2 impact=mod(p-vec2(0.,358.)+4800.,9600.)-4800.;
+   float span=length(vec2(max(0.,abs(impact.x)-31.),impact.y));
+   if(span<40.){
+    float foamLine=sin(1.19*span-3.9*time+3.63*pores);
+    breakers+=exp(-.084*span)*(.23+1.82*pores+.42*foamLine);
+    tilt+=vec2(r,s)*.49*exp(-.13*span);
+   }
   }
   vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;
   uv+=vec2(r*.024,q*.028+r*.052+s*.04*small)*(.22+.78*small);
@@ -321,8 +335,16 @@ async function weather(){
    float facing=clamp(dot(eye,N),0.,1.);
    float fresnel=.052+.91*pow(1.-facing,4.2);
    float scatter=smoothstep(.13,3.81,lift+1.1*ridge)*(.31+.69*max(0.,dot(-eye,sun)));
-   vec3 deep=mix(vec3(.016,.142,.243),vec3(.027,.296,.431),smoothstep(-3.3,2.4,lift));
+   // At altitude the visible colour follows banks of cloud shadow,
+   // rather than the instantaneous height of each wave. Breakers
+   // and specular highlights still follow the actual surface normal.
+   float horizon=smoothstep(136.,857.,d);
+   vec2 current=vec2(.00231*p.x+.00121*p.y,.00193*p.y-.00119*p.x);
+   float bankShade=fb(current+vec2(.0035,-.003)*time+q*.083);
+   float deepMix=mix(.21+.63*smoothstep(-3.3,2.4,lift),bankShade,.34+.62*horizon);
+   vec3 deep=mix(vec3(.013,.11,.195),vec3(.037,.349,.443),deepMix);
    vec3 blue=mix(deep,vec3(.055,.77,.69),shore)*(.75+.65*max(0.,dot(N,sun)));
+   scatter*=1.-.88*horizon;
    blue+=vec3(.048,.19,.16)*scatter;
    blue*=mix(vec3(1.),vec3(.32,.51,.77),night);
    col=mix(blue,ref,.12+.74*fresnel);
@@ -333,7 +355,9 @@ async function weather(){
    col+=night*shore*vec3(.04,.61,.78)*smoothstep(.24,.55,q+.4*r);
   }
   col+=vec3(.55,.93,1.)*(min(foam,1.2)+dot(slope,slope)*.56);
-  float glitter=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(mix(.25,-.29,night),.28,-1.)))),220.);
+  float hazeGlints=ocean*smoothstep(390.,1720.,d);
+  float glitter=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(mix(.25,-.29,night),.28,-1.)))),220.-156.*hazeGlints);
+  glitter*=1.-.713*hazeGlints;
   col+=vec3(1.,.87,.53)*glitter*(1.5-night);
   col+=vec3(.69,.98,1.)*(r*.17+q*.14+.65*smoothstep(.38,.57,r+s*.58)*small)*(1.-.48*ocean);
   vec2 tail=w.xz-pilot.xz;
@@ -369,21 +393,17 @@ function renderWorld(){
   mirror.projectionMatrix.copy(cam.projectionMatrix);
   sky.position.copy(mirror.position);
   updateLevels(player.pos,true);lake.visible=dynamic.visible=false;
-  rift.setMirroring(true);
+  rift.setMirroring(true);forest.prepare(mirror,true);
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror);renderer.setRenderTarget(null);
   updateLevels(player.pos,false);lake.visible=dynamic.visible=true;rift.setMirroring(false);sky.position.copy(cam.position)
  }
+ forest.prepare(cam);portraitLight.draw();
  renderer.setRenderTarget(mainTarget);renderer.render(scene,cam);postProcess()
 }
 
-const craftMap={value:null},wallMap={value:null},suitMaps=[];
+const craftMap={value:null},wallMap={value:null};
 const mapsReady=Promise.all(['assets/craft.png','assets/cliffs.png'].map(loading.texture)).then(([atlas,wall])=>{
  wall.wrapS=wall.wrapT=G.RepeatWrapping;wall.anisotropy=6;wallMap.value=wall;craftMap.value=atlas;atlas.anisotropy=8;
- for(let i=0;i<4;i++){
-  let map=atlas.clone();map.colorSpace=G.SRGBColorSpace;map.repeat.set(.493,i===0?-.493:.493);
-  map.offset.set(.003+.5*(i%2),i===0?.997:i===1?.503:.003);
-  map.needsUpdate=true;suitMaps.push(map)
- }
 });
 stoneMat.onBeforeCompile=s=>{
  s.uniforms.craft=craftMap;
@@ -392,7 +412,12 @@ stoneMat.onBeforeCompile=s=>{
  vec2 c=tileUV.xy;float matID=tileUV.z;
  if(matID==1.){
   vec2 uvq=vec2(fract(c.x*3.),c.y);
-  diffuseColor.rgb=pow(texture2D(craft,.505+uvq*.49).rgb,vec3(2.2))*1.45;
+  vec2 v=vec2(c.x*42.,c.y*27.);
+  float spot=1.-smoothstep(.49,1.34,max(fwidth(v.x),fwidth(v.y)));
+  float bead=mix(.5,.5+.5*cos(6.28318*v.x),spot);
+  float edge=1.-smoothstep(.012,.23,fract(v.y+floor(v.x)*.41));
+  vec3 glaze=textureGrad(craft,.505+uvq*.49,dFdx(c)*vec2(1.47,.49),dFdy(c)*vec2(1.47,.49)).rgb;
+  diffuseColor.rgb=mix(pow(glaze,vec3(2.2)),vec3(.012,.061,.085),.38)*(.77+.73*bead-.21*edge*spot);
  }else if(matID>1.5&&matID<3.5){
   vec2 uvq=vec2(fract(c.x*3.),fract(c.y));
   vec3 panel=texture2D(craft,.004+uvq*.492).rgb;
@@ -418,11 +443,49 @@ const blur=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{img:{value:null}
   }
   gl_FragColor=vec4(color,1.);
  }`});
+// Portrait lens. Downsample only scenery behind the moving rider, then
+// gather a circular aperture. A coverage channel prevents the face, hair
+// and weapon from bleeding into the defocused background.
+const backdrop=buffer(1,1),focusRange={value:0};
+const portraitDown=new G.ShaderMaterial({vertexShader:stageVS,
+ uniforms:{img:{value:mainTarget.texture},depthScene:{value:mainTarget.depthTexture},focusRange,pixel:{value:new G.Vector2()}},
+ fragmentShader:`
+ varying vec2 coord;
+ uniform sampler2D img,depthScene;
+ uniform float focusRange;
+ uniform vec2 pixel;
+ void main(){
+  vec4 sum=vec4(0.);
+  for(int j=0;j<9;j++){
+   vec2 tap=coord+pixel*(vec2(mod(float(j),3.),floor(float(j)/3.))-1.)*1.24;
+   float z=.06/(1.0000075-texture2D(depthScene,tap).r);
+   float w=smoothstep(focusRange+.48,focusRange+1.88,z);
+   sum+=vec4(texture2D(img,tap).rgb*w,w);
+  }
+  gl_FragColor=sum/9.;
+ }`});
+const portraitIris=new G.ShaderMaterial({vertexShader:stageVS,
+ uniforms:{img:{value:bloomB.texture},radius:{value:new G.Vector2()}},
+ fragmentShader:`
+ varying vec2 coord;
+ uniform sampler2D img;
+ uniform vec2 radius;
+ void main(){
+  vec4 sum=vec4(0.);
+  for(int j=0;j<39;j++){
+   float t=float(j);
+   float a=t*2.39996323;
+   vec4 s=texture2D(img,coord+radius*sqrt(t/38.)*vec2(cos(a),sin(a)));
+   float l=dot(s.rgb,vec3(.21,.72,.07));
+   sum+=s*(.81+.88*l*l);
+  }
+  gl_FragColor=vec4(sum.rgb/max(sum.a,.001),clamp(sum.a*.183,0.,1.));
+ }`});
 const lensU={value:V()};
-const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
  varying vec2 coord;
  uniform sampler2D img,bloom;
- uniform float rush,night;uniform vec3 jump;
+ uniform float rush,night,focusRange;uniform vec3 jump;uniform sampler2D backgroundLayer;
  uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
  float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
  void main(){
@@ -468,8 +531,14 @@ const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{jump:lensU
    color=mix(color,avg,smoothstep(.06,.56,length(color-avg))*.36);
   }
   float z=getZ(uv);
+  float dof=0.;
+  if(focusRange>0.){
+   vec4 bg=texture2D(backgroundLayer,uv);
+   dof=smoothstep(focusRange+.52,focusRange+2.,z)*smoothstep(.09,.97,bg.a);
+   color=mix(color,bg.rgb,dof);
+  }
   float shade=0.;
-  if(z<470.&&quality>.69){
+  if(z<470.&&quality>.69&&dof<.46){
    for(int i=1;i<=14;i++){
     float j=float(i);float a=j*2.39996;
     vec2 occ=uv+vec2(.63*cos(a),sin(a))*(.0014+j*.00125);
@@ -479,7 +548,7 @@ const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{jump:lensU
   }
   color*=1.-shade*.047;
   vec3 halo=texture2D(bloom,uv).rgb;
-  color+=halo*(.52+.26*rush+.16*night);
+  color+=halo*(.52+.26*rush+.16*night)*(1.-.56*dof);
   color=pow(max(color,vec3(0.)),vec3(.45));
   color=1.07*color/(.96+.16*color);color=mix(vec3(dot(color,vec3(.299,.587,.114))),color,1.27);
   color*=mix(vec3(1.055,1.015,.98),vec3(.96,1.015,1.1),night);
@@ -497,5 +566,18 @@ function postProcess(){
  }
  pass(mainTarget,bloomB,.56,0,1);pass(bloomB,bloomA,0,.56,0);
  if(quality>.69){pass(bloomA,bloomB,1.32,0,0);pass(bloomB,bloomA,0,1.32,0)}
+ focusRange.value=0;
+ if(orbit.portrait&&flight.visible){
+  const r=cam.position.distanceTo(flight.position);
+  if(r<6.3){
+   focusRange.value=r;
+   const aperture=(1-ramp(1.44,6.3,r))*.015+.0028;
+   backdrop.setSize(w,h);
+   portraitDown.uniforms.pixel.value.copy(finalGrade.uniforms.pixel.value);
+   portraitIris.uniforms.radius.value.set(aperture*h/w,aperture);
+   screenQuad.material=portraitDown;renderer.setRenderTarget(bloomB);renderer.render(screen,screenCam);
+   screenQuad.material=portraitIris;renderer.setRenderTarget(backdrop);renderer.render(screen,screenCam)
+  }
+ }
  screenQuad.material=finalGrade;renderer.setRenderTarget(null);renderer.render(screen,screenCam)
 }

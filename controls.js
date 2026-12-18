@@ -56,8 +56,8 @@ function portrait(){
  const p=player;if(p.warp)return;
  if(orbit.portrait){leavePortrait(true);return}
  clearInput();
- Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.25});
- setView(p.heading+Math.PI-.51,.085);notify('滚轮调镜距　·　V 返回')
+ Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.184});
+ setView(p.heading+Math.PI-.401,.009);notify('滚轮调镜距　·　V 返回')
 }
 function releaseMouse(){
  if(!pointerLocked())return;
@@ -84,7 +84,7 @@ document.querySelectorAll('.regions button').forEach((b,i)=>b.onclick=()=>travel
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('wheel',e=>{
  e.preventDefault();
- if(ready&&!paused)orbit.range=clamp(orbit.range*exp(e.deltaY*.0008),orbit.portrait?.13:.53,3.5)
+ if(ready&&!paused)orbit.range=clamp(orbit.range*exp(e.deltaY*.0008),orbit.portrait?.079:.53,3.5)
 },{passive:false});
 document.addEventListener('pointerlockchange',()=>{
  const wasLocked=locked;locked=pointerLocked();tracking=false;
@@ -148,7 +148,7 @@ addEventListener('keydown',e=>{
  }
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='KeyB'&&!e.repeat)return toggleMusic();
- if(paused&&e.target instanceof HTMLInputElement&&!['Escape','KeyP'].includes(e.code))return;
+ if(paused&&(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)&&!['Escape','KeyP'].includes(e.code))return;
  if(['Space','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  if(['KeyP','Escape'].includes(e.code))return pause();
