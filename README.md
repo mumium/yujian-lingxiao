@@ -1,12 +1,12 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 90 秒宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 93 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![《御剑凌霄·一剑游六境》宣传片](previews/trailer.jpg)](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4)
+[![《御剑凌霄·一剑游六境》宣传片](previews/trailer.jpg)](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1)
 
-**《一剑游六境》**　[御剑启程](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=0)　·　[天星城与风雷翅](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=26.66)　·　[鲸鲲与四龙](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=40)　·　[实战与四式剑诀](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=60)　·　[大庚剑阵](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=75.83)
+**《一剑游六境》**　[御剑入花原](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1#t=0)　·　[雪岭与千峰](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1#t=17)　·　[古关战蛟王](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1#t=43)　·　[乱星海破空](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=journey1#t=61)
 
-全片由本作逐帧渲染，分辨率 1920 × 1080，每秒 30 帧。生灵特写采用专用镜头，跃迁破碎段放慢播放。实战保留游戏中的伤害与奖励数据，界面为拍摄精简。配乐剪自《云外行舟》，另配鼓声、鲸鸣和转场音效。[乐器采样及署名](tools/notes/README.md)。
+四段连续飞行，全程采用游戏的侧肩视角，逐帧录制为 1920 × 1080、每秒 30 帧。拍摄脚本安排起点、移动、转向与施法时机，古关段预设了触发蛟王所需的讨伐进度。飞剑命中、敌人反击与击杀奖励由游戏实时计算，画面保留血条和战斗数字。配乐剪自《云外行舟》，另配鼓声、鲸鸣和转场音效。[乐器采样及署名](tools/notes/README.md)。
 
 **[看新版实机短片《青衫入星海》](https://mumium.github.io/yujian-lingxiao/previews/azure.mp4)**，约 40 秒。按 **6** 进入乱星海，沿初始方向加速就能穿过双塔水幕。按 **V** 观察角色，滚轮拉近看眉眼，拉远看整件青袍。演示使用游戏渲染器逐帧录制，鲸鲲一段使用专门的观察机位，配乐为本地《云外行舟》。其他旧版演示保留了早期的角色与场景。
 
@@ -58,21 +58,21 @@
 
 | 招式 | 一阶伤害 | 用法 |
 |---|---|---|
-| 左键或 J 青竹峰云剑 | 每枚飞剑 5 | 长按，剑流轮流追击视野内的目标 |
+| 左键或 J 青竹峰云剑 | 每枚飞剑 5 | 边飞边按住连发，可同时加速、侧移、切换风雷翅 |
 | K 巨剑斩 | 325 | 靠近后劈斩面前约 38 米内的敌人 |
 | U 巨剑掷 | 直击 215，溅射 96 | 直击时波及 38 米内未被遮挡的其他敌人 |
 | L 大庚剑阵 | 每段 84 | 半径约 62–212 米，每 0.112 秒斩击一次。全中 28 段共 2352 点 |
 
 每次击杀获得灵石和修为，气血恢复 12 点。每满 100 修为突破一阶，回满气血，气血上限增加 12，剑术伤害加成增加 8.5 个百分点，最高三十阶。按 **Z** 或点击「回气」花 15 灵石恢复一半气血，冷却 8 秒。脱战 7 秒后开始自行恢复。阵亡会在当前区域入口重生。进度保存在本机浏览器，同一站点的不同角色名共用存档。
 
-斩杀五名普通敌人后，在野外迎战赤渊蛟王。大型妖兽不会进入主城和城关。四龙与鲸鲲各有巡游路线，可以从不同高度接近，沿长身多处都能命中。巨兽击败后约两分钟重现。
+斩杀五名普通敌人后，在野外迎战赤渊蛟王。大型妖兽不会进入主城和城关。蛟王展开鳐翼，抬颚蓄火时可横移躲避。四龙与鲸鲲各有巡游路线，可以从不同高度接近，沿长身多处都能命中。巨兽击败后约两分钟重现。
 
 | 仙境 | 从入口朝向出发 | 野外巨兽 |
 |---|---|---|
-| 2 雾隐千峰 | 左前方山林上空 | 玄岳土龙，岩甲和重击 |
-| 3 玉龙雪岭 | 正前方雪峰之上 | 霜天冰龙，五道冰棱扇射 |
-| 5 鸣沙古关 | 右前方，越过关外沙丘 | 赤霄火龙，三股火息 |
-| 6 乱星海 | 右侧外海高空 | 紫霆雷龙，高速雷击 |
+| 2 雾隐千峰 | 左前方山林上空 | 玄岳土龙，环绕的浮岩与沙尘、岩弹重击 |
+| 3 玉龙雪岭 | 正前方雪峰之上 | 霜天冰龙，旋转冰晶、霜雾与五道冰棱扇射 |
+| 5 鸣沙古关 | 右前方，越过关外沙丘 | 赤霄火龙，缠身流火、飞散余烬与三股火息 |
+| 6 乱星海 | 右侧外海高空 | 紫霆雷龙，沿躯干游走的分叉电弧与高速雷击 |
 | 6 乱星海 | 左侧外海云层 | 巨星鲸鲲，体长约半公里 |
 
 | [![霜天冰龙](previews/ice.jpg)](previews/ice.jpg) | [![赤霄火龙](previews/fire.jpg)](previews/fire.jpg) |
@@ -83,13 +83,13 @@
 
 ![外海巡游的巨星鲸鲲](previews/whale.jpg)
 
-赤渊蛟王与寒晶蜈蚣取材于[毒蛟的赤鳞](https://fanrenwiki.com/creatures/)和[六翼霜蚣的形态](https://www.piaotia.com/html/0/760/369252.html)。本作另行设计了妖兽外形、四龙、鲸鲲和战斗数值。
+赤渊蛟王采用独立制作的深海鳐形模型。寒晶蜈蚣取材于[六翼霜蚣的形态](https://www.piaotia.com/html/0/760/369252.html)。本作另行设计了妖兽外形、四龙、鲸鲲和战斗数值。
 
 ### 人物与蛟兽近景
 
 | [![玉冠剑修](previews/hero-close.jpg)](previews/hero-close.jpg) | [![御剑邪修](previews/raider.jpg)](previews/raider.jpg) | [![赤渊蛟王](previews/drake.jpg)](previews/drake.jpg) |
 |:---:|:---:|:---:|
-| 玉冠剑修的发束和眉眼 | 御剑邪修的面甲、肩铠与五柄飞剑 | 赤渊蛟王的分叉角、獠牙与长须 |
+| 玉冠剑修的发束和眉眼 | 御剑邪修的面甲、肩铠与五柄飞剑 | 赤渊蛟王的六眼、鳐翼与弯牙 |
 
 以上为游戏内模型的近距离渲染，使用专门的检查镜头。玩家可以按 **V** 查看自己的角色。
 
@@ -218,7 +218,7 @@ GitHub Pages 从 main 分支根目录读取静态资源。开发时可用 HTTP �
 
 加载条按脚本、资源下载量和场景初始化分段推进，首次绘制后达到 100%。更换启动时载入的图片、模型或音效时，需同步更新 index.html 中的资源总字节数。
 
-重录宣传片需构建离线版，并安装 Edge 及 Python 包 `playwright imageio-ffmpeg qrcode numpy scipy`。在项目根目录依次运行 `python tools/trailer.py film` 和 `python tools/trailer.py mix`，得到 `work/trailer/yujian-1080p.mp4` 高码率版与 `previews/trailer.mp4` 网络版。运行 `python tools/trailer.py test` 可先查看各镜头抽帧。
+重录宣传片需构建离线版，并安装 Edge 及 Python 包 `playwright imageio-ffmpeg numpy scipy`。在项目根目录依次运行 `python tools/trailer.py film` 和 `python tools/trailer.py mix`，得到 `work/journey/yujian-1080p.mp4` 高码率版与 `previews/trailer.mp4?v=journey1` 网络版。运行 `python tools/trailer.py test` 可先查看各镜头抽帧。
 
 新版短片用 `python tools/record_demo.py film --tour` 生成，输出到 `work/tour/jade-final.mp4`。若要重录演示，可安装 Python 包 `imageio-ffmpeg` 和 `playwright`，完成离线构建后运行 `python tools/record_demo.py film`。[录制脚本](tools/record_demo.py)调用游戏本身的输入、渲染和音频逻辑，将带章节的成片输出至 `work/jade-final.mp4`。单独录制四式剑诀可运行 `python tools/record_demo.py film --arts`，成片为 `work/arts/jade-final.mp4`。
 

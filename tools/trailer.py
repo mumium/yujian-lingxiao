@@ -1,49 +1,26 @@
 """Offline director's cut. python tools/trailer.py test | film | mix
-Needs the current offline HTML, Edge, playwright, imageio-ffmpeg, qrcode, numpy and scipy.
+Needs the current offline HTML, Edge, playwright, imageio-ffmpeg, numpy and scipy.
 Optional shot IDs after test/film. A full film pass also captures the game's sound bus.
 """
-from record_demo import SETUP, FF, CREATION_FLAGS, TOUR, SHOTS
+from record_demo import SETUP, FF, CREATION_FLAGS
 from pathlib import Path
-import sys, subprocess, base64, time, os, qrcode
+import sys, subprocess, base64, time, os
 from playwright.sync_api import sync_playwright
 
 os.chdir(Path(__file__).resolve().parents[1])
-OUT = Path("work/trailer")
+OUT = Path("work/journey")
 OUT.mkdir(parents=True,exist_ok=True)
 RATE = 30
 # At 72 dotted quarters per minute, each 6/8 bar lasts 50 frames.
-events = {s[0]:s[4] for s in SHOTS+TOUR}
-sprint = [(.03,'+W'),(.76,'+Shift')]
-timeline = [
- ('wake',1,0,75,sprint,'',''),
- ('portrait',2,0,85,[],'',''),
- ('vesture',4,0,140,[],'',''),
- ('skate',1,0,100,events['skate'],'云阙仙洲','御剑凌风'),
- ('crags',2,0,100,sprint,'雾隐千峰','穿云入谷'),
- ('snow',3,0,100,sprint,'玉龙雪岭','俯冲雪线'),
- ('petals',4,0,100,events['petals'],'锦花原','掠地飞花'),
- ('gate',5,0,100,events['gate'],'鸣沙古关','逐日穿沙'),
- ('harbour',6,0,150,events['harbour'],'乱星海','飞越天星城'),
- ('summit',6,0,75,events['summit'],'',''),
- ('moon',6,1,75,events['moon'],'风雷翅','左风右雷'),
- ('warp',6,1,100,[(.03,'+W'),(.14,'+Shift'),(.82,'Space')],'破空','空间跃迁'),
- ('leviathan',6,0,140,[],'巨星鲸鲲','海天游灵'),
- ('earth',2,0,70,[],'玄岳土龙',''),
- ('ice',3,0,70,[],'霜天冰龙',''),
- ('fire',5,0,70,[],'赤霄火龙',''),
- ('bolt',6,1,70,[],'紫霆雷龙',''),
- ('drake',2,0,90,[],'赤渊蛟王','野外首领'),
- ('raider',2,0,90,[],'御剑邪修',''),
- ('hunt',2,0,175,[(1.12,'+J'),(4.49,'-J')],'斩妖除邪','灵石与修为'),
- ('river',2,1,125,events['river'],'青竹峰云剑','剑雨连发'),
- ('slash',5,0,75,events['slash'],'巨剑术','近身重斩'),
- ('cast',3,0,100,events['cast'],'巨剑术','掷剑追雷'),
- ('dome',2,1,250,events['dome'],'大庚剑阵','分光化影'),
- ('finale',6,1,175,[],'','')
+timeline=[
+    ('across',1,0,510,[(.04,'+W'),(.34,'+Shift'),(4,'E'),(11.98,'-Shift'),(12.84,'+J'),(13.74,'+D'),(14.46,'-D'),(16.71,'-J')],'云阙仙洲','御剑穿云'),
+    ('pass',3,0,780,[(.02,'E'),(.03,'+W'),(.44,'+Shift'),(3.12,'-Shift'),(3.42,'U'),(3.87,'+D'),(6.11,'-D'),(6.24,'+Shift'),(20.04,'-Shift'),(20.2,'E'),(23.4,'+J'),(22.8,'+D'),(25.15,'-D'),(25.5,'-J')],'玉龙雪岭','霜天冰龙'),
+    ('red',5,0,540,[(.03,'+W'),(.08,'+Shift'),(4.85,'-Shift'),(5.2,'+A'),(7.78,'-A'),(8.44,'+W'),(10.05,'-W'),(11.12,'U'),(11.79,'+D'),(12.68,'-D'),(13.36,'K'),(15.86,'+J'),(17.4,'-J')],'鸣沙古关','赤霄火龙'),
+    ('tide',6,0,960,[(.05,'+W'),(.52,'+Shift'),(3.91,'E'),(15.51,'-W'),(15.53,'-Shift'),(18.24,'Space'),(19.65,'+W'),(20.17,'L'),(21.82,'+A'),(24.22,'-A'),(25.8,'+D'),(26.06,'+J'),(27.36,'-J'),(28.38,'-D'),(28.4,'+W')],'乱星海','天星城')
 ]
+for s in timeline:s[4].sort()
 N = sum(s[3] for s in timeline)
-assert N == 2700
-URL = 'https://mumium.github.io/yujian-lingxiao/'
+assert N == 2790
 def run(*args):
     subprocess.run([FF,'-hide_banner','-v','error','-y',*map(str,args)],check=True,creationflags=CREATION_FLAGS)
 
@@ -53,16 +30,10 @@ def capture(mode, ids):
     sound = film and not ids
     # Reuse the keyboard, timer, shot controls and Web Audio renderer of the demo recorder.
     setup = SETUP.replace("muted=false;", "setMusicLevel(0);muted=false;").replace("归舟","清砚")
-    setup = setup.replace('reset();travelTo(area)',"$('hunting').checked=id==='hunt';reset();travelTo(area)")
-    setup = setup.replace('updateControls();wrapWorld','director.start(id);updateControls();wrapWorld')
-    setup = setup.replace('   step(dt);','   director.fly(sceneId,T);step(dt);')
+    setup = setup.replace('reset();travelTo(area)',"$('hunting').checked=false;reset();travelTo(area)")
+    setup = setup.replace('updateControls();wrapWorld','route.start(id);updateControls();wrapWorld')
+    setup = setup.replace('   step(dt);','   route.fly(sceneId,T);route.roll(step,dt);')
     setup = setup.replace('return canvas.toDataURL','return director.paint(sceneId,to,base).toDataURL')
-    # Slow the fracture inside the jump. Keep the sound bus on the edit clock.
-    setup=setup.replace("const start=T;", '''
-        const reel=to,warpShot=sceneId==='warp';
-        if(warpShot)to-=Math.min(Math.max(0,reel-.82),1.5)*.62;
-        const clock=t=>base+t+(warpShot?Math.min(Math.max(0,t-.82)/.38,1.5)*.62:0);
-        const start=T;''').replace("audioTime=base+T","audioTime=clock(T)").replace("audioTime=base+to","audioTime=base+reel").replace("paint(sceneId,to,base)","paint(sceneId,reel,base)")
     start = time.monotonic()
     errors=[]
     with sync_playwright() as tool:
@@ -74,9 +45,8 @@ def capture(mode, ids):
         p.goto(Path('御剑凌霄.html').absolute().as_uri())
         p.wait_for_function('ready',timeout=60000)
         p.evaluate(setup,{'duration':N/RATE,'audio':sound})
-        qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,border=4)
-        qr.add_data(URL)
-        p.evaluate(Path('tools/trailer.js').read_text(encoding='utf8'),[timeline,qr.get_matrix()])
+        p.evaluate(Path('tools/trailer.js').read_text(encoding='utf8'),timeline)
+        p.evaluate('window.route=('+Path('tools/journey.js').read_text(encoding='utf8')+')()')
         print('Canvas',p.evaluate('[canvas.width,canvas.height]'),flush=True)
         assert not errors,errors
         offset=0
@@ -92,9 +62,10 @@ def capture(mode, ids):
                   '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
                   '-c:v','libx264','-threads','6','-preset','veryfast','-crf','15','-g','90',
                   str(OUT/(key+'.mp4'))],stdin=subprocess.PIPE,creationflags=CREATION_FLAGS)
-            marks=[int(n*f) for f in (.19,.47,.79)]
+            marks=list(range(15,n,30))
             for f in range(1,n+1) if film else sorted(set(range(4,n,4))|set(marks)|{n}):
                 data=p.evaluate('c=>captureFrame(c)',dict(to=f/RATE,base=base,snap=film or f in marks,info=False))
+                if film and f%180==0:print(key,f,'/',n,flush=True)
                 if data:
                     buf=base64.b64decode(data)
                     if film:enc.stdin.write(buf)
@@ -102,6 +73,7 @@ def capture(mode, ids):
             if film:
                 enc.stdin.close()
                 assert enc.wait()==0
+            (OUT/(key+'.log')).write_text('\n'.join(map(str,p.evaluate('journeyLog'))))
             print(round(time.monotonic()-start,1),key,offset,p.evaluate('[encounters.state.kills,renderer.getContext().getError(),player.distance|0]'),flush=True)
             assert not errors,errors
         if sound:
