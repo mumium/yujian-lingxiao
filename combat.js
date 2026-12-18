@@ -111,8 +111,8 @@ const swordArts=(()=>{
   $('practice').setAttribute('aria-pressed','true');toastTime=0;
   foley.play('draw',.105,1.27)
  }
- function inSight(f,reach){
-  if(!crystals.length)return encounters.targets(f,reach);
+ function inSight(f,reach,stream=false){
+  if(!crystals.length)return encounters.targets(f,reach,stream?player.speed:0);
   return crystals.filter(c=>{
    const dir=c.point.clone().sub(f.o),len=dir.length();
    return len<reach+c.size&&dir.dot(f.F)>len*.947
@@ -208,7 +208,7 @@ const swordArts=(()=>{
 
  function shoot(c,p,giant=false){
   const f=frame(p),i=c.serial++,lane=i%4,reach=giant?640:568;
-  const list=inSight(f,reach),target=list[giant?0:i%max(1,list.length)];
+  const list=inSight(f,reach,!giant),target=list[giant?0:i%max(1,list.length)];
   const a=paint.spoke(c.phase,lane);
   const pose=giant?paint.throwPose(f,HURL.windup):null;
   const start=giant?pose.butt:paint.streamOrigin(f,a);
@@ -223,6 +223,12 @@ const swordArts=(()=>{
   }
   const s={i,lane,a,giant,f,start,dest,target:target?.hp?target:null,generation:target?.generation,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
     speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
+  // Keep the lateral, vertical and retreat components of the launch velocity.
+  // Forward speed is already part of distance. Do not double-count it.
+  if(!giant&&p.speed>.01){
+   s.drift=p.motion.clone().multiplyScalar(p.speed).addScaledVector(f.F,-s.speed);
+   s.moving=clamp(p.speed/65)
+  }
   c.shots.push(s);
   if(giant){
    s.reach=min(HURL.length,s.length);
@@ -507,6 +513,6 @@ const swordArts=(()=>{
   const held=e.detail>0&&practiceStart!==null&&e.timeStamp-practiceStart>=440;
   practiceStart=null;practice(held||e.shiftKey)
  };
- const hasLock=p=>inSight(frame(p),640).length>0;
+ const hasLock=p=>inSight(frame(p),640,casts.some(c=>!c.kind&&c.closed===null)).length>0;
  return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx,blocked}
 })();

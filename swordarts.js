@@ -59,8 +59,14 @@ function makeSwordPainter(fx){
   // Tight curves close to the ring; a long sweeping bend, then an unbroken
   // tangent into the selected target. The launch azimuth is sampled once.
   q.lerpVectors(s.start,s.dest,u);
+  // Invert the launch acceleration near the wheel. Collision tests and every
+  // trail vertex sample the same path. Inherited motion decays after release.
+  if(s.drift){
+   const t=2*d/(s.speed+sqrt(s.speed*s.speed+4953*d)+.00001);
+   q.addScaledVector(s.drift,t*exp(-t*3.1)*(1-u)**2)
+  }
   const fan=(1-u)**1.47;
-  const radius=(1.6+.62*d/(1+d/192))*fan;
+  const radius=(1.6+(.62-.21*(s.moving||0))*d/(1+d/192))*fan;
   const angle=s.a+1.06*(1-exp(-d/15))+3.39*u+.23*sin(9*u+s.lane*1.57)*ramp(0,.035,u);
   q.addScaledVector(s.f.R,-1.6*cos(s.a)*(1-u)+radius*cos(angle));
   q.addScaledVector(s.f.U,-1.6*sin(s.a)*(1-u)+radius*(.81+.19*exp(-d/9))*sin(angle));

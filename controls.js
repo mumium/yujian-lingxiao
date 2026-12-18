@@ -89,7 +89,7 @@ canvas.addEventListener('wheel',e=>{
 document.addEventListener('pointerlockchange',()=>{
  const wasLocked=locked;locked=pointerLocked();tracking=false;
  document.body.classList.toggle('mouselook',locked);
- $('mouseHint').textContent=locked?'Tab 释放鼠标':'Tab 锁定鼠标';
+ $('mouseHint').textContent=locked?'Tab 释放鼠标':'按住左键飞射　Tab 锁定鼠标';
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });

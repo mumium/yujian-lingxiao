@@ -61,6 +61,7 @@ const atelier=(()=>{
   unpack('portrait','assets/portrait.mesh'),
   unpack('frost','assets/frost.mesh'),
   unpack('phoenix','assets/phoenix.mesh'),
+  unpack('abyss','assets/abyss.mesh'),
   unpack('drake','assets/drake.mesh')
  ]);
  const vertex=`

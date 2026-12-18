@@ -90,14 +90,14 @@ const encounters=(()=>{
    return
   }
  }
- function targets(f,reach){
+ function targets(f,reach,speed=0){
   if(!active())return [];
   const out=[];
   for(const e of units){
    if(e.hp<=0||e.blocked)continue;
    dir.subVectors(e.point,f.o);
    const d=dir.length(),front=dir.dot(f.F)/max(.01,d);
-   if(d>reach+e.size||front<.962)continue;
+   if(d>reach+e.size||front<.962-.065*ramp(6,94,speed))continue;
    e.cost=(1-front)*3100+d*.19;out.push(e)
   }
   return out.sort((a,b)=>a.cost-b.cost)
@@ -207,7 +207,7 @@ const encounters=(()=>{
   }
   if(!giant){
    if(!e.blocked&&d<74&&T>grace)e.angry=true;
-   const range=e.kind===1?76:e.kind===4?56:24;
+   const range=e.kind===1?76:e.kind===4?56:e.kind===2?52:24;
    if(e.angry&&d<450){
     e.look.copy(p.pos).addScaledVector(dir,-range/max(.01,d));
     e.look.y+=2.2;e.look.x+=sin(T+e.seed)*min(5,range*.12)
@@ -320,7 +320,7 @@ const encounters=(()=>{
   $('goalTotal').textContent=trial?3:5;
   $('goalName').parentNode.classList.toggle('scenic',!flag&&!trial);
   aim.copy(FRONT).applyQuaternion(p.frame);
-  const lock=trial?swordArts.hasLock(p):targets({o:p.pos,F:aim},640)[0];
+  const lock=trial?swordArts.hasLock(p):targets({o:p.pos,F:aim},640,swordArts.gesture.stream?p.speed:0)[0];
   const visible=units.filter(e=>e.hp>0&&!e.blocked);
   const target=trial?swordArts.crystals[0]:lock||visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
   for(const e of units)e.tag.classList.toggle('aimed',e===lock);

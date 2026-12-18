@@ -15,12 +15,13 @@ function breathCore(tint){
    gl_FragColor=vec4(c,(.12+.95*plasma+.83*center)*smoothstep(.0,.4,rim)*(1.-mist()));
   }`,{hue:{value:C(tint).convertLinearToSRGB()}},{blending:G.AdditiveBlending,transparent:true,depthWrite:false})
 }
-// Winged drakes share sculpted geometry and use separate joint transforms.
+// The small winged drake has its own rig.
 // The jaw, soft web, helm and tendrils all anticipate the projectile.
 function makeAdversary(kind){
  if(kind===1)return makeRaider();
- const group=new G.Group(),king=kind===2;
- const dye=king?'':`
+ if(kind===2)return abyssMonarch();
+ const group=new G.Group();
+ const dye=`
    if(finish<2.5||finish==5.||finish>9.5){
     float r=dot(c,vec3(.56,.31,.13));
     c=mix(vec3(.022,.065,.132),vec3(.058,.68,.653),r*1.25);
@@ -38,7 +39,7 @@ function makeAdversary(kind){
  trunk.frustumCulled=false;
  const head=part(group,'skull'),jaw=part(head,'jaw',0,-.233,.708);
  const crown=part(head,'crown'),limbs=[];
- if(!king)crown.scale.set(.93,.842,.81);
+ crown.scale.set(.93,.842,.81);
  const web=atelier.surface('web'+kind,dye+`
    float v=smoothstep(1.,5.1,-p.z);
    p.y+=.54*v*cos(time*2.77-p.x*.21);
@@ -53,7 +54,7 @@ function makeAdversary(kind){
   whisker.scale.x=fore.scale.x=wing.scale.x=s;rear.scale.set(s*.845,.845,.845);
   limbs.push({s,whisker,fore,rear,wing})
  }
- const magic=king?0xff8932:0x64ffdd;
+ const magic=0x64ffdd;
  const charge=mesh(head,ballGeo,breathCore(magic),0,-.58,3.04);
  const flare=mesh(group,ballGeo,glowMaterial(magic,.54));
  return {group,muzzle:charge,animate(t,wind,flash,lod=0){

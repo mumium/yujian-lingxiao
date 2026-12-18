@@ -102,6 +102,7 @@ function skyDragon(kind){
  const muzzle=mesh(head,ballGeo,breathCore(light),0,-.397,3.431);
  const tangent=V(),right=V(),up=V(),base=V(),rot=new G.Matrix4(),q=new G.Quaternion();
  const scales=V(size,size,size);
+ const weather=guardianWeather(group,id,frames);
  function animate(t,wind,flash,lod=0){
   detail(lod);
   for(let i=0;i<=joints;i++){
@@ -132,14 +133,7 @@ function skyDragon(kind){
   tip.rotateY(.242*sin(t*2.24));tip.rotateX(.147*cos(t*1.33));
   breath.visible=wind+flash>0;breath.scale.setScalar(.27+1.54*wind+flash*7);
   muzzle.visible=wind>.01;muzzle.scale.setScalar(.08+.653*wind);
-  if(kind===8){
-   const phase=Math.floor(t*9);
-   for(let i=0;i<3;i++){
-    const j=Math.floor(rng(phase+i)*24),p=volumes[j].point,q=volumes[j+6].point;
-    const r=volumes[j+3].point.clone().add(V((i%2?1:-1)*14,16,6));
-    thunder.arc([p,r,q],.34,8,phase+i*71,.98,0,4,5)
-   }
-  }
+  weather(t,wind,lod);
  }
  return {group,volumes,patrol,animate,muzzle}
 }
