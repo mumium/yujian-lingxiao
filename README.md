@@ -1,8 +1,12 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 90 秒宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![清砚御剑入天星城](previews/port.jpg)](https://mumium.github.io/yujian-lingxiao/previews/azure.mp4)
+[![《御剑凌霄·一剑游六境》宣传片](previews/trailer.jpg)](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4)
+
+**《一剑游六境》**　[御剑启程](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=0)　·　[天星城与风雷翅](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=26.66)　·　[鲸鲲与四龙](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=40)　·　[实战与四式剑诀](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=60)　·　[大庚剑阵](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4#t=75.83)
+
+全片由本作逐帧渲染，分辨率 1920 × 1080，每秒 30 帧。生灵特写采用专用镜头，跃迁破碎段放慢播放。实战保留游戏中的伤害与奖励数据，界面为拍摄精简。配乐剪自《云外行舟》，另配鼓声、鲸鸣和转场音效。[乐器采样及署名](tools/notes/README.md)。
 
 **[看新版实机短片《青衫入星海》](https://mumium.github.io/yujian-lingxiao/previews/azure.mp4)**，约 40 秒。按 **6** 进入乱星海，沿初始方向加速就能穿过双塔水幕。按 **V** 观察角色，滚轮拉近看眉眼，拉远看整件青袍。演示使用游戏渲染器逐帧录制，鲸鲲一段使用专门的观察机位，配乐为本地《云外行舟》。其他旧版演示保留了早期的角色与场景。
 
@@ -213,6 +217,8 @@
 GitHub Pages 从 main 分支根目录读取静态资源。开发时可用 HTTP 静态服务器打开 [index.html](index.html)。双击 index.html 会跳转至已打包的离线版。脚本、样式和素材更新后，请同步修改在线资源的版本参数并重新打包。
 
 加载条按脚本、资源下载量和场景初始化分段推进，首次绘制后达到 100%。更换启动时载入的图片、模型或音效时，需同步更新 index.html 中的资源总字节数。
+
+重录宣传片需构建离线版，并安装 Edge 及 Python 包 `playwright imageio-ffmpeg qrcode numpy scipy`。在项目根目录依次运行 `python tools/trailer.py film` 和 `python tools/trailer.py mix`，得到 `work/trailer/yujian-1080p.mp4` 高码率版与 `previews/trailer.mp4` 网络版。运行 `python tools/trailer.py test` 可先查看各镜头抽帧。
 
 新版短片用 `python tools/record_demo.py film --tour` 生成，输出到 `work/tour/jade-final.mp4`。若要重录演示，可安装 Python 包 `imageio-ffmpeg` 和 `playwright`，完成离线构建后运行 `python tools/record_demo.py film`。[录制脚本](tools/record_demo.py)调用游戏本身的输入、渲染和音频逻辑，将带章节的成片输出至 `work/jade-final.mp4`。单独录制四式剑诀可运行 `python tools/record_demo.py film --arts`，成片为 `work/arts/jade-final.mp4`。
 
