@@ -213,7 +213,10 @@ dialog #stats{margin:.55rem 0}
 }
 @media(max-height:375px){#identity .nameCrest{display:none}}
 
-#toast.portraitNote{top:68%;font-size:1.05rem;letter-spacing:.1em}
+/* Keep enemy labels and the zoom hint clear of the eyes and chin. */
+#hud.portraitView :is(#hostiles,.goal,.meter,#arts,#hint){display:none}
+#toast.portraitNote{top:auto;bottom:5%;font-size:1.05rem;letter-spacing:.1em}
+#hud.portraitView #nameplate{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
 #menu .regions{grid-template-columns:repeat(6,1fr)}
 #menu .regions button{grid-column:span 2;white-space:nowrap;font-size:.97rem}
 @media(max-height:820px){

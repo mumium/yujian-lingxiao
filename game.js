@@ -31,6 +31,7 @@ function ui(p){
  $('realm').textContent=regionName(p);
  $('toast').style.opacity=clamp(toastTime*3);
  $('toast').classList.toggle('portraitNote',orbit.portrait);
+ $('hud').classList.toggle('portraitView',orbit.portrait);
  $('speed').textContent=p.warp?'∞':Math.round(p.speed*3.6);
  $('alt').textContent=Math.round(p.pos.y-groundAt(p.pos.x,p.pos.z));$('dist').textContent=(p.distance/1000).toFixed(2);
  $('mode').textContent=p.warp?'跃迁':p.hover?'悬停':p.wing?'风雷翅':'御剑';
