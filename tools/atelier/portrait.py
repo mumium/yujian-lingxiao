@@ -6,8 +6,8 @@ from sculpt import *
 
 # Horizontal contour sections of the skull, from gnathion to vertex.
 FORM=[
- (3,1.8,60,55),(5,14.5,71.1,40),(10,24.1,79.1,18),(17,33.4,83.1,-4),(27,43,84.1,-25),
- (39,52.6,83.9,-40),(53,58.5,86.9,-50),(71,64,87.1,-60),(94,69,86.4,-73.6),
+ (3,1.8,60,55),(5,14.5,71.1,40),(10,24.6,81.7,18),(17,33.6,86.2,-4),(27,42.1,87.3,-25),
+ (39,51.3,85.6,-40),(53,58.2,86.6,-50),(71,64,87.1,-60),(94,69,86.4,-73.6),
  (105,71.4,86.5,-81),(122,72.4,85,-89),(141,74.8,87.7,-94),(156,75.3,88.2,-96.8),
  (177,74,85,-96),(194,70,79,-92),(212,61,64,-81),(227,46,43,-61),
  (237,27,21,-36),(241,.4,-6,-7)]
@@ -30,7 +30,7 @@ def relief(x,y):
     # Planes of the temples, malar pad, mouth and chin.
     d=5.39*g(44,95,22,25)-.96*g(55,68,14,24)+2.1*g(28,77,21,19)
     d-=.59*g(62,131,14,18)
-    d+=1.58*g(0,24,22,12)-.97*g(0,38,17.3,5.9)
+    d+=2.04*g(0,23,24,11)-1.19*g(0,39,18.7,5.5)
     d+=1.65*g(0,55,25,13.8)-1.59*g(24,52.3,4.82,3.27)
     # Lip vermilion, philtrum and orbicularis oris.
     h=y-lip(a)
@@ -38,9 +38,9 @@ def relief(x,y):
     d-=1.21*bell(a/18)*bell(h/1.28)
     d+=.78*g(3.27,64,2.7,7.1)-.46*g(0,64,2.4,6.9)
     # Nose. Bridge tapers into a defined tip, columella and alar furrow.
-    d+=12.51*g(0,103.6,10.23,41.2)+10.76*g(0,81.04,10.13,11.25)
-    d+=5.28*g(0,75.1,4.11,6.64)+7.78*g(11.8,78.9,6.21,7.45)
-    d-=3.36*g(8.94,74.14,3.84,1.92)+1.25*g(16.72,77.2,2.46,5.33)
+    d+=13.08*g(0,101,10.61,33.3)+8.11*g(0,83.1,10.48,13.64)-1.63*g(0,126,12.7,10.84)
+    d+=4.09*g(0,76.3,5.31,6.72)+6.73*g(11.1,79.8,6.18,7.62)
+    d-=2.59*g(8.94,74.14,3.84,2.23)+1.25*g(16.72,77.2,2.46,5.33)
     d-=.82*g(18.64,68.9,3.71,6.14)
     # Bony ridge, inner orbit and lower lid fat pad.
     d+=3.26*g(34,browline(a)+1.06,25,9.62)
@@ -93,13 +93,13 @@ def face(s):
             if u not in lower:
                 curve=skull(a,margin-8)
                 jaw=curve.lerp(nape(a,14),.27+.17*rear)
-                jaw.y=4.3+35.4*side+10*rear
-                jaw.z-=3.2*(1-side)
-                jaw.x*=1-.019*side
-                tuck=nape(a,1.06+18.92*side+10.69*rear)
+                jaw.y=5.1+32.2*side+10*rear
+                jaw.z-=1.52*(1-side)
+                jaw.x*=1+.048*side
+                tuck=nape(a,2.93+16.6*side+10.69*rear)
                 under=jaw.lerp(tuck,.58)
-                under.y=3.08+28.7*side+11.4*rear
-                under.z-=2*side
+                under.y=4.16+24.6*side+11.4*rear
+                under.z-=1.7*side
                 lower[u]=[nape(a,-92),nape(a,-65),nape(a,-38),nape(a,-14+17*side),
                           tuck,under,jaw,curve,skull(a,margin),skull(a,margin+7)]
             return xyz(*bez(lower[u],v/.245*8/9))
@@ -125,7 +125,7 @@ def face(s):
     strength=np.maximum(strength,.11*ramp(22,4,y)*ramp(-58,-15,y))
     strength[[0,-1],:]=0
     k=strength[...,None]
-    for _ in range(max(3,int(49*(m/233)**2))):
+    for _ in range(max(3,int(98*(m/233)**2))):
         a=area.copy()
         a[1:-1]=.5*(area[2:]+area[:-2])
         b=.5*(np.roll(area,1,axis=1)+np.roll(area,-1,axis=1))
@@ -157,7 +157,7 @@ def face(s):
         h=105.6+b*28.74+.91*a
         w=72.03+3.92*a+2.13*b+1.96*wave(v)+6.33*fold+4.16*fork+2.74*ridge
         w+=6.34*tragus+5.91*lobe-1.39*basin+1.38*(1-smooth(.5,.94,r))-12.6*smooth(.93,1.14,r)
-        return xyz(w,h,z)
+        return xyz(70+(w-70)*.86,106+(h-106)*.91,z*.84-6.1)
     s.patch(s.n(84,37),s.n(39,15),pinna,lambda u,v:pinna(u,v,True),IVORY,True)
     s.reflect(start)
 def widths(u):

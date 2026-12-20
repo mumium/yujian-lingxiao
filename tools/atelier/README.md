@@ -16,7 +16,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/atelier/build.py -- i
 | 名称 | 内容 |
 | --- | --- |
 | portrait、robes、relics | 头部、发冠、青袍、手部、飞剑与风雷双翼 |
-| abyss | 赤渊蛟王，分为躯干、下颌、双翼和尾鞭，含三档精度 |
+| abyss | 赤渊蛟王，分为冠角躯干、下颌、成对的鳃鳍和长尾，含三档精度 |
 | marauder、drake、frost、phoenix | 敌修与野外异兽 |
 | guardians、whale | 四属性龙与巨星鲸鲲 |
 | gardens、eaves | 草木、飞檐鸱吻和柱饰 |

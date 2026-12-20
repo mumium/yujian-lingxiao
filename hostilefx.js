@@ -4,7 +4,7 @@ function hostileTechniques(){
  const forms=[
   ['碧潮双镰',0x08786e,0x3effbc,0xdafffa,2.6],
   ['绯霜追魂剑',0x7b153e,0xff387b,0xffe1bf,2.9],
-  ['赤渊裂牙',0x5c0c1e,0xff4412,0xffdc71,4.3],
+  ['赤潮弦月',0x310522,0xff2549,0xffd579,5.16],
   ['千棘寒螯',0x14316c,0x4ca1ff,0xcffaff,2.22],
   ['流霞飞翎',0xcf4027,0xffab20,0xfff4ad,2.7],
   ['星海潮汐',0x104d8c,0x20ebff,0xe7feff,14],
@@ -54,7 +54,11 @@ function hostileTechniques(){
    p.xy*=1.+swirl;
    p.z+=.31*swirl;
   }
-  if(species==2.&&k<.5)p.y*=.92+.18*sin(age*12.);
+  if(species==2.&&k<1.5){
+   float curl=smoothstep(.3,5.,-v.z);
+   p.y+=.19*curl*sin(4.3*v.x+2.*v.z+age*9.);
+   p.x*=.96+.04*sin(age*6.);
+  }
   if(species==9.&&k<.5){
    float a=age*2.46;
    p.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.yz;
@@ -74,6 +78,8 @@ function hostileTechniques(){
   float vein=.5+.5*sin(v.z*8.+v.x*4.-age*14.+sin(v.y*5.+v.z*1.6));
   float value=style.x;
   float fade=strength;
+  // A passing crescent should not mask the shoulder camera.
+  if(species==2.)fade*=smoothstep(2.,16.,-(viewMatrix*vec4(worldPos,1.)).z);
   vec3 col;
   if(emissive>.5){
    col=mix(tint,hot,value);
@@ -94,10 +100,15 @@ function hostileTechniques(){
     float heat=sin(5.6*v.z-age*16.+3.*sin(5.*v.y+v.z*3.)+sin(11.*v.x+13.*v.y));
     col=mix(vec3(1.,.041,.001),vec3(1.,.92,.32),smoothstep(-.91,.83,heat+.73*edge));
    }
-   if(species==9.||species==2.){
+   if(species==2.){
+    float wave=.5+.5*sin(9.*v.x+6.*v.z+age*12.);
+    col=mix(dark,tint,clamp(value*.88+wave*.21,0.,1.));
+    col=mix(col,hot,smoothstep(.79,1.,value));
+   }
+   if(species==9.){
     float crack=abs(sin(v.y*8.7+v.z*4.1+sin(v.x*11.+sin(v.y*16.))));
-    col=mix(col*(species==9.?.52:.76),hot,(1.-smoothstep(.018,.121,crack))*(.54+.46*vein));
-    if(species==9.)col*=.52+.63*abs(dot(normalize(cross(dFdx(v),dFdy(v))),normalize(vec3(.6,1.,.2))));
+    col=mix(col*.52,hot,(1.-smoothstep(.018,.121,crack))*(.54+.46*vein));
+    col*=.52+.63*abs(dot(normalize(cross(dFdx(v),dFdy(v))),normalize(vec3(.6,1.,.2))));
    }
   }
   gl_FragColor=vec4(col,fade);
@@ -163,20 +174,28 @@ function hostileTechniques(){
     stream(a,r+.1,4.74,.23,i?1.41:-.69,i?.56:.21,.49,z-h)
    })
   }else if(id===2){
-   // The deep-sea king's upper and lower jaws close on an open throat.
-   for(const sign of [-1,1]){
-    const jaw=(t,u)=>{
-     const width=.29*sin(t*Math.PI)**.72;
-     const bite=.87+.35*cos(7*t)+.43*sin(3.14*t);
-     return V(width*cos(TAU*u),sign*(bite-.57*t+width*sin(TAU*u)),3.54*t-1.52)
-    };
-    strip(0,36,8,jaw,.43);
-    strip(1,36,3,(t,u)=>jaw(t,.62+u*.24),.5,.91);
-    for(let j=1;j<7;j++){
-     const a=jaw(.13*j,.74),b=a.clone().add(V(0,-sign*(.24+.06*j),.16+.045*j));
-     spike(a,b,.093,.97,6);ray(a,b,.041,.75)
-    }
-    for(let j=0;j<3;j++)stream(sign*1.57+j*.16,1.22,5.82-j*.42,.23,.71*sign,.23+.27*j,.38,-.54)
+   // One swept, hollow-ground moon blade. Both ridges join at the
+   // same two hooked points, visible even when seen from the target.
+   function moon(t,u,side){
+    const x=t*2-1,w=sin(Math.PI*t)**.72;
+    return V(x*2.33,.85-1.45*x*x-.56*u*w+side*.17*w*sin(Math.PI*u),
+      1.32-2.39*x*x-1.14*u*w)
+   }
+   for(const side of [-1,1]){
+    strip(0,64,8,(t,u)=>moon(t,u,side),(t,u)=>.19+.81*(1-u)**2);
+    strip(1,64,5,(t,u)=>moon(t,u*.21-.07,side),.93,(t,u)=>sin(t*Math.PI)**.4*(1-u));
+    strip(1,64,3,(t,u)=>moon(t,.72+.058*u,side),.29,.88)
+   }
+   for(let j=0;j<21;j++){
+    const a=(j+.5)/21,p=moon(a,.84,1),k=rng(j+467);
+    strip(1,36,4,(t,u)=>{
+     const trail=sin(Math.PI*t),x=(2*a-1);
+     return V(p.x*(1+.46*t)+.14*t*sin(j+8*t),
+        p.y+t*(.5-x*x)+(.44+.55*k)*(u-.5)*trail+.31*t*sin(7*t+j*.39),
+        p.z-t*(2.7+3.9*k))
+    },j%5?.04:.53,(t,u)=>(1-t)**1.7*(.08+.57*sin(Math.PI*u)),1);
+    const tip=moon(a,.01,1);
+    ray(tip,tip.clone().add(V(.38*(a-.5),-.072,-.37-.31*k)),.034,.89)
    }
   }else if(id===3){
    spike(V(0,0,-1.6),V(0,0,2.14),.32,.66,6);
@@ -300,7 +319,7 @@ function hostileTechniques(){
   const u=m.userData.uniforms,id=u.species.value;
   u.age.value=t;u.strength.value=level;
   m.quaternion.setFromUnitVectors(forward,axis);
-  m.rotateZ(t*[4.9,.84,3.76,1.84,.61,-1.7,1.68,2.3,3.75,.85][id]);
+  m.rotateZ(t*[4.9,.84,1.21,1.84,.61,-1.7,1.68,2.3,3.75,.85][id]);
   if(id===8&&level>.15){
    const r=m.userData.size;
    const p=m.position;

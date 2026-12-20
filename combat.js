@@ -101,7 +101,7 @@ const swordArts=(()=>{
   if(d<18){notify('前方过近，朝开阔处试剑');return}
   shattered=0;
   for(const side of [0,-1,1]){
-   const dest=offset(f,side*d*.115,d*(side?.066:.017),d*(side?1.035:1));
+   const dest=offset(f,side*d*.078,d*(side?.043:.017),d*(side?1.035:1));
    const hit=trace(f.o,dest,solids);
    if(hit)dest.lerpVectors(f.o,hit.point,.85);
    const size=clamp(dest.distanceTo(f.o)*.027,1,9);
@@ -115,7 +115,7 @@ const swordArts=(()=>{
   if(!crystals.length)return encounters.targets(f,reach,stream?player.speed:0);
   return crystals.filter(c=>{
    const dir=c.point.clone().sub(f.o),len=dir.length();
-   return len<reach+c.size&&dir.dot(f.F)>len*.947
+   return len<reach+c.size&&dir.dot(f.F)>len*(.990268-.007013*(stream?ramp(6,94,player.speed):0))
   }).sort((a,b)=>abs(a.side)-abs(b.side))
  }
  // Sample and synthesise only during playback. These layers follow the same master
@@ -345,8 +345,8 @@ const swordArts=(()=>{
  function advanceArray(c,t){
   while(c.stage<4&&t>=DA_GENG.waves[c.stage]){
    const n=c.stage++;
-   foley.play('draw',.37,1.38-n*.105,n%2?.43:-.43);
-   foley.play('bolt',.12+.04*n,1.25-.12*n,n%2?-.49:.49,.081);
+   foley.play('draw',.37,1.38-n*.105,n===1||n===2?.43:-.43);
+   foley.play('bolt',.12+.04*n,1.25-.12*n,n===1||n===2?.49:-.49,.081);
    rushSound(560,2790,.34,.105);
   }
   if(t>=DA_GENG.gather&&c.stage===4){

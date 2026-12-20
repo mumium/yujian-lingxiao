@@ -1,6 +1,6 @@
 // Rig from the same rest pivots as tools/atelier/robes.py. Dynamic panels
 // share one velocity field and use their own attachment and drape constraints.
-const vestments={},knees=[];
+const vestments={};
 function silkSurface(name,pose='',defs='',uniforms={}){
  const m=atelier.surface(name,pose,defs,{yunhe,...uniforms});
  if(m.userData.woven)return m;
@@ -59,11 +59,7 @@ function dressRider(){
    p.y+=t*(1.-cos(r))*.86+.045*sin(a+1.72)*curl;
    p.z-=t*sin(r)*.86+(.019+.048*rear)*sin(a-.8)*curl;
    p.x+=curl*(.32+.68*rear)*(side*.22+.053*sin(a));
-   // Open the side vents around the lifted shin on a wing stroke.
-   float tuck=wind.z*t*t;
-   p.y+=tuck*(.065+.054*rear);
-   p.z-=tuck*(.064+.126*rear);
-   p.x*=1.+.127*air*t+.24*tuck;
+   p.x*=1.+.127*air*t;
    float k=1.-smoothstep(.019,.43,t);
    p=mix(p,breath*(p-pivot)+pivot,k);N=mix(N,breath*N,k);
    N.yz=mat2(cos(r),sin(r),-sin(r),cos(r))*N.yz;
@@ -99,18 +95,8 @@ function dressRider(){
   mirrored(arm,'sleeve');
   const guard=mirrored(arm,'shoulder');
   mirrored(fore,'wrist');
-  // Pants are continuous across the knee. Mirror the joint pivot into
-  // the imported mesh's forward-Z convention, and rotate the boot rigidly.
-  const knee=joint(leg,0,-.424,s*.043),flex={value:0};
-  knees.push({knee,flex});
-  const pants=silkSurface('trousers-'+i,`
-   vec2 center=vec2(-.424,`+(-s*.043)+`);
-   float bend=flex*(1.-smoothstep(-.492,-.352,p.y));
-   mat2 turn=mat2(cos(bend),sin(bend),-sin(bend),cos(bend));
-   p.yz=center+turn*(p.yz-center);N.yz=turn*N.yz;
-  `,'uniform float flex;',{flex});
-  mirrored(leg,i?'leadLeg':'rearLeg',pants);
-  mirrored(knee,'boot',silk,-s*.014,-.457,-s*.043);
+  mirrored(leg,i?'leadLeg':'rearLeg');
+  mirrored(leg,'boot',silk,-s*.014,-.881,0);
   const follow={value:new G.Matrix3()};
   const drape=shape('sleeve-'+i,`
    float t=smoothstep(.054,.604,-p.y);
@@ -142,8 +128,9 @@ function handRig(fore,side,part,silk,follow,guard){
 }
 function gesturePose(g,t){
  for(const {palm,side,fingers,flare} of sleeveHands){
-  const sign=max(g.seal,side>0?max(g.hand,g.lift,g.slice):.93*g.hand);
-  flare.visible=sign>.068;flare.material.opacity=sign*(.54+.16*sin(16*t));
+  const active=max(g.seal,side>0?max(g.hand,g.lift,g.slice):.93*g.hand);
+  const sign=side>0?1:active;
+  flare.visible=active>.068;flare.material.opacity=active*(.54+.16*sin(16*t));
   for(let i=0;i<4;i++){
    const {knuckle,joint,end}=fingers[i];
    const stretch=i<2,flex=stretch?.03:1.26;
@@ -157,7 +144,7 @@ function gesturePose(g,t){
 function flutter(p,t){
  const {detail,pendants,wind,phase,breath}=vestments;
  const gust=swordPose.wind;
- wind.value.set(gust,-swordPose.trail-.22*swordPose.turn,p.spread,p.warp);
+ wind.value.set(gust,-swordPose.lean,p.spread,p.warp);
  phase.value.set(t*4.37,t,t*.5,p.speed);
  const flip=new G.Matrix4().makeScale(1,1,-1);
  breath.value.setFromMatrix4(flip.clone().multiply(new G.Matrix4().makeRotationFromQuaternion(torso.quaternion)).multiply(flip));

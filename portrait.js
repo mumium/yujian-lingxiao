@@ -119,7 +119,7 @@ function buildPortrait(texture){
    // Occlusion around the jaw and behind the ear is broad and soft.
    float throat=(1.-smoothstep(16.,46.,y))*(1.-smoothstep(41.,63.,z));
    float notch=bell((y-108.)/44.)*side;
-   c*=1.-.22*notch-(.092+.087*bell((y-14.)/22.))*throat;
+   c*=1.-.118*notch-(.117+.105*bell((y-14.)/22.))*throat;
    c+=vec3(.074,.063,.061)*lip*bell((y-52.35)/1.59)*(.28+.69*pores);
    c+=vec3(.022,.011,.008)*bell((dot(n,sunlit())+.02)/.316)*smoothstep(-18.,82.,z);
    c+=vec3(.023,.014,.008)*bell((a-36.)/24.)*bell((y-105.)/12.);

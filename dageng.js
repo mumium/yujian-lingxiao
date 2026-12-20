@@ -1,4 +1,4 @@
-// 大庚剑阵 · 72 beneath the canopy plus 4 courts of 18, each with 4 waves of copies.
+// 大庚剑阵 · 72 central swords, then one 18-blade court with 72 reflections per beat.
 // Launch times and paths are immutable. Rendering them only depends on spell time.
 const DA_GENG={waves:[.88,1.31,1.74,2.17],gather:2.64,strike:3.13,interval:.112,release:5.48,end:6.08};
 function makeDaGeng(fx,kit){
@@ -11,7 +11,8 @@ function makeDaGeng(fx,kit){
   // A cascade around each circle, not five ranks moving in lockstep.
   const order=(slot+court*5+row*3)%18;
   const launch=DA_GENG.gather+.087*order+.072*row+.125*w;
-  const born=row?DA_GENG.waves[row-1]+.007*order+.025*k:.098+.025*order+.136*k+.037*court;
+  const beat=DA_GENG.waves[court];
+  const born=beat+(row?.023*(row-1)+.004*order+.012*k:-.16+.006*order);
   return {i,row,slot,court,w,k,s,launch,born,travel:.72+.238*s}
  });
  // The central canopy owns its original three ranks, independent of the
@@ -83,9 +84,9 @@ function makeDaGeng(fx,kit){
  // blades just as their new row separates, even during an accelerated cast.
  function signal(c,t,above,court,j,power){
   const {sat,side,near,r}=court,{R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
-  for(let i=0;i<4;i++){
-   const dt=t-DA_GENG.waves[i]-.008*j;
-   if(dt<-.209||dt>.26)continue;
+  const i=j,dt=t-DA_GENG.waves[j];
+  if(dt<-.209||dt>.26)return;
+  {
    const step=ramp(-.209,.018,dt);
    const fade=power*ramp(-.209,-.131,dt)*(1-ramp(.04,.26,dt));
    const start=above.clone().addScaledVector(X,D*side*(.092+i*.018))
@@ -161,33 +162,29 @@ function makeDaGeng(fx,kit){
   centralWave(c,t,above);
   const courts=[];
   for(let j=0;j<4;j++){
-   const side=j%2?1:-1,near=j<2;
-   const enter=ramp(.085+j*.047,.52+j*.055,t);
+   // One fixed plane keeps both rows the same apparent width. Order is
+   // clockwise from upper left. Each seal receives just its own pulse.
+   const side=j===0||j===3?-1:1,near=j>=2;
+   const beat=DA_GENG.waves[j],enter=ramp(beat-.2,beat+.026,t);
    const power=enter*fade;
-   const sat=anchor.clone().addScaledVector(X,D*side*(near?.373:.386))
-    .addScaledVector(Y,D*((near?.073:.277)+.013*sin(t*2+j)))
-    .addScaledVector(Z,(near?-.272:.131)*D);
-   const disk=radial(Z,Y,(near?.57:.67)+.09*cos(t+j));
-   const r=D*(near?.09:.124);
+   const sat=anchor.clone().addScaledVector(X,D*side*.406)
+    .addScaledVector(Y,D*(near?-.012:.291)).addScaledVector(Z,-.052*D);
+   const disk=radial(Z,Y,.83),r=D*.092;
    courts.push({sat,disk,r,side,near});
-   seal(sat,X,disk,r*(.43+.57*enter),power,-t*1.21+j,false);
    if(power<.015)continue;
+   seal(sat,X,disk,r*(.43+.57*enter),power,-t*1.21+j,false);
    signal(c,t,above,courts[j],j,power);
-   for(let wave=0;wave<4;wave++){
-    const u=(t-DA_GENG.waves[wave]-.008*j)/.4;
-    if(u<=0||u>=1)continue;
-    // The wave travels up through every court. The new ring stays
-    // visible when the burst recedes, so the four steps read separately.
-    const row=.76+.206*(wave+1);
-    const q=sat.clone().addScaledVector(Y,r*(-.54+.266*(wave+1)+.29*u));
-    const spread=r*(.43+(row-.15)*sqrt(u));
+   const u=(t-beat)/.4;
+   if(u>0&&u<1){
+    const q=sat.clone().addScaledVector(Y,r*(.34*u-.17));
+    const spread=r*(.36+1.01*sqrt(u));
     const glow=(1-u)*power;
     arc(q,X,disk,spread,r*.054*(1-u),ivory,power*.98);
-    arc(q,X,disk,spread*.91,r*.023*(1-u),wave%2?jade:gold,power);
-    fx.curtain(q,X.clone().cross(disk).normalize(),spread,r*(.64+1.32*u),glow*.86,t*2.23,wave%2?.54:1);
-    flash(q,X,Y,r*(.81+.112*wave)*(1-u),ivory,power);
+    arc(q,X,disk,spread*.91,r*.023*(1-u),j%2?jade:gold,power);
+    fx.curtain(q,X.clone().cross(disk).normalize(),spread,r*(.64+1.32*u),glow*.86,t*2.23,j%2?.54:1);
+    flash(q,X,Y,r*1.04*(1-u),ivory,power);
     const normal=X.clone().cross(disk).normalize();
-    fx.pressure(q,normal,spread*1.14,r*.76,u,wave%2?.82:.24,glow*1.14);
+    fx.pressure(q,normal,spread*1.14,r*.76,u,j%2?.82:.24,glow*1.14);
     for(let slot=0;slot<9;slot++){
      const angle=slot*TAU/9+t*side;
      const outward=radial(X,disk,angle);
@@ -297,19 +294,16 @@ function makeDaGeng(fx,kit){
   const age=t-born,u=(t-launch)/travel;
   if(age<=0||u>1.21)return;
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
-  const {r,side,near}=court;
-  // Freeze the departure frame for the entire trail once this sword leaves.
-  const sat=u<0?court.sat:c.center.clone().addScaledVector(X,D*side*(near?.373:.386))
-    .addScaledVector(Y,D*((near?.073:.277)+.013*sin(launch*2+seed.court)))
-    .addScaledVector(Z,(near?-.272:.131)*D);
-  const disk=u<0?court.disk:radial(Z,Y,(near?.57:.67)+.09*cos(launch+seed.court));
+  const {r,side,near,sat,disk}=court;
   const arrive=ramp(0,.19,age),copy=row>0;
   const time=min(launch,t);
   const a=TAU*slot/18+side*.54*time+.32*seed.court;
-  const angle=a+arrive*(row%2?1:-1)*row*.073;
+  // Each real blade fans into a pair on either side. The reflections
+  // separate along the same radius as their parent before travelling.
+  const angle=a+arrive*(row%2?1:-1)*(row>2?.133:row?.067:0);
   const out=radial(X,disk,angle);
-  const start=sat.clone().addScaledVector(out,r*(.73+.206*row*arrive))
-   .addScaledVector(Y,r*(-.52+.266*row*arrive+.1*sin(slot*1.4+time*2.7)+.13*k+(copy?0:.79*(1-arrive))));
+  const start=sat.clone().addScaledVector(out,r*(.73+.126*row*arrive))
+   .addScaledVector(Y,r*(-.36+.176*row*arrive+.1*sin(slot*1.4+time*2.7)+.13*k+(copy?0:.79*(1-arrive))));
   const down=Y.clone().negate().addScaledVector(out,.076+.064*row).normalize();
   const base=(copy?.066:.103)*D*(.76+.43*k)*arrive;
   const surge=1-ramp(.04,.32,age);
@@ -322,7 +316,7 @@ function makeDaGeng(fx,kit){
     // filament snaps only after the new row has assumed its own orbit.
     const life=age/.36;
     const root=sat.clone().addScaledVector(radial(X,disk,a),r*.73)
-      .addScaledVector(Y,r*(-.52+.1*sin(slot*1.4+time*2.7)+.13*k));
+      .addScaledVector(Y,r*(-.36+.1*sin(slot*1.4+time*2.7)+.13*k));
     const crown=start.clone().addScaledVector(down,-base*.201);
     const tether=curve(5,v=>root.clone().lerp(crown,v)
       .addScaledVector(Y,r*(.13+row*.034)*sin(v*Math.PI)*life));

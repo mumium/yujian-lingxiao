@@ -1,41 +1,42 @@
-// Twin whip tails and independent gill fins move behind the broad central disc.
+// A single swimming tail balances two independently folding gill sails.
 function abyssMonarch(){
  const group=new G.Group(),core=root(group);
  const {part,detail}=atelier.rig('abyss');
  part(core,'body');
- const jaw=part(core,'jaw',0,-.635,.72);
- const membrane=atelier.surface('abyssFin',`
-  float tip=smoothstep(.0,8.,p.x);
-  p.y+=tip*(.84*sin(time*2.5-p.x*.62+p.z*.43)+.12*sin(p.z*4.+time*5.));
-  N.x+=tip*.49*cos(time*2.5-p.x*.62+p.z*.43)*N.y;
+ const jaw=part(core,'jaw',0,-.268,1.05);
+ const membrane=atelier.surface('abyssSail',`
+  float tip=smoothstep(.0,6.,p.x);
+  float phase=time*2.21+p.z*.69-p.x*.25;
+  p.y+=tip*(.56*sin(phase)+.065*sin(p.z*4.+time*4.));
+  p.z+=tip*.33*cos(phase);
+  N.x+=tip*.14*cos(phase)*N.y;
  `);
- const whips=atelier.surface('abyssTail',`
-  float a=-p.z*.77+time*2.73;
-  float u=smoothstep(0.,9.,-p.z);
-  p.x+=1.8*u*cos(a);p.y+=u*sin(a*.73);
+ const wake=atelier.surface('abyssRudder',`
+  float a=p.z*.58+time*2.31;
+  float u=smoothstep(0.,11.,-p.z);
+  p.x+=2.1*u*cos(a);p.y+=.76*u*sin(a*.77);
+  N.z+=1.218*u*sin(a)*N.x-.34*u*cos(a*.77)*N.y;
  `);
- const fins=[];
- for(const s of [-1,1]){
-  const wing=part(core,'wing',s*1.031,.21,-.35,membrane);
-  const tail=part(core,'streamer',s*.54,.03,-3.58,whips);
-  wing.scale.x=tail.scale.x=s;fins.push({s,wing,tail})
- }
- const muzzle=mesh(core,ballGeo,breathCore(0xff7723),0,-.26,2.89);
- const flare=mesh(core,ballGeo,glowMaterial(0xff531a,.58));
+ const tail=part(core,'tail',0,-.34,-4.29,wake);
+ const fins=[-1,1].map(s=>{
+  const fin=part(core,'sail',s*1.04,.31,-.46,membrane);
+  fin.scale.x=s;
+  return {s,fin}
+ });
+ const muzzle=root(core,0,-.11,3.6);
+ const flare=mesh(core,ballGeo,glowMaterial(0xff943c,.45));
  return {group,muzzle,animate(t,wind,flash,lod=0){
   detail(lod);
-  core.rotation.x=.044*sin(t*2.5)-wind*.103;
-  core.position.y=.125*sin(t*2.5-.84);
-  jaw.rotation.x=.033+.055*sin(t*2.91)+.413*wind;
-  for(const {s,wing,tail} of fins){
-   wing.rotation.z=s*(.246*sin(t*2.5)+.165*wind);
-   wing.rotation.y=s*(.067*cos(t*2.5)-.09*wind);
-   tail.rotation.y=s*(.098+.136*sin(t*1.31+s*.27));
-   tail.rotation.x=.128*cos(t*1.78+s*.45)
+  core.rotation.x=.044*sin(t*2.3)-wind*.073;
+  core.position.y=.16*sin(t*2.31-.73);
+  jaw.rotation.x=.034+.026*sin(t*2.91)+.36*wind;
+  for(const {s,fin} of fins){
+   fin.rotation.z=s*(.118*sin(t*2.21)+.112*wind);
+   fin.rotation.y=s*(.175*cos(t*2.21)-.279*wind)
   }
-  muzzle.visible=wind>0;muzzle.scale.setScalar(.08+.68*wind);
-  flare.visible=flash>0||wind>0;
-  flare.position.z=flash?0:2.81;
-  flare.scale.setScalar(flash>0?3.5:1.87*wind)
+  tail.rotation.y=.13*sin(t*2.31);
+  tail.rotation.x=.096*cos(t*1.64);
+  flare.visible=flash>0;
+  flare.scale.setScalar(3.31)
  }}
 }

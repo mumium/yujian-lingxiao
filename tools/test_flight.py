@@ -116,13 +116,13 @@ def run(page):
     assert js('thunder.net.visible && thunder.net.geometry.drawRange.count>0 && player.spread>.7')
     js("tick(.7)")
     assert js("""()=>{
-      const [back,lead]=knees.map(k=>k.knee.children[0].getWorldPosition(V()));
-      return knees[0].flex.value>knees[1].flex.value+.19 && back.y>lead.y+.08 &&
-        knees.every(k=>Math.abs(k.knee.rotation.x+k.flex.value)<1e-6)
+      const [rear,lead]=sleeveHands.map(h=>torso.worldToLocal(h.palm.getWorldPosition(V())));
+      return rear.z>0 && lead.z<-.18 && !sleeveHands[1].flare.visible &&
+        sleeveHands[1].fingers[0].joint.rotation.z>-.08 && sleeveHands[1].fingers[3].joint.rotation.z<-1 &&
+        legs.every(l=>Math.abs(l.rotation.x)<.28)
     }""")
     key.press('g')
     js('tick(1.01)')
-    assert js("knees.every(k=>k.flex.value<.002)")
     assert js("!thunder.net.visible && windCurls.every(v=>!v.m.visible)")
     print("360 orbit, return, portrait and wing discharge passed")
 

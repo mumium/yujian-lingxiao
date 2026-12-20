@@ -59,10 +59,10 @@ const atelier=(()=>{
   unpack('guardians','assets/guardians.mesh?v=crag3'),
   unpack('relics','assets/relics.mesh?v=crag3'),
   unpack('robes','assets/robes.mesh?v=crag3'),
-  unpack('portrait','assets/portrait.mesh?v=crag3'),
+  unpack('portrait','assets/portrait.mesh?v=court7'),
   unpack('frost','assets/frost.mesh?v=crag3'),
   unpack('phoenix','assets/phoenix.mesh?v=crag3'),
-  unpack('abyss','assets/abyss.mesh?v=crag3'),
+  unpack('abyss','assets/abyss.mesh?v=court7'),
   unpack('drake','assets/drake.mesh?v=crag3')
  ]);
  const vertex=`

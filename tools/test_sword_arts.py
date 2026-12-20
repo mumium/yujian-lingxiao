@@ -286,14 +286,25 @@ def run(page):
     key.press("r")
     js("tick(.56)")
     assert js("a.casts.length===1 && a.fx.blades.count>7 && a.fx.blades.count<144")
-    for n,t in enumerate([.85,1.22,1.65,2.08,2.52]):
+    for n,t in enumerate([.65,1.08,1.51,1.94,2.52]):
         js("t=>tick(1.3*t-T)",t)
-        assert js("a.fx.blades.count===144 && a.fx.seals.count===5 && a.casts[0].stage===%s"%n)
+        assert js("a.fx.blades.count===72+18*%s && a.fx.seals.count===1+%s && a.casts[0].stage===%s"%(n,n,n))
         assert js("crownRanks()")==[24,24,24],(t,js("crownRanks()"))
         assert js("a.fx.copies.count")==n*72
-        assert js("a.fx.fronts.count>0")
-        assert js("a.crystals.length===3 && shoulderView() && thunder.net.visible")
+        if n:
+            assert js("a.fx.fronts.count>0 && thunder.net.visible")
+        assert js("a.crystals.length===3 && shoulderView()")
     assert js("a.fx.blades.count+a.fx.copies.count===432")
+    assert js("""()=>{
+      const m=new THREE.Matrix4(),c=a.casts[0],p=[];
+      for(let i=1;i<=4;i++){
+        a.fx.seals.getMatrixAt(i,m);
+        const offset=V().setFromMatrixPosition(m).sub(c.center).divideScalar(c.visualSpan);
+        p.push([offset.dot(c.f.R),offset.y,offset.dot(c.f.F)])
+      }
+      return p.every(([x,y,z],i)=>Math.abs(x-(i===0||i===3?-.406:.406))<.0001 &&
+        Math.abs(y-(i<2?.291:-.012))<.0001 && Math.abs(z+.052)<.0001)
+    }""")
     js("tick(.75)")
     assert js("a.casts[0].stage===5 && a.crystals.length===3")
     for t in [3.36,3.94,4.57,5.24]:
@@ -315,7 +326,7 @@ def run(page):
     assert js("a.casts.length===0")
     js("tick(.91)")
     assert js("!a.fx.group.visible && !a.fx.seals.count && !a.gesture.elevation && !riderDepth.value")
-    print("72 central and 72 outer swords, four split waves, staggered streams, sustained cuts and metal cues, no final giant",gaps)
+    print("72 central swords, four independent courts of 18 + 72 reflections, staggered streams, sustained cuts and metal cues, no final giant",gaps)
     for skill in ("left", "e", "r"):
         for speed in (0, 46.67, 134.67, 168):
             js("""speed=>{
@@ -401,7 +412,7 @@ def run(page):
         js("tick(1.43)")
         assert js("""a.casts[0].f.U.equals(UP) && a.casts[0].visualSpan>=158 &&
             shoulderView() && riderDepth.value>0 &&
-            a.fx.blades.count===144 && a.fx.seals.count===6""")
+            a.fx.blades.count===90 && a.fx.copies.count===72 && a.fx.seals.count===3""")
         for interval in (.6,.42,.42,.35,.37):
             js("tick(%s)" % (interval*1.3))
             assert js("""shoulderView() && cam.position.distanceTo(beforeCast)<.001 &&

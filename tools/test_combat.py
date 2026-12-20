@@ -35,6 +35,17 @@ def run(page):
       caseAt()
     }""")
     assert js("$('meters').textContent.includes('锁定') && !$('vitals').hidden")
+    assert js("""()=>{
+      const f={o:player.pos.clone(),F:V(0,0,-1)},list=hunt.units.slice();
+      const at=(angle,d)=>({point:f.o.clone().addScaledVector(V(Math.sin(angle*Math.PI/180),0,-Math.cos(angle*Math.PI/180)),d),size:4,ready:true,hp:100});
+      const center=at(.3,400),near=at(7,88),wide=at(9,95),outside=at(11,100);
+      hunt.units.splice(0,list.length,near,wide,center,outside);
+      try{
+        const a=hunt.targets(f,568),b=hunt.targets(f,568,120);
+        return a.length===2 && a[0]===center && a[1]===near && b.length===3 && b.includes(wide) && !b.includes(outside)
+      }finally{hunt.units.splice(0,hunt.units.length,...list)}
+    }""")
+    print("Aim preference and narrow stationary / boosted target cones passed")
     # Sample the local rest meshes so an outlier (for example a cuff
     # receiving a row number as its radius) cannot fill the camera.
     assert js("""()=>{

@@ -66,11 +66,11 @@ function makeSwordPainter(fx){
    q.addScaledVector(s.drift,t*exp(-t*3.1)*(1-u)**2)
   }
   const fan=(1-u)**1.47;
-  const radius=(1.6+(.62-.21*(s.moving||0))*d/(1+d/192))*fan;
+  const radius=(1.6+(.178-.047*(s.moving||0))*d/(1+d/192))*fan;
   const angle=s.a+1.06*(1-exp(-d/15))+3.39*u+.23*sin(9*u+s.lane*1.57)*ramp(0,.035,u);
   q.addScaledVector(s.f.R,-1.6*cos(s.a)*(1-u)+radius*cos(angle));
   q.addScaledVector(s.f.U,-1.6*sin(s.a)*(1-u)+radius*(.81+.19*exp(-d/9))*sin(angle));
-  q.addScaledVector(s.f.R,(.32+.16*sin(10*u+s.a))*d*(1-u)**2);
+  q.addScaledVector(s.f.R,(.085+.034*sin(10*u+s.a))*d*(1-u)**2);
   return q
  }
  function wheel(c,t,f){
@@ -158,7 +158,7 @@ function makeSwordPainter(fx){
   const dir=q.clone().sub(tail[1]).normalize();
   const normal=perpendicular(dir,s.f.U),across=perpendicular(normal,dir);
   const taperIn=ramp(0,2,d),strength=life*(.33+.67*taperIn);
-  const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
+  const sep=(.087+min(2.2,.026*d))*(1-.73*ramp(.74,1,d/s.length));
   // Interleave a second row between the long leaders. The shorter
   // reflections fill the bend without widening the core near the target.
   // At impact fade the secondary copies first. The leading blade and
@@ -181,10 +181,10 @@ function makeSwordPainter(fx){
     const u=k/4;
     flightPath(s,max(0,d-delay-len*(.24+3.1*u)),wake[k]).addScaledVector(shift,1-u*.31)
    }
-   path(wake,len*(second?.028:.045),j%4?jade:ivory,.93*strength,taper);
+   path(wake,len*(second?.019:.031),j%4?jade:ivory,.93*strength,taper);
    if(!j||j===3)spark(riverEnd.copy(pt).addScaledVector(heading,.52*len),heading,.025*len*life,.12*len,ivory);
   }
-  path(tail,h*.147,jade,.67*strength,taper);
+  path(tail,h*.105,jade,.58*strength,taper);
   path(tail,h*.028,white,.85*strength,taper);
   if(d>2&&s.i%3===0)thunder.arc([q,tail[3],tail[6],tail[8]],h*.014,h*.35,
      s.i*31+Math.floor(T*14)*113,strength*.96,1,3,4)

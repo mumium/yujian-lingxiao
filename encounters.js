@@ -134,8 +134,9 @@ const encounters=(()=>{
    if(e.hp<=0||e.blocked||!e.ready)continue;
    dir.subVectors(e.point,f.o);
    const d=dir.length(),front=dir.dot(f.F)/max(.01,d);
-   if(d>reach+e.size||front<.962-.065*ramp(6,94,speed))continue;
-   e.cost=(1-front)*3100+d*.19;out.push(e)
+   // 8 degrees at rest, up to 10.5 while firing at speed.
+   if(d>reach+e.size||front<.990268-.007013*ramp(6,94,speed))continue;
+   e.cost=(1-front)*12500+d*.051;out.push(e)
   }
   return out.sort((a,b)=>a.cost-b.cost)
  }
@@ -365,7 +366,9 @@ const encounters=(()=>{
   $('goalTotal').textContent=trial?3:5;
   $('goalName').parentNode.classList.toggle('scenic',!flag&&!trial);
   aim.copy(FRONT).applyQuaternion(p.frame);
-  const lock=trial?swordArts.hasLock(p):targets({o:p.pos,F:aim},640,swordArts.gesture.stream?p.speed:0)[0];
+  const origin=point.copy(UP).applyQuaternion(p.frame).multiplyScalar(1.25+p.spread*.18).add(p.pos);
+  const stream=swordArts.gesture.stream;
+  const lock=trial?swordArts.hasLock(p):targets({o:origin,F:aim},stream?568:640,stream?p.speed:0)[0];
   const visible=units.filter(e=>e.hp>0&&!e.blocked&&e.ready);
   const target=trial?swordArts.crystals[0]:lock||visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
   for(const e of units)e.tag.classList.toggle('aimed',e===lock);
