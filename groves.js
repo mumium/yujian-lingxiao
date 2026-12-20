@@ -20,6 +20,10 @@ const forest=(()=>{
    vec3 N=normalize(M*normal);
    vec3 centre=instanceMatrix[3].xyz;
    vec3 local=position;
+   // Slightly different branch habit per crown, including grass-line shrubs.
+   float habit=sin(centre.x*.097+centre.z*.371);
+   local.x+=habit*.109*local.y*local.y;
+   local.z*=1.+.128*cos(centre.z*.246-centre.x*.625);
    float drift=dot(centre.xz,vec2(.061,.031));
    float phase=time*1.42+drift;
    float flex=smoothstep(.16,1.14,local.y);

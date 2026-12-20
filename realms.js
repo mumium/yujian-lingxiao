@@ -28,7 +28,7 @@ function updateLevels(pos,reflectionPass){
  }
  for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.44
 }
-const cliff=shader(commonVS,commonFS+noiseGL+`
+const cliff=shader(commonVS,commonFS+noiseGL+mineralGL+`
 uniform sampler2D stone;
 void main(){
  if(w.y<0.)discard;
@@ -44,12 +44,16 @@ void main(){
  vec3 col=A*(.46+grain*.88+sun*.83);
  col+=vec3(.77,.48,.19)*smoothstep(.57,.83,grain)*(.21+sun)*(.52+vein);
  col+=vec3(.98,.61,.26)*pow(1.-abs(dot(N,normalize(cameraPosition-w))),3.)*(.07+.58*sun);
- vec3 weight=pow(abs(N),vec3(4.));weight/=dot(weight,vec3(1.));
- vec3 tex=mix(texture2D(stone,w.xy*.017).rgb,texture2D(stone,w.zy*.017).rgb,smoothstep(.18,.76,weight.x));
- tex=mix(tex,texture2D(stone,w.xz*.021).rgb,weight.y*.64);
- vec3 detail=texture2D(stone,vec2(w.x*.079+w.z*.061,w.y*.066)).rgb;
+ vec3 tex=outcrop(stone,w*.018,N);
+ vec3 detail=mineral(stone,vec2(w.x*.079+w.z*.061,w.y*.066));
  col=mix(col,tex*vec3(.82,1.06,1.15)*(.61+1.02*sun+grain*.28)+detail*.105,.94);
- col+=.35*smoothstep(.57,.82,tex.r)*vec3(1.,.67,.29);
+ // Exposed beds run across the face, with lichen and grass on upward shelves.
+ float bed=fb(vec2((w.x+w.z*.47)*.027,w.y*.17+streak*1.5));
+ float cleft=1.-smoothstep(.024,.092,abs(bed-.42));
+ col*=.83+.34*bed-.17*cleft;
+ vec3 herbs=mix(vec3(.048,.175,.119),vec3(.42,.56,.23),grain*.82+vein*.2);
+ col=mix(col,herbs*(.6+sun*.61),.89*smoothstep(.29,.86,N.y+(grain-.48)*.66));
+ col+=.21*smoothstep(.57,.82,tex.r)*vec3(1.,.67,.29);
  col*=mix(vec3(1.),vec3(.41,.58,.95),night);
  float hazeBand=exp(-abs(w.y-143.-37.*sin(w.x*.012))*.013)*smoothstep(30.,210.,distance(cameraPosition,w));
  float valley=smoothstep(1050.,1410.,-mod(cameraPosition.x+4800.,9600.)+4800.);
@@ -443,7 +447,7 @@ function avoidTerrain(pos){
   let r=o.r;
   if(o.spire){
    const u=clamp((height-o.y)/(o.top-o.y));
-   r*=max(.095,(1.04+.35*(1-u)**4-.3*u)*(1-.91*ramp(.67,1,u)))
+   r=o.spire[max(0,Math.floor(u*24)-1)]
   }
   if(o.mountain){
    let t=clamp((height-o.y)/(o.top-o.y));

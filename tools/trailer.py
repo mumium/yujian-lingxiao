@@ -8,7 +8,7 @@ import sys, subprocess, base64, time, os
 from playwright.sync_api import sync_playwright
 
 os.chdir(Path(__file__).resolve().parents[1])
-OUT = Path("work/passage")
+OUT = Path("work/skyline")
 OUT.mkdir(parents=True,exist_ok=True)
 RATE = 30
 # At 72 dotted quarters per minute, each 6/8 bar lasts 50 frames.

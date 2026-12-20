@@ -135,14 +135,15 @@ def run(page):
           if(name.startsWith('eaves/'))eaves++
         });
         if(!gate||piers!==2||orbits!==4||eaves)return false;
-        for(const y of [15,58,120,147])for(const x of [-16,0,16]){
+        if(gate.position.y!==starCity.sill||groundAt(0,319)<220||groundAt(0,485)>8)return false;
+        for(const y of [15,58,120,147].map(h=>starCity.sill+h))for(const x of [-16,0,16]){
           for(let z=385;z>255;z-=3){
             const p=V(x,y,z);avoidTerrain(p);
             if(p.distanceTo(V(x,y,z))>.05)return false
           }
         }
-        const wall=V(51,93,319);avoidTerrain(wall);
-        return wall.distanceTo(V(51,93,319))>1
+        const wall=V(51,starCity.sill+93,319);avoidTerrain(wall);
+        return wall.distanceTo(V(51,starCity.sill+93,319))>1
     }""")
     print("White-stone gate, clear passage at four heights, wall collision and realm separation passed")
     js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770);window.pitchBefore=junks[0].hull.rotation.x")
@@ -172,6 +173,21 @@ def run(page):
         }
         return wide.size===5 && FLIGHT_CEILING>1200
     }""")
+    assert js("""()=>{
+      const summits=obstacles.filter(o=>o.spire);
+      if(summits.length<150||document.querySelector('.brand small'))return false;
+      for(const o of summits){
+        if(!(o.spire[22]>.23*o.r))return false;
+      }
+      for(let i=0;i<6;i++){
+        const v=atelier.geometry('karst','fault'+i).attributes.position;
+        let crown=0;
+        for(let j=0;j<v.count;j++)if(v.getY(j)>3.89)crown=Math.max(crown,Math.hypot(v.getX(j),v.getZ(j)));
+        if(crown<.22)return false
+      }
+      return true
+    }""")
+    print("Six broad summit profiles, collision radii and seal-free header passed")
     print("Sea selection, wrapping, port flight, warp, map isolation and reset passed")
     for width,height in [(1440,810),(1280,720),(1080,608),(820,390),(390,844),(360,740)]:
         page.set_viewport_size({"width":width,"height":height})

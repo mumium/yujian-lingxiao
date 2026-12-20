@@ -87,6 +87,11 @@ def crown(s):
                     lambda u,v:dye(BRONZE,CREAM,.67*v+.33*wave(u)),BRASS,w,9,18)
     for i in range(6):
         ring(s,.086-i*.009,.051+.029*i,.009 if i else .013,GOLD)
+    if s.lod==0:
+        # Cloisonne beads between the two rings of lotus petals.
+        for i in range(12):
+            a=tau*(i+.5)/12
+            s.oval((.137*sin(a),.007,.137*cos(a)),(.012,.018,.012),0x52b8ae,JADE,9,6)
     s.oval((0,.263,0),(.052,.067,.052),0xffc75e,GLOW,26,18)
     for i in range(8):
         a=tau*i/8

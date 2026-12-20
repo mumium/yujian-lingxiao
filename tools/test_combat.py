@@ -105,7 +105,9 @@ def run(page):
     print("Attack warning, dodge, damage, healing and respawn passed")
     js("reset();travelTo(6);save.count=5;tick(6)")
     assert js("inTown(player.pos)&&!hunt.units.some(e=>e.kind===2||e.kind>=5&&inTown(e.point))")
-    js("player.pos.set(36,600,2120);wrapWorld(player.pos);tick(3)")
+    # A departure can happen just after a patrol roll. Allow the entire
+    # 2.1–3.6 second interval, but fail if the next roll yields no boss.
+    js("player.pos.set(36,600,2120);wrapWorld(player.pos);tick(3.7)")
     assert js("hunt.units.some(e=>e.kind===2)")
     js("player.pos.set(0,58,770);wrapWorld(player.pos);tick(.2)")
     assert js("!hunt.units.some(e=>e.kind===2)")

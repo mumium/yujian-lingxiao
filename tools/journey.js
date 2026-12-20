@@ -41,7 +41,7 @@
    player.pos.y=4.6;portrait();orbit.range=.105;setView(Math.PI-.56,.009)
   }
   if(id==='red'){hunt()}
-  if(id==='tide'){encounters.state.count=0;hunt()}
+  if(id==='tide'){player.pos.y=34;setView(0,.394);encounters.state.count=0;hunt()}
  }
  function fly(id,t){
   const p=player,o=p.pos;
@@ -102,8 +102,8 @@
    if(t>4.12&&encounters.state.count!==5&&!foe(2))encounters.state.count=5
   }
   if(id==='tide'){
-   if(t<3.85)aim(0,.116*ramp(1.16,2.6,t));
-   else if(t<6.5)aim(-1.65,.814,2.71);
+   if(t<4.88)aim(0,.394+.254*ramp(.02,.81,t)-.541*ramp(3.33,4.38,t));
+   else if(t<6.95)aim(-1.65,.43,2.71);
    else if(t<16.45){
     const whale=foe(5);
     track(whale,.044,.116);

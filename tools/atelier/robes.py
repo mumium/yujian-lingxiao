@@ -62,6 +62,12 @@ def tunic(s):
         fabric(s,6,81,lambda u,v:edge(.776+.22*u,v)+Z*.83,SCROLL,lambda u,v:(.088*u,2.95*v),flip=side<0)
         for u,w,col in [(0,1.33,NEPHRITE),(.072,.68,PALE),(.78,.91,GOLD),(1,1.32,PALE)]:
             cord(s,lambda t:edge(u,t),w,col,n=63)
+        # Couched double-wave thread on the outer lapel. Keep both strands
+        # on the deformed strip so the crossing follows the actor's chest.
+        if not s.lod:
+            for sign in (-1,1):
+                cord(s,lambda t:edge(.882+sign*.072*sin(t*54),t)+Z*1.62,
+                     .46,PALE if sign>0 else GOLD,n=112,a=.047,b=.962,facets=6)
         cord(s,lambda t:lining(0,t),1.08,BONE,IVORY,n=44)
         def border(u,v):
             a=.992-.19*sin(pi*v)-.356*v**4

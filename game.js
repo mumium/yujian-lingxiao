@@ -80,7 +80,7 @@ async function start(){
  thunder.net.visible=true;
  swordArts.fx.prime();
  thunder.clear();
- makeLand();makeWorld();modelRider();portraitLight.init();forgeEffects();reset();resize();rift.prime();
+ prepareTalus();makeLand();makeWorld();modelRider();portraitLight.init();forgeEffects();reset();resize();rift.prime();
  loading.update(94,'正在展开仙境');
  await new Promise(requestAnimationFrame);
  draw(0);ready=true;last=performance.now();

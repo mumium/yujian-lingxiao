@@ -12,7 +12,10 @@ function silkSurface(name,pose='',defs='',uniforms={}){
    float thread=smoothstep(.28,.54,woven.r)*smoothstep(.08,.37,woven.r-woven.b);
    vec3 silkColour=pow(max(vec3(.001),woven*ink*vec3(1.011,1.045,1.07)),vec3(2.2));
    base=mix(base,silkColour*(.853+.22*grain.b),silk);
-   metal+=thread*silk*.62;
+   // Metallic weft, with broad highlights following the warp of the robe.
+   metal+=thread*silk*.68;
+   base*=1.+silk*.09*(grain.b-.5);
+
    float surface=.08`).replace('gl_FragColor=vec4(mix',`
    vec3 leather=mix(vec3(.51,.342,.269),vec3(.991,.89,.785),sat(.68+dot(L,N)*.44));
    if(skin>.5)c=mix(c,pow(ink,vec3(2.2))*leather,.27);

@@ -26,7 +26,7 @@ function travelTo(n){
  const p=player;if(!ready)return;
  swordArts.clear();toastTime=0;
  selectOcean(n===6);
- const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0],[0,770,58,0]][n-1];
+ const [x,z,y,yaw]=[[0,208,36,0],[-1660,385,242,0],[0,1336,356,Math.PI],[1640,234,4.8,0],[1640,-1220,26,0],[0,770,starCity.sill+39,0]][n-1];
  p.pos.set(x,n>=4?groundAt(x,z)+y:max(groundAt(x,z)+12,y),z);
  atRest(p,yaw);
  wrapWorld(p.pos);avoidTerrain(p.pos);wrapWorld(p.pos);encounters.enter();

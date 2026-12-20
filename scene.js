@@ -132,6 +132,39 @@ float hash(vec2 p){vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));h+=dot(h,h.yzx+
 float noise(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);}
 float fb(vec2 p){return .56*noise(p)+.27*noise(2.13*p+14.)+.12*noise(4.31*p)+.05*noise(9.4*p+27.);}
 `;
+// Stochastic texture bombing on a triangular lattice. Adjacent triangles
+// share vertex samples. Unwrapped derivatives keep the mip level continuous.
+const mineralGL=`
+ vec3 mineralSample(sampler2D image,vec2 uv,vec2 node,vec2 du,vec2 dv){
+  vec3 s=fract(vec3(node.xyx)*vec3(.1031,.103,.0973));
+  s+=dot(s,s.yzx+33.33);
+  s=fract((s.xxy+s.yzz)*s.zyx);
+  float a=(s.z-.5)*.64;
+  vec2 axis=normalize(vec2(1.,a))*(.84+.33*s.y);
+  mat2 orient=mat2(axis,vec2(-axis.y,axis.x));
+  return textureGrad(image,orient*uv+s.xy,orient*du,orient*dv).rgb;
+ }
+ vec3 mineral(sampler2D image,vec2 uv){
+  vec2 q=mat2(1.,0.,-.57735,1.1547)*uv*1.42;
+  vec2 node=floor(q),p=fract(q);
+  float upper=step(1.,p.x+p.y);
+  p=mix(p,1.-p,upper);
+  node+=upper;
+  float s=1.-2.*upper;
+  vec3 wgt=vec3(1.-p.x-p.y,p);
+  wgt=wgt*wgt*(3.-2.*wgt);
+  wgt/=dot(wgt,vec3(1.));
+  vec2 du=dFdx(uv),dv=dFdy(uv);
+  vec3 c=mineralSample(image,uv,node,du,dv)*wgt.x+
+         mineralSample(image,uv,node+vec2(s,0.),du,dv)*wgt.y+
+         mineralSample(image,uv,node+vec2(0.,s),du,dv)*wgt.z;
+  return c;
+ }
+ vec3 outcrop(sampler2D image,vec3 p,vec3 N){
+  vec3 q=N*N;q*=q;q/=max(.001,q.x+q.y+q.z);
+  return mineral(image,p.zy)*q.x+mineral(image,p.xz)*q.y+mineral(image,p.xy)*q.z;
+ }
+`;
 const commonVS=`
 varying vec3 w,n; varying vec2 st;
 void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*normal);st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
@@ -172,7 +205,7 @@ async function weather(){
  for(let tex of skies)tex.anisotropy=8;
  await mapsReady;
  sky=mesh(scene,new G.SphereGeometry(5000,48,24),shader(commonVS,commonFS+noiseGL+`
- uniform float sand,ocean;
+ uniform float sand,ocean;uniform vec3 skyGrade;
  uniform sampler2D north,east,south,west;
  // 2048 pixels per quadrant with 62 pixels of bleed on either edge.
  vec3 panel(sampler2D img,float a,float y){
@@ -193,6 +226,12 @@ async function weather(){
   zen+=night*step(.985,f)*(1.-smoothstep(.01,.17,length(fract(star)-.5)))*.87;
   col=mix(col,zen,smoothstep(.79,1.,y));
   col=mix(haze,col,smoothstep(.0,.20,y));
+  // Reduce sunset spill at the cool, misty and alpine horizon.
+  float cold=max(skyGrade.x,skyGrade.y)*(.93-.93*night);
+  float bright=dot(col,vec3(.24,.68,.08));
+  vec3 air=mix(vec3(.75,.925,.926),vec3(.817,.889,1.014),skyGrade.y);
+  col=mix(col,bright*air,cold*mix(.82,.47,smoothstep(.31,.86,y)));
+  col=mix(col,col*vec3(1.034,.998,.941),skyGrade.z*(1.-night));
   // Keep the same perspective projection and the same sun and moon.
   // Suspended dust occludes the distant blue peaks toward the Silk Road.
   vec3 warmth=mix(vec3(1.13,.825,.69),vec3(1.08,.85,.96),night);
@@ -221,8 +260,9 @@ async function weather(){
    moon+=.14*pow(min(r,1.),6.);
    col=mix(col,mix(vec3(1.,1.,.875),moon,night),1.-smoothstep(.992,1.007,r));
   }
+  col=mix(haze,col,smoothstep(-.095,.035,d.y));
   gl_FragColor=vec4(col,1.);
- }`,{north:{},east:{},south:{},west:{},sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
+ }`,{north:{},east:{},south:{},west:{},skyGrade:skyGradeU,sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  // Keep a dense grid under the rider and open it out towards the horizon.
  const spread=u=>Math.sign(u)*19*(exp(abs(u)*5.45)-1);
@@ -407,9 +447,14 @@ const mapsReady=Promise.all(['assets/craft.png','assets/cliffs.png'].map(loading
 });
 stoneMat.onBeforeCompile=s=>{
  s.uniforms.craft=craftMap;
- s.vertexShader='attribute float finish;varying vec3 tileUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n tileUV=vec3(uv,finish);');
- s.fragmentShader='uniform sampler2D craft;varying vec3 tileUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ s.vertexShader='attribute float finish;varying vec3 grainPoint;varying vec3 tileUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n tileUV=vec3(uv,finish);grainPoint=position;');
+ s.fragmentShader='uniform sampler2D craft;varying vec3 grainPoint;varying vec3 tileUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec2 c=tileUV.xy;float matID=tileUV.z;
+ // Keep the cut lines on the tiles. Vary the glaze and timber separately
+ // across neighbouring bays, without mirroring any architectural motifs.
+ vec2 q=vec2(grainPoint.x+.49*grainPoint.z,grainPoint.y+.34*grainPoint.z);
+ float age=texture2D(craft,.006+.484*fract(q*.137)).g;
+ float wear=texture2D(craft,.505+.48*fract(q*.043+age*.049)).g;
  if(matID==1.){
   vec2 uvq=vec2(fract(c.x*3.),c.y);
   vec2 v=vec2(c.x*42.,c.y*27.);
@@ -424,7 +469,9 @@ stoneMat.onBeforeCompile=s=>{
   diffuseColor.rgb=mix(diffuseColor.rgb,pow(panel,vec3(2.2)),matID==2.?.65:.42);
  }else if(matID==4.){
   diffuseColor.rgb*=.72+.37*texture2D(craft,.004+c*.492).g;
- }`)
+ }
+ diffuseColor.rgb*=.894+.16*age+.119*wear;
+ `)
 };
 const buffer=(w,h)=>new G.WebGLRenderTarget(w,h,{depthBuffer:false});
 const mainTarget=new G.WebGLRenderTarget(1,1,{samples:0}),bloomA=buffer(1,1),bloomB=buffer(1,1);
@@ -482,9 +529,22 @@ const portraitIris=new G.ShaderMaterial({vertexShader:stageVS,
   gl_FragColor=vec4(sum.rgb/max(sum.a,.001),clamp(sum.a*.183,0.,1.));
  }`});
 const lensU={value:V()};
-const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+// Scene-referred palettes, interpolated with the same weights as terrain.
+const paletteU={value:new G.Vector4()},skyGradeU={value:V()};
+const palettes=[
+ [1.045,1.006,.955,1.106],[.914,1.034,1.026,.894],[.935,1.012,1.085,.877],
+ [1.032,1.025,.951,.972],[1.096,.988,.887,1.043],[.925,1.028,1.065,1.003]
+].map(p=>new G.Vector4(...p));
+function gradeRealm(p,snow=0,west=0,sand=0){
+ const meadow=ramp(788,1545,abs(localAxis(p.pos.x)));
+ const look=paletteU.value;
+ if(oceanU.value)look.copy(palettes[5]);
+ else look.copy(palettes[0]).lerp(palettes[3],meadow).lerp(palettes[1],west).lerp(palettes[2],snow).lerp(palettes[4],sand);
+ skyGradeU.value.set(west,snow,meadow*(1-west)*(1-snow)*(1-sand)*(1-oceanU.value))
+}
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
  varying vec2 coord;
- uniform sampler2D img,bloom;
+ uniform sampler2D img,bloom;uniform vec4 palette;
  uniform float rush,night,focusRange;uniform vec3 jump;uniform sampler2D backgroundLayer;
  uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
  float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
@@ -528,7 +588,14 @@ const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{focusRange
    vec3 c=texture2D(img,uv+vec2(0.,pixel.y)).rgb;
    vec3 d=texture2D(img,uv-vec2(0.,pixel.y)).rgb;
    vec3 avg=(a+b+c+d)*.25;
-   color=mix(color,avg,smoothstep(.06,.56,length(color-avg))*.36);
+   // Follow the local edge tangent to smooth ribbons, hair and distant rigging.
+   vec3 luma=vec3(.2126,.7152,.0722);
+   vec2 tangent=vec2(dot(c-d,luma),dot(b-a,luma));
+   float contrast=length(tangent);
+   tangent*=pixel/max(.036,contrast);
+   vec3 along=.5*(texture2D(img,uv+.61*tangent).rgb+texture2D(img,uv-.61*tangent).rgb);
+   color=mix(color,along,.63*smoothstep(.045,.27,contrast));
+   color=mix(color,avg,smoothstep(.065,.59,length(color-avg))*.34);
   }
   float z=getZ(uv);
   float dof=0.;
@@ -550,8 +617,16 @@ const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{focusRange
   vec3 halo=texture2D(bloom,uv).rgb;
   color+=halo*(.52+.26*rush+.16*night)*(1.-.56*dof);
   color=pow(max(color,vec3(0.)),vec3(.45));
-  color=1.07*color/(.96+.16*color);color=mix(vec3(dot(color,vec3(.299,.587,.114))),color,1.27);
-  color*=mix(vec3(1.055,1.015,.98),vec3(.96,1.015,1.1),night);
+  color=1.074*color/(.939+.197*color);
+  float Y=dot(color,vec3(.24,.658,.102));
+  float atmosphere=smoothstep(3.,39.,z)*(1.-dof*.25);
+  float chroma=mix(1.037,palette.w,atmosphere);
+  color=mix(vec3(Y),color,chroma);
+  vec3 tone=mix(vec3(1.018,1.006,.993),palette.xyz,atmosphere);
+  color*=mix(tone,vec3(.935,.984,1.091)*mix(tone,vec3(1.),.68),night);
+  color+=vec3(-.012,.008,.018)*(1.-smoothstep(.06,.58,Y))*atmosphere;
+  color+=.069*(color-.43)*(1.-smoothstep(.57,.96,Y));
+  color-=max(color-.84,0.)*.14;
   color+=vec3(.006,.016,.032)*(1.-color);
   color*=1.-.3*r*r;
   gl_FragColor=vec4(color,1.);

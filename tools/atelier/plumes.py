@@ -22,6 +22,10 @@ def feather(s,base,tip,bow,width,guide,col,seed=1,quill=None,segments=21,
         if abs(r)>.98 and v>.27 and cut%5==1 and s.lod<2:
             side-=notch*(.42+.58*rnd(cut))
         bend=(.39*(1-r*r)+.17*bell(21*r))+.16*r*sin(3.76*v+seed)
+        if not s.lod:
+            # Oblique barb bundles and paired grooves along the shaft.
+            bend+=.039*wave(v)*sin(37*v-6*abs(r)+seed)*abs(r)
+            bend-=.071*bell((abs(r)-.214)*13)
         return centre(v)+across*(side*r*w*(2-2*split if r>0 else 2*split))+normal*(bend*w)
     s.patch(n,m,point,col,PLUME)
     if quill!=None and s.lod<2:

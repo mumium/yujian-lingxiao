@@ -41,10 +41,7 @@ async timeline=>{
    type('御剑凌霄'[i],(i-1.5)*205-38*(1-a),[0,18,-13,6][i]+34*(1-a),[244,225,242,248][i],0,'Brush','center',ink);
    g.restore()
   }
-  g.globalAlpha*=ramp(.62,1.2,t);
-  g.translate(443,54);g.fillStyle='#a12b1e';g.fillRect(-25,-46,50,92);
-  g.strokeStyle='#ffdfba';g.lineWidth=2;g.strokeRect(-21,-42,42,84);g.shadowBlur=g.shadowOffsetY=0;
-  type('凌',0,-20,36);type('霄',0,19,36);g.restore()
+  g.restore()
  }
  function logo(t){
   g.save();

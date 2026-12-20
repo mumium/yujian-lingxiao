@@ -96,7 +96,7 @@ const landVS=`
   w.y=mix(h,min(h,-2.),farEdge);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
  }`;
-const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
+const landMat=shader(landVS,commonFS+noiseGL+mineralGL+floralGL+desertGL+dischargeGL+`
  uniform sampler2D cliffTex;uniform vec3 pilot;
  void main(){
   vec3 N=normalize(n);vec2 p=w.xz;
@@ -107,12 +107,10 @@ const landMat=shader(landVS,commonFS+noiseGL+floralGL+desertGL+dischargeGL+`
   float s=st.x,k=st.y;
   float turf=fb(p*.027),grain=noise(p*.6),grain2=noise(p*2.6);
   float drifts=fb(p*.098+w.y*.031);
-  vec3 rockA=texture2D(cliffTex,vec2(w.x*.023+w.z*.014,-w.y*.018+w.x*.005)).rgb;
-  vec3 rockB=texture2D(cliffTex,vec2(w.z*.031-w.x*.009,-w.y*.027)).rgb;
-  vec3 stone=mix(rockA,rockB,abs(N.x))*(.61+.55*drifts);
+  vec3 stone=outcrop(cliffTex,w*vec3(.021,.019,.026),N)*(.61+.55*drifts);
   if(dist<184.){
    vec3 veins=mix(texture2D(cliffTex,w.xy*.117).rgb,texture2D(cliffTex,w.zy*.121).rgb,abs(N.x));
-   vec3 ground=texture2D(cliffTex,w.xz*.096).rgb;
+   vec3 ground=mineral(cliffTex,w.xz*.096);
    veins=mix(veins,ground,smoothstep(.34,.78,N.y));
    stone=mix(stone,stone*(.67+.61*veins)+.23*veins,1.-smoothstep(35.,183.,dist));
   }
@@ -342,7 +340,11 @@ function makeFields(){
   }
   float swell=sin(time*1.46-p.x*.173+p.y*.117+.63*sin(.27*p.y+.073*p.x-1.732*time));
   float gust=.89*swell+.36*sin(3.67*time+.69*p.y+seed.z)+.12*sin(6.4*time+seed.z*31.);
-  float patchLight=.5+.29*sin(p.x*.413+p.y*.17)+.2*cos(.29*p.y-.038*p.x);
+  // World-space modulation prevents clusters of the same recycled seed
+  // from inheriting the same height, yaw and flowering response.
+  vec2 cell=floor(p*.091);
+  float vary=fract(sin(dot(cell,vec2(13.1,5.72)))*4176.25);
+  float patchLight=.5+.22*sin(p.x*.413+p.y*.17+vary)+.16*cos(.29*p.y-.038*p.x)+.23*(vary-.5);
   vec2 v=p-pilot.xz;
   float back=-dot(course.xz,v);
   vec2 side=vec2(course.z,-course.x);float width=dot(side,v);
@@ -350,7 +352,7 @@ function makeFields(){
   float size=(.48+.64*seed.z)*scale*(.89+.192*patchLight);
   // Rotate around the rooted stem, preserving a common wind direction.
   vec3 q=position*size;float t=q.y;
-  float theta=seed.z*49.8+mod(seed.y,12.)*.486;
+  float theta=seed.z*49.8+mod(seed.y,12.)*.486+vary*6.28;
   float co=cos(theta),si=sin(theta);
   q.xz=mat2(co,si,-si,co)*q.xz;
   q.xz+=t*t*(vec2(.42+.31*gust,.13)+side*sign(width)*wake*1.38);
@@ -473,10 +475,15 @@ function makeFields(){
 }
 function landFrame(p){
  pilotU.value.copy(p.pos);windU.value.copy(p.motion);
- if(oceanU.value){seaFrame(p);return}
+ if(oceanU.value){gradeRealm(p);seaFrame(p);return}
  desertAir(p);
  flurry.visible=region(p.pos)===3;
  const [snow,west,sand]=climate(p.pos.x,p.pos.z);
+ gradeRealm(p,snow,west,sand);
+ if(!p.night){
+  scene.fog.color.lerp(desertHaze.set(0xa4bec0),west).lerp(desertHaze.set(0xbacfe4),snow);
+  haze.value.copy(scene.fog.color).convertLinearToSRGB()
+ }
  const meadow=sand<.76&&snow<.56&&west<.65&&p.pos.y-groundAt(p.pos.x,p.pos.z)<188;
  const nearShore=hypot(localAxis(p.pos.x),localAxis(p.pos.z))>810;
  for(const m of fieldMeshes)m.visible=meadow&&nearShore;

@@ -49,20 +49,21 @@ const atelier=(()=>{
    t.flipY=false;t.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());
    atlas.value=t
   }),
-  unpack('harbour','assets/harbour.mesh'),
-  unpack('junk','assets/junk.mesh'),
-  unpack('eaves','assets/eaves.mesh'),
-  unpack('gardens','assets/gardens.mesh'),
-  unpack('whale','assets/whale.mesh'),
-  unpack('marauder','assets/marauder.mesh'),
-  unpack('guardians','assets/guardians.mesh'),
-  unpack('relics','assets/relics.mesh'),
-  unpack('robes','assets/robes.mesh'),
-  unpack('portrait','assets/portrait.mesh'),
-  unpack('frost','assets/frost.mesh'),
-  unpack('phoenix','assets/phoenix.mesh'),
-  unpack('abyss','assets/abyss.mesh'),
-  unpack('drake','assets/drake.mesh')
+  unpack('karst','assets/karst.mesh?v=crag3'),
+  unpack('harbour','assets/harbour.mesh?v=crag3'),
+  unpack('junk','assets/junk.mesh?v=crag3'),
+  unpack('eaves','assets/eaves.mesh?v=crag3'),
+  unpack('gardens','assets/gardens.mesh?v=crag3'),
+  unpack('whale','assets/whale.mesh?v=crag3'),
+  unpack('marauder','assets/marauder.mesh?v=crag3'),
+  unpack('guardians','assets/guardians.mesh?v=crag3'),
+  unpack('relics','assets/relics.mesh?v=crag3'),
+  unpack('robes','assets/robes.mesh?v=crag3'),
+  unpack('portrait','assets/portrait.mesh?v=crag3'),
+  unpack('frost','assets/frost.mesh?v=crag3'),
+  unpack('phoenix','assets/phoenix.mesh?v=crag3'),
+  unpack('abyss','assets/abyss.mesh?v=crag3'),
+  unpack('drake','assets/drake.mesh?v=crag3')
  ]);
  const vertex=`
   attribute vec3 pigment;
@@ -132,10 +133,13 @@ const atelier=(()=>{
    vec3 base=pow(max(vec3(.001),ink),vec3(2.2))*(.4+grain.b*.99);
    base+=vec3(.17,.098,.047)*grain.a*(silk*.46+metal*.092+scales*.58+plate*.41);
    float surface=.08+.77*metal+.21*jade+.24*(plate+scales)+.13*feather+.075*silk+.12*gem;
+   // Filter highlights on sparkling metal/scale edges below pixel size.
    float rough=.52-.244*metal-.35*jade-.23*gem-.181*scales-.15*plate-.13*hair+.21*rock;
    rough=clamp(rough+.133*(grain.a-.28)+.18*(1.-sharp),.174,.89);
    vec3 N=normalize(n)*(gl_FrontFacing?1.:-1.);
    N=bumped(N,(grain.rg*2.024-1.)*(.71-.41*gem-.45*jade+.17*feather-.32*hair));
+   float variance=dot(fwidth(N),fwidth(N));
+   rough=sqrt(rough*rough+min(.146,.041*variance));
    vec3 V=normalize(cameraPosition-w);
    vec3 L=normalize(vec3(.53,.83,-.46)),K=normalize(vec3(-.54,.39,.83));
    float edge=1.-sat(dot(V,N)),fr=pow(edge,4.);
@@ -151,6 +155,20 @@ const atelier=(()=>{
    c+=specularGGX(N,V,L,rough,f0)*tint*1.46+specularGGX(N,V,K,rough+.07,f0)*fill;
    c+=base*(.17*bone+.33*plant+.17*silk+.26*feather+.42*jade)*sat(.45-.55*dot(L,N));
    c+=vec3(.12,.237,.28)*edge*edge*edge*(.21+N.y*.43+.86*feather+.56*hair);
+   // Dual lobes for polished enamel and scales over their rougher cores.
+   {
+   float coat=.29*scales+.34*plate+.54*jade+.3*gem+.19*metal;
+   vec3 H=normalize(V+L);
+   float sheen=silk+.77*feather+.91*hair;
+   vec3 shaft=dFdx(w)*dy.x-dFdy(w)*dx.x;
+   shaft*=inversesqrt(max(1.e-12,dot(shaft,shaft)));
+   float transverse=1.-pow(abs(dot(H,shaft)),2.);
+   float lobe=pow(sat(transverse),18.)*pow(sat(dot(N,H)),5.);
+   vec3 fibre=mix(sqrt(base),vec3(.92,.98,1.),.38);
+   c+=sheen*fibre*(.154*lobe+.114*edge*edge)*tint*sat(.48+.56*dot(N,L));
+   c+=coat*specularGGX(N,V,L,max(.21,.76*rough),vec3(.04))*tint;
+   c+=coat*reflected*(.028+.123*fr)*(.78+.34*grain.a);
+   }
    c+=light*base*(1.35+.34*sin(time*2.+st.y*2.));
    c+=jade*(.13+.53*grain.a)*base+hair*.025*pow(sat(.57+.45*sin(st.y*17.+st.x*.69+grain.a)),4.);
    c+=star*grain.a*grain.a*vec3(.58,1.65,2.15)*(.66+.4*sin(18.*st.y+time*2.+st.x*27.));

@@ -35,6 +35,7 @@ const sandShader=`
   float landSand=sands(p);
   if(landSand>.001){
    vec2 flow=vec2(p.y-.53*p.x,p.x+.37*p.y);
+   flow+=vec2(2.3*fb(p*.037+vec2(turf)),.67*drifts);
    float comb=sin(16.*flow.x+4.*sin(.63*flow.x+.42*flow.y)+1.7*sin(.91*flow.y)+grain*5.);
    float comb2=sin(28.*flow.x+sin(flow.y)*5.+grain2*3.);
    float close=1.-smoothstep(13.,84.,dist);
@@ -70,13 +71,12 @@ function desertAir(p){
 
 // Eroded sediment layers run around each mesa. World-coordinate rock
 // mapping avoids stretching the striations over the vertical silhouettes.
-const redCliff=shader(commonVS,commonFS+noiseGL+`
+const redCliff=shader(commonVS,commonFS+noiseGL+mineralGL+`
  uniform sampler2D stone;
  void main(){
   vec3 N=normalize(n);
   if(dot(N,cameraPosition-w)<0.)N=-N;
-  vec3 f=abs(N);f*=f;f/=f.x+f.y+f.z;
-  vec3 pattern=texture2D(stone,w.zy*.036).rgb*f.x+texture2D(stone,w.xz*.038).rgb*f.y+texture2D(stone,w.xy*.036).rgb*f.z;
+  vec3 pattern=outcrop(stone,w*.036,N);
   float q=fb(w.xz*.041+vec2(.016*w.y,.053*w.y));
   float d=w.y*.092+2.16*q+sin(w.x*.041+w.z*.034)*.71;
   float shale=fb(vec2(d*.96,q));

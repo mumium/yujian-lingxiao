@@ -19,12 +19,12 @@ const starCity=(()=>{
   m.vertexShader='varying vec3 ashlar;\n'+m.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    ashlar=(modelMatrix*vec4(position,1.)).xyz;`);
-  m.fragmentShader='varying vec3 ashlar;uniform sampler2D quarry;\n'+stone+m.fragmentShader.replace('#include <color_fragment>',`
+  m.fragmentShader='varying vec3 ashlar;uniform sampler2D quarry;\n'+mineralGL+stone+m.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec3 normalStone=normalize(cross(dFdx(ashlar),dFdy(ashlar)));
    float mortar=joint(ashlar,normalStone);
    vec2 cut=vec2(dot(ashlar.xz,vec2(.68,.72)),ashlar.y+ashlar.x*.125);
-   float grit=texture2D(quarry,cut*.064).g;
+   float grit=mineral(quarry,cut*.064).g;
    float weather=.872+.235*grit;
    float tide=smoothstep(.2,18.,ashlar.y+grit*3.);
    diffuseColor.rgb*=weather*mortar*mix(vec3(.23,.414,.53),vec3(1.),tide);
@@ -80,25 +80,78 @@ const starCity=(()=>{
   }
   base.put(hip,seed?glass:blue,0,h+.018,0,.84,.27,.93);
  }
- function shoal(g,d){
-  const cliffs=new Batch(),groveBatch=new Batch();
-  for(let j=0;j<11;j++){
-   const key=j+17*d,x=d*(55+8.62*j),z=27+6*cos(j*2.33);
-   const h=44+11*rng(key)+5*sin(j*3.44),r=12+5*rng(key+731);
-   const stack=surface(27,21,(u,v)=>{
-    const a=TAU*u;
-    const width=(.91+.11*sin(5*a+key+.66*v)+.064*sin(9*a+7*v)+.073*sin(3*a+v*13))
-       *(.98+.3*(1-v)**3-.19*v**24);
-    return [width*r*sin(a),v*h-6+v*3.2*cos(6*a+v+key),width*18*cos(a)]
-   });
-   cliffs.put(stack,0xffffff,x,0,z);
-   cliffs.put(shorelineStones[j%5],0xffffff,x,h-8,z,r*.95,4.81,17.2);
-   if(j%2)cragPine(groveBatch,x,h-6,z+12,7+5*rng(key),key);
-   obstacles.push({g,x,z,r:r+1,y:-3,top:h-3})
+ const sill=228;
+ function headland(g){
+  const rocks=new Batch(),pines=new Batch();
+  for(const d of [-1,1]){
+   // Vertical jointed buttresses overlap the land mesh. Keep the spillway
+   // recessed at the centre and carry a few low ledges down to the harbour.
+   for(let i=0;i<14;i++){
+    const key=31*i+d*47,x=d*(39+i*13.1),z=45+7*cos(i*.56+d);
+    const h=i===0?sill+4:sill-1-92*ramp(8,14,i)-25*rng(key);
+    const r=i===0?21:18+10*rng(key+1);
+    const part=atelier.geometry('karst','fault'+(i+(d<0?2:0))%6,1);
+    rocks.put(part,0xffffff,x,-8,z,r,(h+8)*.25,36);
+    obstacles.push({g,x,z,r:r*.81,depth:26,box:true,y:-6,top:h-2});
+    for(let j=0;j<4;j++){
+     const y=h*(.24+.19*j)+9*sin(key+j);
+     const p=x+d*7*sin(i*2+j);
+     rocks.put(shorelineStones[(i+j)%5],0xffffff,p,y,z+21,r*.58,7,9);
+     if(rng(key+67*j)>.29)cragPine(pines,p,y+3.9,z+22,5+10*rng(key+j),key+j)
+    }
+    cragPine(pines,x,h-2,z,6+8*rng(i),key)
+   }
   }
-  solid(cliffs.finish(g,cliff));groveBatch.finish(g)
+  solid(rocks.finish(g,cliff));pines.finish(g);
+  const torrent=shader(commonVS,commonFS+noiseGL+`
+   void main(){
+    float t=sqrt(max(0.,1.-st.y)),u=st.x;
+    float timeFlow=t*17.-time*2.64;
+    float plumes=fb(vec2(u*11.,timeFlow*.39));
+    float flow=fb(vec2(u*32.+1.7*plumes,timeFlow));
+    float threads=fb(vec2(123.*u+plumes*4.,timeFlow*2.18));
+    float fringe=smoothstep(.03,.23,min(u,1.-u)+.142*(flow-.48));
+    float foam=smoothstep(.26,.93,plumes*.32+flow*.66+threads*.21+t*t*.17);
+    vec3 rgb=mix(vec3(.24,.476,.566),vec3(.898,.953,.968),foam);
+    rgb*=mix(vec3(1.),vec3(.36,.61,.94),night);
+    gl_FragColor=vec4(mix(rgb,haze,mist()),fringe*(.37+.51*foam)*(1.-mist()));
+   }`,{},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
+  // Soft depth through spray. The fading edges of overlapping lobes
+  // must never turn into a solid white mound at the base of a fall.
+  const drift=shader(commonVS,commonFS+noiseGL+`
+   void main(){
+    vec3 V=normalize(cameraPosition-w);
+    float rim=max(0.,dot(normalize(n),V));
+    float swirl=fb(w.xz*.054+vec2(w.y*.087-time*.32,w.y*.106+time*.17));
+    float air=pow(rim,1.54)*smoothstep(.16,.8,swirl);
+    vec3 fog=mix(vec3(.758,.862,.901),vec3(.21,.385,.65),night);
+    gl_FragColor=vec4(mix(fog,haze,mist()),.39*air*(1.-mist()));
+   }`,{},{transparent:true,depthWrite:false});
+  function cascade(x,z,y,width,run){
+   for(let layer=0;layer<2;layer++){
+    const ribbon=surface(31,42,(u,v)=>{
+     const drop=1-v;
+     const X=(u-.5)*width*(1+.38*drop+.081*cos(9*v+layer));
+     return [x+X+2*sin(15*u+v*7+layer)*drop,(y+5)*v-4,
+      z+run*sqrt(drop)+layer*3+sin(24*u+3*v)*1.74+2*cos(u*9+layer)]
+    });
+    mesh(g,ribbon,torrent)
+   }
+   sprayBed(root(g,x,0,z+run),width*1.84,0);
+   const mistBank=new Batch();
+   for(let i=0;i<11;i++){
+    const f=width*(.23+.44*rng(i+881));
+    mistBank.put(ballGeo,0xffffff,x+sin(i*2.4)*width*.68,f*.52,
+      z+run+14*cos(i*2.4),f*1.55,f*(.6+1.1*rng(i)),f)
+   }
+   mistBank.finish(g,drift)
+  }
+  cascade(0,39,sill,46,54);
+  for(const d of [-1,1]){
+   cascade(d*156,42,sill-13,19,63);
+   cascade(d*195,32,sill-66,12,69)
+  }
  }
-
  function tower(g,x,y,z,r,count){
   const variant=count===5?0:Math.floor(rng(31*g.position.x+g.position.z+411)*3);
   const key=3*count+variant;
@@ -170,7 +223,8 @@ const starCity=(()=>{
    const t=(i+.5)*TAU/64,angle=t+offset;
    if(min(i,63-i)<3||i===15||i===48)continue;
    const x=-87+R*sin(angle),z=-125+R*cos(angle),g=site(x,0,z);
-   const high=99+13*cos(3*t)+7*cos(t*7),foot=32+8*cos(t*3);
+   const lift=(sill-32)*(1-ramp(3,10,min(i,63-i)));
+   const high=99+13*cos(3*t)+7*cos(t*7)+lift,foot=32+8*cos(t*3)+lift;
    const b=new Batch(),detail=new Batch(),lit=new Batch();
    const point=(u,v=0)=>dir(angle+u/R).multiplyScalar(R+v).sub(dir(angle).multiplyScalar(R));
    const box=(batch,c,u,r,y,w,h,d)=>{
@@ -220,7 +274,8 @@ const starCity=(()=>{
 
 
  function gate(){
-  const g=site(0,0,319);
+  const g=site(0,sill,319);
+  headland(site(0,0,319));
   const marble=atelier.surface('Sea gate | dressed limestone');
   marble.fragmentShader=stone+marble.fragmentShader.replace('/* glaze */',`
    if(rock>.5){
@@ -246,7 +301,7 @@ const starCity=(()=>{
    for(const [x,r,top,depth] of [[51,12,223,28],[74,11,183,21],[98,15,161,24],[128,16,174,26]]){
     obstacles.push({g,x:d*x,z:0,y:-1,top,r,depth,box:true})
    }
-   shoal(g,d);
+
    // Curved reveal on the two upper corners of the portal.
    for(let j=0;j<5;j++){
     const x=39-18*j/4,y=151+24*sqrt(1-((x-20)/22)**2);
@@ -254,7 +309,7 @@ const starCity=(()=>{
    }
   }
   const veil=shader(commonVS,commonFS+noiseGL+`
-   uniform vec3 pilot;
+   uniform vec3 pilot;uniform float gateY;
    void main(){
     float dist=distance(w,cameraPosition);
     float x=abs(st.x*2.-1.);
@@ -262,10 +317,10 @@ const starCity=(()=>{
     float hair=fb(vec2(w.x*.72,w.y*.051+time*.71)+swell*.57);
     float spume=fb(vec2(w.x*.198,w.y*.149+time*.91)+hair*.37);
     float edge=smoothstep(.73,.99,x);
-    float tail=1.-smoothstep(42.,51.,w.y+3.*swell);
+    float tail=1.-smoothstep(2.,9.,w.y-gateY+3.*swell);
     vec3 lake=mix(vec3(.056,.247,.567),vec3(.29,.781,.986),swell*.74+hair*.3);
     lake+=vec3(.296,.657,.883)*edge*hair;
-    float crest=exp(-abs(w.y-46.-2.61*swell)*.28);
+    float crest=exp(-abs(w.y-gateY-4.-2.61*swell)*.28);
     vec3 foam=mix(vec3(.30,.674,.825),vec3(.99,.987,1.),.91*hair+.31*spume);
     vec3 tint=mix(lake,foam,tail)+vec3(.19,.29,.38)*crest;
     float reach=length((w-pilot)*vec3(1.,1.,.56));
@@ -273,15 +328,15 @@ const starCity=(()=>{
     tint+=pulse*vec3(.21,.69,1.)*pow(.5+.5*cos(reach*1.58-time*8.4),3.);
     float alpha=(.36+.29*swell+.12*hair+edge*.14+.149*tail)*smoothstep(2.,24.,dist)*smoothstep(1.,8.,reach);
     gl_FragColor=vec4(mix(tint*(1.-.36*night),haze,mist()),alpha*(1.-mist()));
-   }`,{pilot:pilotU},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
+   }`,{pilot:pilotU,gateY:{value:sill}},{side:G.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false});
   const portal=surface(60,58,(u,v)=>{
    const y=v*176,k=max(0,(y-151)/25);
    return [(2*u-1)*(19.96+21.33*sqrt(max(.0,1-k*k))),y,4+36*(1-ramp(.0,48,y))**.92+3.31*sin(Math.PI*u)]
   });
   mesh(g,portal,veil);
-  for(const x of [-28,-14,0,14,28])sprayBed(root(g,x,0,0),43,.956)
+
  }
  const stars=[];
  function rotate(t){stars.forEach((m,i)=>m.rotation.z=(i%2?1:-1)*t*.068)}
- return {masonry,arch,tower,curtain,gate,rotate}
+ return {sill,masonry,arch,tower,curtain,gate,rotate}
 })();

@@ -70,6 +70,14 @@ def material(k):
     bs=next(n for n in nodes if n.type=='BSDF_PRINCIPLED')
     bs.inputs['Metallic'].default_value=metal
     bs.inputs['Roughness'].default_value=rough
+    # Directional fibres and a second dielectric coat on fired enamel / gems.
+    if k in (SILK,PLUME,HAIR):
+        bs.inputs['Sheen Weight'].default_value=.24 if k==SILK else .16
+        bs.inputs['Sheen Roughness'].default_value=.43
+        bs.inputs['Anisotropic'].default_value=.48
+    if k in (GLAZE,JADE,SCALES,PLATE,BRASS):
+        bs.inputs['Coat Weight'].default_value=.34 if k!=BRASS else .16
+        bs.inputs['Coat Roughness'].default_value=.18 if k in (JADE,GLAZE) else .26
     attr=nodes.new('ShaderNodeVertexColor');attr.layer_name='Pigment';attr.location=(-670,300)
     link(attr.outputs['Color'],bs.inputs['Base Color'])
     if k==GLOW:
@@ -99,6 +107,8 @@ class Sculpt:
     def __init__(self,lod=0):
         self.lod=lod;self.p=[];self.f=[];self.c=[];self.uv=[];self.kind=[]
     def n(self,n,base=3):
+        # Resolve close silhouettes, keeping distant instances at their old budget.
+        if not self.lod and 10<=n<=128:return max(base,n+2)
         return max(base,round(n*(1,.58,.31)[self.lod]))
     def patch(self,n,m,point,shade,kind,flip=False,uv=None):
         # A section may interpolate its colour independently of its shape.
@@ -180,6 +190,12 @@ class Sculpt:
             side=1
             if notch and abs(r)>.999 and v>.25 and ((i+(2 if r<0 else 0))%5==2):side=1-notch
             f=(1-r*r)+.48*bell(10*r)
+            # Paired chased ridges at the margins, raised shaft and low barbs.
+            if self.lod==0 and n>=10:
+                if mat in (PLATE,BRASS,SCALES):
+                    f+=wave(v)*(.29*bell((abs(r)-.79)*10)-.18*bell((abs(r)-.52)*9))
+                if mat in (PLUME,LEAF):
+                    f+=wave(v)*(.34*bell(7*r)+.08*sin(34*v-6*abs(r))*wave(u))
             return paths[i]+a*(w*r*side*(2*split if r>0 else 2-2*split))+b*(w*keel*f)
         self.patch(n,m,pt,col,mat)
     def reflect(self,start):
@@ -236,6 +252,19 @@ def ambient(coords,normals,faces,reach,samples):
         factors=(factors*3+sums)/(count+3)
     return (1-.68*np.clip(factors/samples,0,1))[:,None]
 
+def edge_tint(v,n,faces,kind):
+    # Signed bend along the mesh edges. A concave groove collects patina,
+    # a convex lip exposes brighter material. Keep UV boundaries continuous.
+    a=faces.ravel()
+    b=np.roll(faces,1,axis=1).ravel()
+    d=v[b]-v[a]
+    angle=np.einsum('ij,ij->i',n[b]-n[a],d)/np.maximum(np.linalg.norm(d,axis=1),1.e-8)
+    idx=np.r_[a,b]
+    bend=np.bincount(idx,np.tile(angle,2),minlength=len(v))/np.maximum(1,np.bincount(idx,minlength=len(v)))
+    bend=np.clip(bend,-.55,.47)[:,None]
+    response=np.array([.07,.23,.26,.12,.32,.13,0,.16,.136,.08,.043,.11,.16,.18,.12,.16])[kind,None]
+    return 1+response*bend*np.where(bend<0,[1.19,1.,.84],[1.,.94,.82])
+
 def bake(b,name,reach,samples):
     """Blender triangulation, normals, material slots and packed UV pigments."""
     mesh=bpy.data.meshes.new(name)
@@ -251,7 +280,8 @@ def bake(b,name,reach,samples):
     n=norm.reshape(-1,3)[:,(0,2,1)].copy();n[:,2]*=-1
     n=seam_normals(v,n)
     occlusion=ambient(b.p,n,b.f,reach,samples)
-    c=np.clip(np.array(b.c)*occlusion,0,255).round().astype('u1')
+    tint=edge_tint(v,n,np.asarray(b.f),np.asarray(b.kind))
+    c=np.clip(np.array(b.c)*occlusion*tint,0,255).round().astype('u1')
     pigment=mesh.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='POINT')
     pigment.data.foreach_set('color_srgb',np.column_stack((c/255.,np.ones(total))).astype('f').ravel())
     uv=np.array(b.uv,dtype='f')

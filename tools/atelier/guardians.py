@@ -271,6 +271,8 @@ def spine(s):
                 a=(u-.5)*1.971
                 q=t+(.1+.211*abs(sin(a))+1.174*v)/53.
                 r=axis(q)*(.985+.094*wave(v)**.56)
+                # Recess each ventral scute behind its bevelled trailing lip.
+                r+=axis(q)*(.028*bell((v-.82)*11)-.016*bell((v-.62)*11))*wave(u)
                 return sin(a)*r,-cos(a)*r,-26*q
             s.patch(s.n(14),s.n(5),plate,streak(0x537798,0xe1ecdc,0xab8251,.674),PLATE,True)
     # Scale rows follow the offset between neighbouring plates and taper

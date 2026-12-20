@@ -1,10 +1,10 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![《御剑凌霄·一剑游六境》宣传片](previews/trailer.jpg)](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2)
+[![《御剑凌霄·一剑游六境》宣传片](previews/trailer.jpg)](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)
 
-**《一剑游六境》**　[青衫御剑](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2#t=0)　·　[锦花原](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2#t=16)　·　[雪岭与千峰](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2#t=32.5)　·　[古关战蛟王](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2#t=56)　·　[乱星海破空](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=passage2#t=78)
+**《一剑游六境》**　[青衫御剑](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=0)　·　[锦花原](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=16)　·　[雪岭与千峰](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=32.5)　·　[古关战蛟王](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=56)　·　[乱星海破空](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=78)
 
 全片分三段连续飞行。开场从眉眼拉远到青袍和脚下的飞剑，绕到肩后起飞。前 56 秒一镜飞过仙洲、花原、雪岭和千峰，随后转到鸣沙古关和乱星海。游戏逐帧录制为 1920 × 1080、每秒 30 帧。拍摄脚本安排起点、移动、转向与施法时机，古关段预设了触发蛟王所需的讨伐进度。飞剑命中、敌人反击与击杀奖励由游戏实时计算，画面保留血条和战斗数字。配乐剪自《云外行舟》，另配鼓声、鲸鸣和转场音效。[乐器采样及署名](tools/notes/README.md)。
 
@@ -18,7 +18,7 @@
 |:---:|:---:|
 | 输入角色姓名 | 按 V 观察人物，滚轮调节远近 |
 
-在线版首次载入约 57 MB 的资源，建议使用开启硬件加速的桌面版 Edge 或 Chrome。也可以下载 [御剑凌霄.html](御剑凌霄.html) 后双击运行。离线文件内含模型、贴图、字体、音效和备用配乐。在线曲目需要网络。
+在线版首次载入约 59 MB 的资源，建议使用开启硬件加速的桌面版 Edge 或 Chrome。也可以下载 [御剑凌霄.html](御剑凌霄.html) 后双击运行。离线文件内含模型、贴图、字体、音效和备用配乐。在线曲目需要网络。
 
 [飞行与剑诀演示](previews/wind-thunder.mp4)录制于战斗系统加入前，片中剑诀的起手和收式比当前版本短，按 1080p、每秒 60 帧从游戏画面逐帧录制，配有游戏原声。演示在不同地点间切镜，并使用 **H** 隐藏了界面和姓名。实际帧率取决于设备和画质设置。可从第 5 秒看青竹剑环，第 9 秒看近战巨剑，第 12 秒看远程投掷，第 15 秒看完整剑阵。第 22 秒开始演示斩浪和飞花，第 30 秒飞过沙漠古关。
 
@@ -174,19 +174,19 @@
 | 按键 | 地点 | 玩法 |
 |---|---|---|
 | 1 | [云阙仙洲](previews/open.jpg) | 穿过宫门，沿着莲叶、瀑布和林间小岛掠水 |
-| 2 | [雾隐千峰](previews/mist.jpg) | 穿过石峰间的松林和云带，再升到峰顶仙宫 |
+| 2 | [雾隐千峰](previews/mist.jpg) | 穿过松林和云带，俯瞰风化岩肩，再升到峰顶仙宫 |
 | 3 | [玉龙雪岭](previews/snow.jpg) | 对准山口俯冲，在积雪的林线上方找冰崖和山巅飞雪 |
 | 4 | [锦花原](previews/meadow.jpg) | 朝花田略微低头，贴地掠过奶白与浅粉色花丛，回头看气流压弯草浪 |
 | 5 | [鸣沙古关](previews/desert.jpg) | 按住 W 和 Shift 穿过拱门，越过沙脊、残柱和绿洲 |
-| 6 | [乱星海](previews/port.jpg) | 在帆船之间穿过海门，沿瀑布爬升，飞向主岛最高处的[星盘](previews/star-temple.jpg) |
+| 6 | [乱星海](previews/port.jpg) | 从崖顶高度穿过水幕，或下降到楼船旁再沿瀑布爬升，飞向主岛最高处的[星盘](previews/star-temple.jpg) |
 
 | [![乱星海港口](previews/port.jpg)](previews/port.jpg) | [![月夜星盘](previews/stars.jpg)](previews/stars.jpg) |
 |---|---|
-| 日间沿青色浅滩飞向海门 | 夜间循灯火和星盘找到主岛 |
+| 从海面仰望崖顶的天星城 | 夜间循灯火和星盘找到主岛 |
 
 [![乱星海外海的涌浪](previews/tide.jpg)](https://mumium.github.io/yujian-lingxiao/previews/tide.mp4)
 
-[海浪实机短片，约 11 秒](https://mumium.github.io/yujian-lingxiao/previews/tide.mp4)依次展示白天的外海、天星城港内的帆船与月夜海面。短片关闭了敌人和界面，配乐截自游戏中的《云外行舟》。
+[早期海浪实机短片，约 11 秒](https://mumium.github.io/yujian-lingxiao/previews/tide.mp4)依次展示白天的外海、天星城港内的帆船与月夜海面。短片关闭了敌人和界面，配乐截自游戏中的《云外行舟》。
 
 大陆与乱星海各有一片独立的 9.6 × 9.6 公里循环地形。沿云阙仙洲的水道继续飞，可到达新海湾。向西有成片石峰，东边的花原延伸至松林，鸣沙古关外还有风蚀台地。升入高空可俯瞰[重叠的雪岭](previews/overlook.jpg)。
 
@@ -210,6 +210,10 @@
 
 剑修有分段关节和动态衣摆、发束，左右翼分别使用风与雷的颜色和运动细节。水面使用镜像相机。乱星海用十组不同方向的涌浪驱动海面网格，同一套波形用于船只起伏、贴海飞行和剑击水面。遁光、雷弧、破空碎片和冲击波都有三维几何体。镜头特效包括泛光、环境遮蔽和加速时的边缘模糊。关闭原生画质后引擎会按帧耗时调整分辨率、远景细节和倒影刷新频率。极近距离仍可能看到头发或衣片穿插。
 
+天星城门槛位于海面上方约 228 米，临海一侧有中央飞瀑和四道侧瀑。按 **6** 进入乱星海，沿初始方向可直接穿过水幕。地形高度、海岸浪花和飞行碰撞取自同一份高度数据。
+
+六境各有对应的天空、雾色和画面色调，大陆区域之间按位置渐变。岩石纹理在三角网格内混合多组旋转、偏移和缩放的采样。宫墙与瓦件保留砌缝和纹样，额外叠加风化色差。
+
 本版青袍剑修、玄鸦卫、蛟龙、鲸鲲、植被、楼船和天星城双塔等由 [Blender 脚本](tools/atelier) 生成。天星城以白石海墙、双塔星盘和水幕为入口，内城沿山布置拱窗厅堂和塔院。大陆保留原有的琉璃瓦、鸱吻和斗拱。建筑与树木按远近切换细节。
 
 旧版演示中的人物衣袍和肢体源自 xiamilisite 的 [wuxia chinese swordman](https://sketchfab.com/3d-models/wuxia-chinese-swordman-a57812f2b6a74354a4978a3883fe6167)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 改编。旧版保留衣袍与四肢的授权网格，重新制作面部、手指、束发、冠饰和服饰细节，调整身形与动作。御剑邪修使用独立骨骼、赤黑染色、面具与披风。详细来源见[美术素材与生成提示词](美术素材.md)。
@@ -220,7 +224,7 @@ GitHub Pages 从 main 分支根目录读取静态资源。开发时可用 HTTP �
 
 加载条按脚本、资源下载量和场景初始化分段推进，首次绘制后达到 100%。更换启动时载入的图片、模型或音效时，需同步更新 index.html 中的资源总字节数。
 
-重录宣传片需构建离线版，并安装 Edge 及 Python 包 `playwright imageio-ffmpeg numpy scipy`。在项目根目录依次运行 `python tools/trailer.py film` 和 `python tools/trailer.py mix`，得到 `work/passage/yujian-1080p.mp4` 高码率版与 `previews/trailer.mp4` 网络版。运行 `python tools/trailer.py test` 可先查看各镜头抽帧。每段输出的 `clearance` 记录角色碰撞修正次数和镜头因障碍物缩回的次数。
+重录宣传片需构建离线版，并安装 Edge 及 Python 包 `playwright imageio-ffmpeg numpy scipy`。在项目根目录依次运行 `python tools/trailer.py film` 和 `python tools/trailer.py mix`，得到 `work/skyline/yujian-1080p.mp4` 高码率版与 `previews/trailer.mp4` 网络版。运行 `python tools/trailer.py test` 可先查看各镜头抽帧。每段输出的 `clearance` 记录角色碰撞修正次数和镜头因障碍物缩回的次数。
 
 新版短片用 `python tools/record_demo.py film --tour` 生成，输出到 `work/tour/jade-final.mp4`。若要重录演示，可安装 Python 包 `imageio-ffmpeg` 和 `playwright`，完成离线构建后运行 `python tools/record_demo.py film`。[录制脚本](tools/record_demo.py)调用游戏本身的输入、渲染和音频逻辑，将带章节的成片输出至 `work/jade-final.mp4`。单独录制四式剑诀可运行 `python tools/record_demo.py film --arts`，成片为 `work/arts/jade-final.mp4`。
 

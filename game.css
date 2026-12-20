@@ -21,7 +21,7 @@ canvas,#shade,#hud,#loader{position:fixed;inset:0;width:100%;height:100%}
 header,nav,.goal,.meter,aside,#hint,#toast{position:absolute}
 header{left:2.75%;top:3.4%}
 .brand{font:2.65rem/1 Brush,KaiTi;color:#fff5d6;display:flex;align-items:center;transform:rotate(-3deg);letter-spacing:.02em}
-small{display:inline-block;background:#ac2518;border:1px solid #ffd3a3;color:#fff0ca;font: .66rem/1 KaiTi;writing-mode:vertical-rl;letter-spacing:2px;padding:3px 2px 1px;margin-left:.45rem;transform:rotate(6deg);border-radius:2px;text-shadow:none;box-shadow:0 1px 4px #421d11a0}
+
 .place{display:flex;align-items:center;gap:.45rem;letter-spacing:.24em;margin:.55rem 0 0 .35rem;font-size:.94rem;color:#fff5d6}
 .place svg{width:1.65rem;fill:var(--gold)}.place:after{content:"";width:3rem;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
 .goal,#hint,#toast{left:50%;transform:translateX(-50%);white-space:nowrap}

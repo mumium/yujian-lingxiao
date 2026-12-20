@@ -50,6 +50,27 @@ def tower(s):
         (72,101,0,19,140,42,WHITE),(107,84,0,25,99,41,LIME),
         (44,59,0,15,45,59,WHITE),(54,48,0,32,24,54,SILVER)]:
         block(s,x,y,z,w,h,d,c)
+    # Buttressed sill and recessed bronze relief around the lower arcade.
+    for y,h,d,c,k in [(1,4,58,SILVER,ROCK),(4,2,56,WHITE,ROCK),(5.4,.65,57,GOLD,BRASS),
+                       (13,15,51,LIME,ROCK),(20,2,54,WHITE,ROCK),(21.5,.75,54.5,GOLD,BRASS)]:
+        block(s,91,y,0,106,h,d,c,k)
+    for side in SIDES:
+        for j in range(8):
+            x=46+j*12.7
+            block(s,x,25,side*24,5,43,9,WHITE)
+            block(s,x,22,side*28.5,2,30,.47,SILVER,ROCK)
+            block(s,x,22,side*28.8,.44,28,.28,GOLD,BRASS)
+            block(s,x,40,side*24.6,6.81,2,10.3,LIME)
+            block(s,x,41,side*24.6,6.96,.49,10.48,GOLD,BRASS)
+        # A pair of indigo and gold woven pennants each side of the star.
+        for x in (125,134):
+            def flag(u,v):
+                h=153-81*v+11*abs(u-.5)*v**6
+                return x+7.5*(u-.5),h,side*(31+1.13*sin(9*u+4*v)+1.2*sin(13*v))
+            def border(u,v):
+                return GOLD if abs(u-.5)>.41 or abs(v-.859)<.022 else 0x663237
+            s.patch(s.n(14),s.n(32),flag,border,SILK,side==1)
+            block(s,x,153,31*side,8.8,.93,1.85,GOLD,BRASS)
     # Travertine cap stones, bevels and projecting drip courses.
     for x,h,w,d in [(51,181,28,51),(70,170,21,45),(92,159,45,43),(127,162,30,49)]:
         for offset,length,width,c,k in [(-8,1,.971,SILVER,ROCK),(-6,.71,1,GOLD,BRASS),

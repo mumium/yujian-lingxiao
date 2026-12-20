@@ -20,7 +20,12 @@ blender -b --factory-startup --python-exit-code 1 -P tools/atelier/build.py -- i
 | marauder、drake、frost、phoenix | 敌修与野外异兽 |
 | guardians、whale | 四属性龙与巨星鲸鲲 |
 | gardens、eaves | 草木、飞檐鸱吻和柱饰 |
-| harbour、junk | 天星城双塔、星盘和三桅楼船 |
+| harbour、junk | 天星城双塔、星盘、雕花石座、垂旗和三桅楼船 |
+| karst | 六组风化峰顶和七组崖岸碎岩 |
+
+近景曲面提高了采样密度。Blender 根据相邻法线和边方向计算曲率，把沟槽和边缘的色差与环境遮蔽一起烘进顶点颜色。材质分别设置丝绸和羽毛的光泽，以及玉石、鳞片和金属的罩面。游戏端用实时法线和视线计算反光，远景切换为简化网格。
+
+`karst.py` 中主峰和侧峰网格分别使用 52 × 36 和 22 × 16 的分段。调整分段时同步更新 `vistas.js` 中的植被采样。峰体每个高度的碰撞半径由变换后的顶点生成。
 
 `sculpt.py` 在 Blender 中构造几何、材质和顶点遮蔽，按远近打包三级网格。浏览器由 `atelier.js` 解压。建模函数以 Y 为上方，朝向 +Z，工程按 Blender 的 Z 轴向上转换。海墙、塔院、街区和水幕的布局由 starcity.js 与 starsea.js 在游戏中生成。
 

@@ -1,44 +1,47 @@
 // Landmarks and close-range detail. Each cell supplies scenery in a
 // single local frame, the same one used by wrapping and collision.
-const rockBud=new G.IcosahedronGeometry(1,1);
-// Salt-eroded slabs with fractured shoulders. Reuse the topology of the
-// same few headlands but vary the chain of fissures from shoulder to base.
-const shorelineStones=Array.from({length:5},(_,k)=>{
- const skew=.11+.36*rng(510+k);
- return surface(13,7,(u,v)=>{
-  const a=TAU*u,phi=(v-.5)*Math.PI;
-  const R=pow(max(0,cos(phi)),.66)*(.91+.12*cos(3*a+k)+.092*sin(8*a-k+v*4.5)+.081*cos(a*4-v*5+k));
-  const X=R*sin(a),Z=R*cos(a);
-  const y=Math.sign(phi)*pow(abs(sin(phi)),.74)+X*skew+.085*Z+.17*R*sin(a*6+v*.96+k);
-  return [X+.13*v-.097*cos(8*v+k),y,Z+.18*v]
- })
-});
+// Loaded only after the Blender archives are ready. Reuse all seven
+// fracture patterns on different scales in the highlands and on the coast.
+const shorelineStones=[];
+function prepareTalus(){
+ for(let i=0;i<7;i++)shorelineStones.push(atelier.geometry('karst','talus'+i,2))
+}
 // A weathered limestone group. Instead of a circular cap, several tapering
 // ridges join the main cliff at different elevations along a tilted fault.
 function limestone(x,z,r,h,seed){
  const g=site(x,0,z),cliffs=new Batch(),groves=new Batch(),sprigs=new Batch();
  const phi=TAU*rng(seed+417),rise=r*(.67+rng(seed)*.75),H=h+rise;
  function ridge(x,z,width,base,height,key,main){
-  const phase=rng(key+4)*TAU,dx=width*(.38*rng(key+11)-.19),dz=width*(.39*rng(key+74)-.2);
-  const baseWidth=.8+.19*rng(key*.37);
-  const ledge=.72+.106*rng(key*4);
-  const taper=main?.81:.67;
-  function wall(a,v){
-   const shoulder=1-.19*ramp(ledge-.17,ledge,v)-taper*ramp(ledge,1,v);
-   const finger=sin(a*4+phase)*.089+.087*cos(7*a-2*v+phase)+.073*sin(12*a+.65*cos(v*8))+sin(a*22-v*2)*.03;
-   const skirt=baseWidth+finger+.37*(1-v)**4-.33*v+.061*sin(22*v+phase+sin(a*3));
-   const d=width*shoulder*skirt;
-   const notch=width*(.149*sin(3*a+phase)+.121*sin(a*7))*v*shoulder;
-   return V(x+d*sin(a)+v*dx,base+height*v+notch,z+d*cos(a)+v*dz)
+  // The same sculpted summit supplies the render mesh, tree anchors and
+  // flight envelope. Alpine flutes and bedding planes are in the Blender mesh.
+  const variant=Math.floor(rng(key+57)*6),yaw=TAU*rng(key+4);
+  const src=atelier.geometry('karst','fault'+variant,main?0:2);
+  const field=src.clone(),P=field.attributes.position;
+  const c=cos(yaw),s=sin(yaw),skew=.82+.32*rng(key+82);
+  const dx=.27*width*(rng(key+9)-.5),dz=.27*width*(rng(key+71)-.5);
+  const grade=.19*(rng(key+88)-.5);
+  let top=0;
+  for(let i=0;i<P.count;i++){
+   const X=P.getX(i)*width,Z=P.getZ(i)*width*skew,t=P.getY(i)*.25;
+   const Y=base+t*height+grade*(X+.45*Z)*t*t;
+   P.setXYZ(i,x+c*X-s*Z+t*dx,Y,z+s*X+c*Z+t*dz);
+   top=max(top,Y)
   }
-  const field=surface(main?54:23,main?32:17,(u,v)=>wall(u*TAU,v).toArray());
   cliffs.put(field,0xffffff,0,0,0);
-  obstacles.push({g,x:x+dx*.65,z:z+dz*.65,y:base,top:base+height+1,r:width,spire:true});
-  const count=main?8:3;
+  const radii=new Float32Array(25);
+  for(let i=0;i<P.count;i++){
+   const k=clamp(Math.floor(24*(P.getY(i)-base)/(top-base)),0,24);
+   radii[k]=max(radii[k],hypot(P.getX(i)-x,P.getZ(i)-z))
+  }
+  for(let k=23;k>=0;k--)radii[k]=max(radii[k],radii[k+1]);
+  obstacles.push({g,x,z,y:base,top,r:width,spire:radii});
+  const cols=main?52:22,rows=main?36:16;
+  const wall=(a,v)=>V().fromBufferAttribute(P,Math.round(v*rows)*(cols+1)+Math.round(cols*(a/TAU%1)));
+  const count=main?13:4;
   for(let j=0;j<count;j++){
-   const a=phase+j*2.4,v=.37+.58*rng(key+j*811);
-   const p=wall(a,v),R=width*(.09+.11*rng(key+823*j));
-   cliffs.put(rockBud,0xffffff,p.x,p.y,p.z,R,R*.48,R*.84);
+   const a=yaw+j*2.4,v=j<4?.81+.136*rng(key+j*13):.32+.5*rng(key+j*811);
+   const p=wall(a,v),R=width*(.069+.088*rng(key+823*j));
+   cliffs.put(shorelineStones[(j+Math.floor(key))%7],0xffffff,p.x,p.y,p.z,R,R*.48,R*.84);
    if(j%2===0){
     const size=min(14,R*1.67);
     cragPine(groves,p.x,p.y+.18*R,p.z,size,key+j);
@@ -78,7 +81,7 @@ function cliffGarden(g,r,h,seed,garden,fly){
   const t=(H+6)/(h+6);
   const radius=garden?d:fly?r*(.68+.12*t):d+r*.84*(1-t);
   const x=radius*sin(a),z=radius*cos(a);
-  rockwork.put(rockBud,0xffffff,x,H,z,size*1.16,size*(garden?.56:1.29),size*1.36);
+  rockwork.put(shorelineStones[i%7],0xffffff,x,H,z,size*1.16,size*(garden?.56:1.29),size*1.36);
   if(i%4===0&&!garden){
    cragPine(pines,x,H+size*.76,z,size*1.43,k)
   }
@@ -261,7 +264,7 @@ function pasture(){
    const j=i*197+n,t=2.4*n+i,d=1.91*n;
    const px=d*sin(t),pz=d*cos(t),h=groundAt(x+px,z+pz);
    const w=(1+2*rng(j))*(1-n*.069);
-   b.put(rockBud,0x81906b,px,h-.31*w,pz,w*1.63,w*.98,w);
+   b.put(shorelineStones[j%7],0x81906b,px,h-.31*w,pz,w*1.63,w*.98,w);
    for(let k=0;k<7;k++){
     const u=px+1.4*w*cos(k),v=pz+w*sin(k),y=groundAt(x+u,z+v);
     const top=V(u+.26,y+.98+.77*rng(j+k+61),v+.04*sin(k));

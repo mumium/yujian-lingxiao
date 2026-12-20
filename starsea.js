@@ -130,21 +130,41 @@ function buildSea(){
   if(hypot(x,z)<1060||islands.some(o=>hypot(localAxis(o.x-x),localAxis(o.z-z))<r+o.r+50))continue;
   island(x,z,r,r*(.29+1.07*rng(i+714)),850+i)
  }
+ // Build a single rock shelf through the gate and its flanking walls.
+ // Store it in the sea height field for wave breakup, flight, warp and spells.
+ for(let j=Math.floor(95/spacing);j<=Math.ceil(455/spacing);j++){
+  for(let i=-Math.ceil(306/spacing);i<=Math.ceil(306/spacing);i++){
+   const x=i*spacing,z=j*spacing,a=abs(x),k=(j+N/2)*N+i+N/2;
+   const rough=topo(x,z,154)-.5;
+   const lip=378+8*sin(x*.076)+6*sin(x*.17)+10*rough-29*(1-ramp(15,36,a));
+   const side=ramp(152,278,a);
+   const out=ramp(lip-56*side,lip+26-37*side,z);
+   const inner=ramp(100,260,z+18*sin(.038*x));
+   const top=starCity.sill-1+rough*2-(73+37*sin(x*.051))*side;
+   const shelf=inner*(1-out)*(1-ramp(177,294,a));
+   heights[k]=max(heights[k],mix(-44,top,shelf)+rough*35*waveShelf(shelf))
+  }
+ }
+ function waveShelf(t){return 4*t*(1-t)}
  const bed=new G.DataTexture(Uint8Array.from(heights,y=>Math.round(255*clamp((y+48)/64))),N,N,G.RedFormat);
  bed.wrapS=bed.wrapT=G.RepeatWrapping;bed.magFilter=bed.minFilter=G.LinearFilter;
  bed.needsUpdate=true;reefU.value=bed;
  const oceanFloor=new G.DataTexture(heights,N,N,G.RedFormat,G.FloatType);
  oceanFloor.wrapS=oceanFloor.wrapT=G.RepeatWrapping;oceanFloor.needsUpdate=true;
- const shoreMat=shader(landVS,commonFS+noiseGL+dischargeGL+`
+ const shoreMat=shader(landVS,commonFS+noiseGL+mineralGL+dischargeGL+`
  uniform sampler2D rockMap;
  void main(){
   vec3 normal=normalize(n);
   float sun=max(0.,dot(normal,normalize(vec3(.53,.66,-.71))));
   float grain=fb(w.xz*.16+w.y*.058),blade=noise(w.xz*2.1);
-  vec3 rock=mix(texture2D(rockMap,w.xy*.028).rgb,texture2D(rockMap,w.zy*.028).rgb,abs(normal.x));
+  vec3 rock=outcrop(rockMap,w*.027,normal);
   vec3 green=mix(vec3(.024,.18,.16),vec3(.36,.59,.22),grain+.27*blade);
   vec3 c=mix(rock*vec3(.74,.91,.92),green,smoothstep(.56,.91,normal.y+.22*(grain-.45)));
   c=mix(vec3(.91,.8,.57)*(.73+.37*grain),c,smoothstep(2.,6.,w.y+blade));
+  float bed=fb(vec2(w.x*.061+w.z*.033,w.y*.255+grain*1.7));
+  float shelf=smoothstep(.4,.85,normal.y+.33*grain);
+  c=mix(c,rock*vec3(1.01,.93,.813)*(.64+bed*.59)+.08*green,
+    (1.-shelf)*smoothstep(12.,33.,w.y)*.84);
   c*=.71+.52*sun;
   c*=mix(vec3(1.),vec3(.31,.48,.77),night);
   c+=spill(w.xz,blade);
@@ -210,7 +230,7 @@ function starHarbour(){
  for(const s of [-1,1]){
   terrace(-87+s*84,-123,22,279,4);
   terrace(-87+s*119,-69,19,226,3);
-  terrace(185*s,210,26,84,3)
+  terrace(185*s,210,26,groundAt(185*s,210)+23,3)
  }
  for(let j=0;j<3;j++){
   const r=[213,158,97][j],count=[16,11,7][j];
@@ -224,15 +244,15 @@ function starHarbour(){
   terrace(x,z,r,groundAt(x,z)+7,3)
  }
  for(let side of [-1,1]){
-  crag(side*139,291,51,103,side+24,'pw');
+  // The main gate now rests on the cliff shelf.
   crag(side*490,536,59,191,side+42,'fpw');
   crag(side*610,-124,73,211,side+64,'pw');
-  quay(side*112,368,side);
+  quay(side*111,473,side);
   cloudBank(side*225,152,128,138,side+167)
  }
  starCity.gate();
  for(const [i,entry] of [[-62,649,1.27,-.7],[83,614,1.48,.77],[-97,535,.86,-.4],[162,493,1.16,-.66],
-   [51,425,.77,.36],[-60,223,1.18,.5],[206,230,.91,1.7],[-346,705,1.6,-.73],[390,707,.94,.18],
+   [51,469,.77,.36],[-184,532,1.18,.5],[256,474,.91,1.7],[-346,705,1.6,-.73],[390,707,.94,.18],
    [47,1033,1.12,.76],[-156,-831,1.47,.28],[563,102,1.31,.16]].entries()){
   sailingJunk(...entry,i)
  }
