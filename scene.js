@@ -174,7 +174,11 @@ uniform float time,night,rush;uniform vec3 haze;
 float mist(){return smoothstep(275.,3020.,length(cameraPosition-w));}
 `;
 const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
-const mirror=cam.clone();let reflectionFrame=0;
+const mirror=cam.clone();
+// Use the same depth conversion for the atmospheric passes, post and portrait.
+const clipNear={value:cam.near};
+const eyeDepthGL=`uniform float clipNear;
+float eyeDepth(float d){return clipNear/(1.-d+d*(clipNear/8000.));}`;
 let lake,sky;
 // The most recent splashes share the lake shader. [world x, z, scale, age].
 // [contact x, z, glow, seconds since the strike]. The points are fixed in
@@ -265,8 +269,7 @@ async function weather(){
  }`,{north:{},east:{},south:{},west:{},skyGrade:skyGradeU,sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  // Keep a dense grid under the rider and open it out towards the horizon.
- const spread=u=>Math.sign(u)*19*(exp(abs(u)*5.45)-1);
- const water=surface(384,384,(u,v)=>[spread(2*u-1),0,spread(1-2*v)]);
+ const water=seaGrid();
  const waves=commonVS.replace('void main()',oceanVertex+'\nvoid main()')
   .replace('st=uv;', 'st=uv;if(ocean>.5)displace(w,n);');
  lake=mesh(scene,water,shader(waves,commonFS+noiseGL+dischargeGL+waveGL+`
@@ -278,9 +281,12 @@ async function weather(){
   float d=distance(w,cameraPosition);
   float t=time*.7;
   vec2 p=w.xz;float small=1.-smoothstep(14.,180.,d);
-  float r=fb(p*vec2(.38,1.4)+vec2(.2,t))-.5;
-  float q=fb(p.yx*vec2(.28,.14)-t*.43)-.5;
-  float s=noise(p*vec2(3.,10.)-t)-.5;
+  // Remove wavelengths below a pixel before they can shake an entire reflection.
+  float footprint=max(length(dFdx(p)),length(dFdy(p)));
+  float detail=1.-smoothstep(.09,1.7,footprint);
+  float r=(fb(p*vec2(.38,1.4)+vec2(.2,t))-.5)*(.1+.9*detail);
+  float q=(fb(p.yx*vec2(.28,.14)-t*.43)-.5)*(1.-.86*smoothstep(.31,4.3,footprint));
+  float s=(noise(p*vec2(3.,10.)-t)-.5)*(1.-smoothstep(.024,.22,footprint));
   float shore=0.,breakers=0.,cap=0.,ridge=0.,lift=0.;
   vec2 tilt=vec2(0.);
   if(ocean>.5){
@@ -300,8 +306,8 @@ async function weather(){
    // more slowly than the crest so its broken edge trails into the trough.
    vec2 drift=p-vec2(.63,1.76)*time;
    float froth=fb(drift*vec2(.61,.85)+q*.91);
-   float lace=noise(drift*3.17+froth*1.92);
-   float pores=.74*froth+.26*lace;
+   float lace=mix(.5,noise(drift*3.17+froth*1.92),detail);
+   float pores=mix(.5,.74*froth+.26*lace,.2+.8*detail);
    lift=field.x;
    ridge=field.w+.06*lift;
    float compression=ridge+.51*(pores-.42)+r*.23;
@@ -412,7 +418,8 @@ async function weather(){
   gl_FragColor=vec4(mix(col,haze,smoothstep(1520.,4200.,d)),1.);
  }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}},{side:G.DoubleSide}));
  lake.userData.waves=water;
- lake.geometry=lake.userData.flat=new G.PlaneGeometry(8800,8800).rotateX(-Math.PI/2);
+ lake.geometry=lake.userData.flat=new G.PlaneGeometry(9216,9216,72,72).rotateX(-Math.PI/2);
+ lake.frustumCulled=false;
 }
 function lightRealm(isNight){
  nightU.value=isNight;
@@ -424,8 +431,11 @@ function lightRealm(isNight){
  haze.value.copy(scene.fog.color).convertLinearToSRGB();
 }
 function renderWorld(){
- sky.position.copy(cam.position);lake.position.set(cam.position.x,0,cam.position.z);
- if(lake.visible&&(quality>.76||reflectionFrame++%2===0||paused||player.warp)){
+ clipNear.value=cam.near;
+ sky.position.copy(cam.position);
+ lake.position.set(128*Math.round(cam.position.x/128),0,128*Math.round(cam.position.z/128));
+ // Never sample a reflection from the preceding camera pose.
+ if(lake.visible){
   const flip=v=>{v.y*=-1;return v};
   mirror.position.copy(flip(cam.position.clone()));
   mirror.up.copy(flip(UP.clone().applyQuaternion(cam.quaternion))).negate();
@@ -495,9 +505,10 @@ const blur=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{img:{value:null}
 // and weapon from bleeding into the defocused background.
 const backdrop=buffer(1,1),focusRange={value:0};
 const portraitDown=new G.ShaderMaterial({vertexShader:stageVS,
- uniforms:{img:{value:mainTarget.texture},depthScene:{value:mainTarget.depthTexture},focusRange,pixel:{value:new G.Vector2()}},
+ uniforms:{clipNear,img:{value:mainTarget.texture},depthScene:{value:mainTarget.depthTexture},focusRange,pixel:{value:new G.Vector2()}},
  fragmentShader:`
  varying vec2 coord;
+ ${eyeDepthGL}
  uniform sampler2D img,depthScene;
  uniform float focusRange;
  uniform vec2 pixel;
@@ -505,7 +516,7 @@ const portraitDown=new G.ShaderMaterial({vertexShader:stageVS,
   vec4 sum=vec4(0.);
   for(int j=0;j<9;j++){
    vec2 tap=coord+pixel*(vec2(mod(float(j),3.),floor(float(j)/3.))-1.)*1.24;
-   float z=.06/(1.0000075-texture2D(depthScene,tap).r);
+   float z=eyeDepth(texture2D(depthScene,tap).r);
    float w=smoothstep(focusRange+.48,focusRange+1.88,z);
    sum+=vec4(texture2D(img,tap).rgb*w,w);
   }
@@ -543,12 +554,13 @@ function gradeRealm(p,snow=0,west=0,sand=0){
  skyGradeU.value.set(west,snow,meadow*(1-west)*(1-snow)*(1-sand)*(1-oceanU.value))
 }
 const atmosphere=createAtmosphere();
-const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{...atmosphere.uniforms,palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{...atmosphere.uniforms,clipNear,palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
  varying vec2 coord;
  uniform sampler2D img,bloom;uniform vec4 palette;
  uniform float rush,night,focusRange;uniform vec3 jump;uniform sampler2D backgroundLayer;
  uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
- float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
+ ${eyeDepthGL}
+ float getZ(vec2 q){return eyeDepth(texture2D(depthScene,q).r);}
 `+atmosphere.glsl+`
  void main(){
   vec2 v=coord-.5;

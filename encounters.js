@@ -1,18 +1,18 @@
 // Encounters follow simulation time. Only progression, never active opponents
 // or timers, is stored. Each browser has one local cultivation record.
 const encounters=(()=>{
- const units=[],pool=[],bolts=[],spent=[],numbers=[];
+ const units=[],pool=[],bolts=[],numbers=[],arts=hostileTechniques();
  const config=[
   ['碧鳞翼蛟',235,2.08,5.3,16,24,19],
   ['御剑邪修',172,1.55,4.1,14,22,15],
   ['赤渊蛟王',1180,5.5,13,85,95,28],
   ['寒晶蜈蚣',121,1.18,3.1,10,18,12],
   ['流霞翎鸟',198,1.88,4.6,16,24,16],
-  ['巨星鲸鲲',4200,1,68,360,380,34],
-  ['霜天冰龙',1980,1,14,178,175,23],
-  ['赤霄火龙',2160,1,14,200,184,30],
-  ['紫霆雷龙',2050,1,14,220,201,26],
-  ['玄岳土龙',2700,1,17,212,197,36]
+  ['巨星鲸鲲',4200,whaleSpan,68*whaleSpan,360,380,34],
+  ['霜天冰龙',1980,1,14*dragonSpan,178,175,23],
+  ['赤霄火龙',2160,1,14*dragonSpan,200,184,30],
+  ['紫霆雷龙',2050,1,14*dragonSpan,220,201,26],
+  ['玄岳土龙',2700,1,17*dragonSpan,212,197,36]
  ];
  const damageTable={volley:5,giant:325,throw:215,splash:96,array:84};
  const state={xp:0,stones:0,kills:0,count:0,bosses:0,whales:0,dragons:0};
@@ -30,11 +30,12 @@ const encounters=(()=>{
  const choice=(a,b)=>a+Math.random()*(b-a);
  const point=V(),dir=V(),aim=V(),to=V(),line=new G.Line3(),closest=V();
  function remove(e){
-  e.group.visible=false;e.tag.hidden=true;e.busy=false
+  e.group.visible=false;e.tag.hidden=true;e.busy=false;arts.tell(e)
  }
  function clear(){
   for(const e of units)remove(e);
-  for(const b of bolts){b.mesh.visible=false;spent.push(b.mesh)}
+  for(const b of bolts)arts.release(b.mesh);
+  arts.aftermath(false);
   for(const n of numbers)n.el.remove();
   units.length=bolts.length=numbers.length=0
  }
@@ -175,29 +176,11 @@ const encounters=(()=>{
   next=T+1.58
  }
  function fire(e,angle){
-  let m=spent.pop();
-  if(!m){
-   m=root(dynamic);
-   const mat=flat(0xffc382);
-   mesh(m,ballGeo,mat).scale.set(.46,.46,1.5);
-   const tail=mesh(m,new G.ConeGeometry(.59,10,12),glowMaterial(0xff5f33,.96),0,0,-5);
-   tail.rotation.x=-Math.PI/2;
-   mesh(m,ballGeo,glowMaterial(0xff7737,.76)).scale.set(1.1,1.1,2)
-  }
-  m.visible=true;m.position.copy(e.point);
-  if(e.muzzle&&e.muzzle.visible&&e.point.distanceTo(e.goal)>e.size*1.57){
-   e.muzzle.getWorldPosition(m.position);
-   if(m.position.distanceTo(e.point)>min(e.size*(e.kind===5?3.61:2.9),e.point.distanceTo(e.goal)*.72))m.position.copy(e.point)
-  }
+  const m=arts.launch(e.kind);
+  arts.source(e,m.position);
   const v=e.goal.clone().sub(m.position).normalize().applyAxisAngle(UP,angle);
   const giant=e.kind>=5;
-  m.scale.setScalar(giant?4:e.kind===2?1.9:1);
   const ice=e.kind===6,rock=e.kind===9;
-  m.children[0].scale.set(rock?1.28:ice?.35:.52,rock?1.28:ice?.35:.52,ice?3.6:1.5);
-  const color=[0x75ffdc,0xff8ac5,0xff8426,0x8bbaff,0xffdd82,0x85faff,0xb8efff,0xff941d,0xce97ff,0xffcd6b][e.kind];
-  m.children[0].material.color.set(color);
-  for(let i=1;i<3;i++)m.children[i].material.uniforms.hue.value.set(color).convertLinearToSRGB();
-  if(rock)m.children[0].material.color.set(0x97572d);
   m.quaternion.setFromUnitVectors(V(0,0,1),v);
   bolts.push({mesh:m,dir:v,life:giant?6:3.2,speed:e.kind===8?318:rock?121:ice?228:giant?185:e.kind===1?113:84,
    amount:config[e.kind][6],radius:rock?9:giant?6:2.24,source:e.kind})
@@ -210,7 +193,8 @@ const encounters=(()=>{
    b.life-=dt;
    const hit=closest.distanceTo(p.pos)<b.radius;
    if(!hit&&b.life>0&&m.position.y>groundAt(m.position.x,m.position.z))continue;
-   bolts.splice(i,1);spent.push(m);m.visible=false;
+   if(hit||b.life>0)arts.burst(b);
+   bolts.splice(i,1);arts.release(m);
    if(hit&&T>grace&&(!(b.source===2||b.source>=5)||!inTown(p.pos))){
     p.hit=.3;
     lastBattle=redAt=T;hp=max(0,hp-b.amount);grace=T+.42;
@@ -328,16 +312,14 @@ const encounters=(()=>{
  }
  function draw(p){
   const live=active();
+  arts.aftermath(live);
   for(const b of bolts){
    b.mesh.visible=live;
-   if(live&&b.source===8){
-    const p=b.mesh.position;
-    thunder.arc([p,p.clone().addScaledVector(b.dir,-54)],.41,8,Math.floor(T*18),1,0,4,5)
-   }
+   if(live)arts.fly(b)
   }
   for(const e of units){
    e.group.visible=live&&e.coverage.value>.002;
-   if(!e.group.visible){e.tag.hidden=true;continue}
+   if(!e.group.visible){arts.tell(e);e.tag.hidden=true;continue}
    const t=T-e.born,k=e.hp?1:clamp((e.dead-T)/.59);
    e.group.scale.setScalar(e.scale*max(.001,k));
    if(e.kind<6){
@@ -346,8 +328,11 @@ const encounters=(()=>{
    }
    // Projected size governs mesh detail, not the apparent size of the tag.
    const d=cam.position.distanceTo(e.point)/e.size;
-   const lod=e.kind===1?(d<5.2?0:d<17?1:2):(d<10?0:d<38?1:2);
+   let near=d;
+   if(e.kind>=5)for(const v of e.volumes)near=min(near,v.point.distanceTo(cam.position)/e.size);
+   const lod=e.kind===1?(d<5.2?0:d<17?1:2):e.kind>=5?(near<18?0:near<56?1:2):(d<10?0:d<38?1:2);
    e.animate(t+e.seed,e.wind,e.flash,lod);
+   arts.tell(e);
    const tagRange=e.kind>=5?705:e.kind===2?575:422;
    const opacity=ramp(.72,1,e.coverage.value)*(1-ramp(tagRange-124,tagRange,e.point.distanceTo(p.pos)));
    e.tag.style.opacity=opacity;

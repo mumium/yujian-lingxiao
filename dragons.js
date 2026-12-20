@@ -1,12 +1,15 @@
 // Wild guardians patrol a fixed route within each biome. Distances are in
 // metres relative to the closest periodic copy, never the player's heading.
 // kind, region, centre x/y/z, radius, speed, angular origin
+// Dragon stations are already in metres. The whale is rigged in model
+// units, so its root and the corresponding swim volumes share one scale.
+const dragonSpan=1.52,whaleSpan=1.47;
 const wildRoutes=[
  [6,3,115,792,2040,291,34,2.73],
  [7,5,2150,349,-1830,284,43,4.37],
  [8,6,1890,518,534,351,51,4.6],
  [9,2,-2180,491,-182,312,26,.87],
- [5,6,-2120,617,620,480,22,1.48]
+ [5,6,-2120,726,620,480,22,1.48]
 ];
 function inTown(p,margin=0){
  if(oceanU.value)return hypot(localAxis(p.x),localAxis(p.z-270))<1240+margin;
@@ -24,8 +27,8 @@ const dragonColors=[
 function skyDragon(kind){
  const group=new G.Group(),id=kind-6,earth=id===3,fire=id===1;
  const light=dragonColors[id][3];
- const size=earth?10:fire?7.7:8.4;
- const joints=32,length=[218,206,254,234][id];
+ const size=(earth?10:fire?7.7:8.4)*dragonSpan;
+ const joints=32,length=[218,206,254,234][id]*dragonSpan;
  const volumes=Array.from({length:joints+1},(_,i)=>({
   point:V(),size:i?size*(1-.84*(i/joints)**2.3):size*1.48
  }));
@@ -35,7 +38,7 @@ function skyDragon(kind){
   const [,,,,,r,speed,start]=route;
   for(let i=0;i<=joints;i++){
    const d=length*i/joints,a=start+(t*speed-d)/r;
-   const wave=t*[1.35,1.83,2.04,1.12][id]-d*.047;
+   const wave=t*[1.35,1.83,2.04,1.12][id]-d*.047/dragonSpan;
    const R=r+(earth?20:32)*sin(wave);
    const y=32*sin(2*a)+[18,26,21,13][id]*cos(wave*.87);
    volumes[i].point.set(R*sin(a),y,R*cos(a)).add(origin)

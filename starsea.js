@@ -56,10 +56,33 @@ vec4 seaField(vec2 xz,float range){
  field.yz+=grad0*field.y+grad1*field.z;
  return field*exposure(home);
 }`;
+// Each concentric ring doubles the spacing. Before reaching its edge,
+// collapse alternate vertices onto the next grid so both rings share
+// exactly the same displaced positions, including during a snap.
+function seaGrid(){
+ const pos=[],uv=[],index=[],r=64;
+ for(let step=1;step<=128;step*=2){
+  const base=pos.length/3;
+  for(let z=-r;z<=r;z++)for(let x=-r;x<=r;x++){
+   pos.push(x*step,0,z*step);uv.push(step,0);
+   if(x===r||z===r||step>1&&x>=-32&&x<32&&z>=-32&&z<32)continue;
+   const a=base+(z+r)*(2*r+1)+x+r,b=a+2*r+1;
+   index.push(a,b,b+1,a,b+1,a+1)
+  }
+ }
+ return geo(pos,index,null,uv)
+}
 const oceanVertex=`
 uniform float ocean,time;
 ${waveGL}
 void displace(inout vec3 pos,inout vec3 norm){
+ float cell=uv.x;
+ vec2 origin=floor(cameraPosition.xz/cell)*cell;
+ vec2 point=origin+position.xz;
+ vec2 offset=abs(point-cameraPosition.xz)/cell;
+ float join=smoothstep(43.,61.,max(offset.x,offset.y));
+ vec2 coarse=floor(point/(2.*cell))*(2.*cell);
+ pos.xz=mix(point,coarse,join);
  vec4 field=seaField(pos.xz,length(pos.xz-cameraPosition.xz));
  pos.y+=field.x;
  norm=vec3(-field.y,1.,-field.z);
@@ -154,6 +177,7 @@ function buildSea(){
  const shoreMat=shader(landVS,commonFS+noiseGL+mineralGL+dischargeGL+`
  uniform sampler2D rockMap;
  void main(){
+  if(cameraPosition.y<0.&&w.y<0.)discard;
   vec3 normal=normalize(n);
   float sun=max(0.,dot(normal,normalize(vec3(.53,.66,-.71))));
   float grain=fb(w.xz*.16+w.y*.058),blade=noise(w.xz*2.1);
@@ -169,7 +193,7 @@ function buildSea(){
   c*=mix(vec3(1.),vec3(.31,.48,.77),night);
   c+=spill(w.xz,blade);
   gl_FragColor=vec4(mix(c,haze,smoothstep(185.,3390.,distance(w,cameraPosition))),1.);
- }`,{rockMap:wallMap,discharge:dischargeU,heightMap:{value:oceanFloor},biomes:biomeU});
+ }`,{pilot:pilotU,rockMap:wallMap,discharge:dischargeU,heightMap:{value:oceanFloor},biomes:biomeU});
  terrainCells(shoreMat,(x,z)=>islands.some(o=>hypot(localAxis(x-o.x),localAxis(z-o.z))<o.r*1.4+340));
  for(const {x,z,r,h,seed} of islands){
   const g=site(x,0,z),b=new Batch(),pines=new Batch();

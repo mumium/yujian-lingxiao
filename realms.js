@@ -8,6 +8,44 @@ function solid(object){swordWalls.build(object);spellSolids.push(object);return 
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
 }
+// Fade a whole landmark together, including the buildings on its ridge.
+// Keep the original opaque material for the near field and all collision rays.
+const landmarkFades=new WeakMap();
+function veil(group,amount){
+ let fade=landmarkFades.get(group);
+ if(amount>=1&&!fade)return;
+ if(!fade){
+  const cache=new Map(),weight={value:amount},parts=[];
+  group.traverse(o=>{
+   if(!o.isMesh||Array.isArray(o.material)||o.material.transparent)return;
+   const src=o.material;
+   if(!cache.has(src)){
+    let m;
+    if(src.isShaderMaterial){
+     m=new G.ShaderMaterial({
+      vertexShader:src.vertexShader,side:src.side,defines:src.defines,vertexColors:src.vertexColors,
+      uniforms:{...src.uniforms,landmarkAlpha:weight},
+      fragmentShader:'uniform float landmarkAlpha;\n'+src.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a*=landmarkAlpha;}')
+     })
+    }else{
+     m=src.clone();m.onBeforeCompile=src.onBeforeCompile;
+     m.customProgramCacheKey=()=>src.customProgramCacheKey()
+    }
+    m.transparent=true;m.depthWrite=false;m.forceSinglePass=true;
+    cache.set(src,m)
+   }
+   parts.push([o,src,cache.get(src)])
+  });
+  fade={parts,weight,opaque:true};landmarkFades.set(group,fade)
+ }
+ const opaque=amount>=1;
+ if(opaque&&fade.opaque)return;
+ fade.weight.value=amount;fade.opaque=opaque;
+ for(const [o,src,m] of fade.parts){
+  if(!m.isShaderMaterial)m.opacity=amount*src.opacity;
+  o.material=opaque?src:m
+ }
+}
 function wrapWorld(pos){
  for(let g of sites){
   let o=g.userData.origin;
@@ -15,7 +53,8 @@ function wrapWorld(pos){
   g.position.z=o.z+PERIOD*Math.round((pos.z-o.z)/PERIOD);
   const dx=g.position.x-pos.x,dz=g.position.z-pos.z;
   const d2=dx*dx+dz*dz,land=g.userData.land;
-  g.visible=d2<(land?4710*4710:3240*3240);
+  g.visible=d2<(land?4710*4710:3790*3790);
+  if(!land&&g.visible&&g.parent===world)veil(g,1-ramp(2510,3790,sqrt(d2)));
   if(land&&g.visible)land.geometry=d2<1390*1390?terrainNear:d2<2740*2740?terrainMiddle:terrainFar
  }
  updateLevels(pos,false)
@@ -26,7 +65,12 @@ function updateLevels(pos,reflectionPass){
   a.near.visible=!reflectionPass && dist<a.radius*a.radius;
   a.far.visible=!a.near.visible
  }
- for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.85
+ for(const a of finer){
+  const u=a.g.position.distanceTo(pos)/(a.radius*1.36);
+  a.mesh.visible=!reflectionPass&&u<1;
+  if(a.mesh.visible&&a.mesh.isMesh&&a.g.position.distanceToSquared(pos)<2400*2400)
+   veil(a.mesh,1-ramp(.76,1,u))
+ }
 }
 const cliff=shader(commonVS,commonFS+noiseGL+mineralGL+`
 uniform sampler2D stone;

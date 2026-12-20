@@ -89,6 +89,20 @@ def run(page):
     }""")
     assert len(layers)==3 and min(layers)>8,layers
     print("Three terrain grids, near/far shadow depth and volumetric opacity passed",layers)
+    assert js("""()=>{
+      const g=obstacles.find(o=>o.mountain).g;
+      const levels=[];
+      for(const z of [3800,3785,3500,3150,2800,2500]){
+        wrapWorld(g.userData.origin.clone().add(V(0,0,z)));
+        const f=landmarkFades.get(g);
+        levels.push(!g.visible?0:f?.weight.value??1)
+      }
+      wrapWorld(player.pos);
+      return levels[0]===0 && levels[1]<.002 && levels[5]===1 &&
+        levels.every((a,i)=>i===0||a>levels[i-1]) &&
+        [terrainNear,terrainMiddle].every(g=>g.attributes.transition.getY(40*81+40)>0)
+    }""")
+    print("Continuous site fade and terrain parent projection passed")
     def check_casts(zone):
         # Compare the accelerated segment trace with the renderer's raycast.
         result=js("""n=>{

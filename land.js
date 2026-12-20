@@ -82,23 +82,36 @@ const biomeU={value:null};
 // Shared patches fetch the very same six-metre samples as rawGround. All
 // coordinates wrap in texture space, including the normal at a tile seam.
 const landVS=`
- uniform sampler2D heightMap,biomes;
+ uniform sampler2D heightMap,biomes;uniform vec3 pilot;
+ attribute vec4 parentA,parentB;
+ attribute vec2 transition;
  varying vec3 w,n;varying vec2 st;
  void main(){
   w=(modelMatrix*vec4(position,1.)).xyz;
   vec2 uvh=(w.xz+4803.)/9600.;
   vec2 d=vec2(1./1600.,0.);
   float h=texture2D(heightMap,uvh).r;
+  if(transition.y>0.){
+   float dist=distance(modelMatrix[3].xz,pilot.xz);
+   float morph=smoothstep(transition.x,transition.y,dist);
+   if(morph>0.){
+    float a=texture2D(heightMap,uvh+parentA.xy/1600.).r;
+    float b=texture2D(heightMap,uvh+parentA.zw/1600.).r;
+    float c=texture2D(heightMap,uvh+parentB.xy/1600.).r;
+    h=mix(h,a+(b-a)*parentB.z+(c-a)*parentB.w,morph);
+   }
+  }
   n=normalize(vec3(texture2D(heightMap,uvh-d).r-texture2D(heightMap,uvh+d).r,
     12.,texture2D(heightMap,uvh-d.yx).r-texture2D(heightMap,uvh+d.yx).r));
   st=texture2D(biomes,(w.xz+4812.)/9600.).rg;
-  float farEdge=smoothstep(3650.,4360.,distance(w.xz,cameraPosition.xz));
+  float farEdge=smoothstep(3650.,4360.,distance(w.xz,pilot.xz));
   w.y=mix(h,min(h,-2.),farEdge);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
  }`;
 const landMat=shader(landVS,commonFS+noiseGL+mineralGL+floralGL+desertGL+dischargeGL+`
  uniform sampler2D cliffTex;uniform vec3 pilot;
  void main(){
+  if(cameraPosition.y<0.&&w.y<0.)discard;
   vec3 N=normalize(n);vec2 p=w.xz;
   vec3 facet=normalize(cross(dFdx(w),dFdy(w)));
   float dist=distance(w,cameraPosition);
@@ -243,6 +256,32 @@ function patchGrid(stride){
  return grid
 }
 const terrainNear=patchGrid(1),terrainMiddle=patchGrid(2),terrainFar=patchGrid(4);
+// Project every fine vertex onto its actual parent triangle. Edge fans
+// keep the full border in all three grids, so adjacent cells never open.
+function blendGrid(fine,parent,start,end){
+ const n=81*81,A=new Float32Array(4*n),B=new Float32Array(4*n),bounds=new Float32Array(2*n);
+ if(parent){
+  const idx=parent.index.array;
+  for(let i=0;i<idx.length;i+=3){
+   const a=idx[i],b=idx[i+1],c=idx[i+2],ax=a%81,ay=a/81|0,bx=b%81,by=b/81|0,cx=c%81,cy=c/81|0;
+   const det=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+   for(let y=min(ay,by,cy);y<=max(ay,by,cy);y++)for(let x=min(ax,bx,cx);x<=max(ax,bx,cx);x++){
+    const u=((x-ax)*(cy-ay)-(y-ay)*(cx-ax))/det;
+    const v=((bx-ax)*(y-ay)-(by-ay)*(x-ax))/det;
+    if(u<0||v<0||u+v>1)continue;
+    const k=y*81+x;
+    A.set([ax-x,y-ay,bx-x,y-by],4*k);B.set([cx-x,y-cy,u,v],4*k);
+    bounds.set([start,end],2*k)
+   }
+  }
+ }
+ fine.setAttribute('parentA',new G.BufferAttribute(A,4));
+ fine.setAttribute('parentB',new G.BufferAttribute(B,4));
+ fine.setAttribute('transition',new G.BufferAttribute(bounds,2))
+}
+blendGrid(terrainNear,terrainMiddle,1000,1350);
+blendGrid(terrainMiddle,terrainFar,2190,2700);
+blendGrid(terrainFar);
 function terrainCells(material,include){
  for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){
   const x=(i+.5)*480,z=(j+.5)*480;

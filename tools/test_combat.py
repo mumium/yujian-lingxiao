@@ -105,6 +105,22 @@ def run(page):
     }""")
     assert js("player.pos.y<800 && hunt.hp===maxLife && save.stones===before-15")
     print("Attack warning, dodge, damage, healing and respawn passed")
+    assert js("""()=>{
+      const effects=hostileTechniques(),names=new Set(),axis=V(0,0,-1);
+      for(let i=0;i<10;i++){
+        const first=effects.launch(i),b={mesh:first,dir:axis,speed:180,source:i};
+        names.add(first.name);
+        first.position.copy(player.pos).addScaledVector(axis,42);
+        effects.fly(b);effects.burst(b);effects.release(first);
+        if(!first.children.length||first.visible)return false;
+        effects.aftermath(false);
+        const reused=effects.launch(i,0);
+        if(reused.name!==first.name||!reused.visible)return false;
+        effects.release(reused)
+      }
+      return names.size===10
+    }""")
+    print("Ten distinct enemy techniques, impacts and pool reset passed")
     js("reset();travelTo(6);save.count=5;tick(6)")
     assert js("inTown(player.pos)&&!hunt.units.some(e=>e.kind===2||e.kind>=5&&inTown(e.point))")
     # A departure can happen just after a patrol roll. Allow the entire
@@ -117,6 +133,7 @@ def run(page):
     for n,kind in [(2,9),(3,6),(5,7),(6,8),(6,5)]:
         js(f"reset();travelTo({n});tick(.75);window.spirit=hunt.units.find(e=>e.kind==={kind});true")
         assert js("spirit && spirit.volumes.length>=10 && region(spirit.point)===region(player.pos)")
+        assert js("spirit.kind===5 ? spirit.scale>1.4 && spirit.volumes[2].size>90 : spirit.volumes[0].size>17")
         assert js("""()=>{
           const start=spirit.point.clone(),nearby=obstacles.filter(o=>
             Math.hypot(o.g.position.x+o.x-spirit.home.x,o.g.position.z+o.z-spirit.home.z)<1160);

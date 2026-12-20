@@ -107,14 +107,15 @@ function createAtmosphere(){
  `;
  // Front-to-back integration. Stop at scene depth, including when inside a bank.
  const airPass=new G.ShaderMaterial({vertexShader:stageVS,
-  uniforms:{...common,night:nightU,depthScene:{value:mainTarget.depthTexture},steps:{value:26}},
+  uniforms:{...common,clipNear,night:nightU,depthScene:{value:mainTarget.depthTexture},steps:{value:26}},
   fragmentShader:shared+`
+  ${eyeDepthGL}
   varying vec2 coord;uniform float night,steps;uniform sampler2D depthScene;
   float profile(float h,float center,float width){
    float a=(h-center)/width;return max(0.,1.-a*a);
   }
   void main(){
-   vec3 r=rayAt(coord);float z=.06/(1.0000075-texture2D(depthScene,coord).r);
+   vec3 r=rayAt(coord);float z=eyeDepth(texture2D(depthScene,coord).r);
    float limit=min(3780.,length(r)*z);
    r=normalize(r);
    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -157,10 +158,11 @@ function createAtmosphere(){
   }`});
  // Denoise the jittered march in low resolution, respecting silhouettes.
  const filterAir=new G.ShaderMaterial({vertexShader:stageVS,
-  uniforms:{src:{value:rawAir.texture},depthScene:{value:mainTarget.depthTexture},airPixel:uniforms.airPixel},
+  uniforms:{clipNear,src:{value:rawAir.texture},depthScene:{value:mainTarget.depthTexture},airPixel:uniforms.airPixel},
   fragmentShader:`
    varying vec2 coord;uniform sampler2D src,depthScene;uniform vec2 airPixel;
-   float distanceAt(vec2 uv){return .06/(1.0000075-texture2D(depthScene,uv).r);}
+   ${eyeDepthGL}
+   float distanceAt(vec2 uv){return eyeDepth(texture2D(depthScene,uv).r);}
    void main(){
     float z=distanceAt(coord);float weights=0.;vec4 sum=vec4(0.);
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){

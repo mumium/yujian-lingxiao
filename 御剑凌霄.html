@@ -567,14 +567,15 @@ function createAtmosphere(){
  `;
  // Front-to-back integration. Stop at scene depth, including when inside a bank.
  const airPass=new G.ShaderMaterial({vertexShader:stageVS,
-  uniforms:{...common,night:nightU,depthScene:{value:mainTarget.depthTexture},steps:{value:26}},
+  uniforms:{...common,clipNear,night:nightU,depthScene:{value:mainTarget.depthTexture},steps:{value:26}},
   fragmentShader:shared+`
+  ${eyeDepthGL}
   varying vec2 coord;uniform float night,steps;uniform sampler2D depthScene;
   float profile(float h,float center,float width){
    float a=(h-center)/width;return max(0.,1.-a*a);
   }
   void main(){
-   vec3 r=rayAt(coord);float z=.06/(1.0000075-texture2D(depthScene,coord).r);
+   vec3 r=rayAt(coord);float z=eyeDepth(texture2D(depthScene,coord).r);
    float limit=min(3780.,length(r)*z);
    r=normalize(r);
    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -617,10 +618,11 @@ function createAtmosphere(){
   }`});
  // Denoise the jittered march in low resolution, respecting silhouettes.
  const filterAir=new G.ShaderMaterial({vertexShader:stageVS,
-  uniforms:{src:{value:rawAir.texture},depthScene:{value:mainTarget.depthTexture},airPixel:uniforms.airPixel},
+  uniforms:{clipNear,src:{value:rawAir.texture},depthScene:{value:mainTarget.depthTexture},airPixel:uniforms.airPixel},
   fragmentShader:`
    varying vec2 coord;uniform sampler2D src,depthScene;uniform vec2 airPixel;
-   float distanceAt(vec2 uv){return .06/(1.0000075-texture2D(depthScene,uv).r);}
+   ${eyeDepthGL}
+   float distanceAt(vec2 uv){return eyeDepth(texture2D(depthScene,uv).r);}
    void main(){
     float z=distanceAt(coord);float weights=0.;vec4 sum=vec4(0.);
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
@@ -892,7 +894,11 @@ uniform float time,night,rush;uniform vec3 haze;
 float mist(){return smoothstep(275.,3020.,length(cameraPosition-w));}
 `;
 const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
-const mirror=cam.clone();let reflectionFrame=0;
+const mirror=cam.clone();
+// Use the same depth conversion for the atmospheric passes, post and portrait.
+const clipNear={value:cam.near};
+const eyeDepthGL=`uniform float clipNear;
+float eyeDepth(float d){return clipNear/(1.-d+d*(clipNear/8000.));}`;
 let lake,sky;
 // The most recent splashes share the lake shader. [world x, z, scale, age].
 // [contact x, z, glow, seconds since the strike]. The points are fixed in
@@ -983,8 +989,7 @@ async function weather(){
  }`,{north:{},east:{},south:{},west:{},skyGrade:skyGradeU,sand:sandU,ocean:oceanU},{side:G.BackSide,depthWrite:false}));
  sky.renderOrder=-100;
  // Keep a dense grid under the rider and open it out towards the horizon.
- const spread=u=>Math.sign(u)*19*(exp(abs(u)*5.45)-1);
- const water=surface(384,384,(u,v)=>[spread(2*u-1),0,spread(1-2*v)]);
+ const water=seaGrid();
  const waves=commonVS.replace('void main()',oceanVertex+'\nvoid main()')
   .replace('st=uv;', 'st=uv;if(ocean>.5)displace(w,n);');
  lake=mesh(scene,water,shader(waves,commonFS+noiseGL+dischargeGL+waveGL+`
@@ -996,9 +1001,12 @@ async function weather(){
   float d=distance(w,cameraPosition);
   float t=time*.7;
   vec2 p=w.xz;float small=1.-smoothstep(14.,180.,d);
-  float r=fb(p*vec2(.38,1.4)+vec2(.2,t))-.5;
-  float q=fb(p.yx*vec2(.28,.14)-t*.43)-.5;
-  float s=noise(p*vec2(3.,10.)-t)-.5;
+  // Remove wavelengths below a pixel before they can shake an entire reflection.
+  float footprint=max(length(dFdx(p)),length(dFdy(p)));
+  float detail=1.-smoothstep(.09,1.7,footprint);
+  float r=(fb(p*vec2(.38,1.4)+vec2(.2,t))-.5)*(.1+.9*detail);
+  float q=(fb(p.yx*vec2(.28,.14)-t*.43)-.5)*(1.-.86*smoothstep(.31,4.3,footprint));
+  float s=(noise(p*vec2(3.,10.)-t)-.5)*(1.-smoothstep(.024,.22,footprint));
   float shore=0.,breakers=0.,cap=0.,ridge=0.,lift=0.;
   vec2 tilt=vec2(0.);
   if(ocean>.5){
@@ -1018,8 +1026,8 @@ async function weather(){
    // more slowly than the crest so its broken edge trails into the trough.
    vec2 drift=p-vec2(.63,1.76)*time;
    float froth=fb(drift*vec2(.61,.85)+q*.91);
-   float lace=noise(drift*3.17+froth*1.92);
-   float pores=.74*froth+.26*lace;
+   float lace=mix(.5,noise(drift*3.17+froth*1.92),detail);
+   float pores=mix(.5,.74*froth+.26*lace,.2+.8*detail);
    lift=field.x;
    ridge=field.w+.06*lift;
    float compression=ridge+.51*(pores-.42)+r*.23;
@@ -1130,7 +1138,8 @@ async function weather(){
   gl_FragColor=vec4(mix(col,haze,smoothstep(1520.,4200.,d)),1.);
  }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}},{side:G.DoubleSide}));
  lake.userData.waves=water;
- lake.geometry=lake.userData.flat=new G.PlaneGeometry(8800,8800).rotateX(-Math.PI/2);
+ lake.geometry=lake.userData.flat=new G.PlaneGeometry(9216,9216,72,72).rotateX(-Math.PI/2);
+ lake.frustumCulled=false;
 }
 function lightRealm(isNight){
  nightU.value=isNight;
@@ -1142,8 +1151,11 @@ function lightRealm(isNight){
  haze.value.copy(scene.fog.color).convertLinearToSRGB();
 }
 function renderWorld(){
- sky.position.copy(cam.position);lake.position.set(cam.position.x,0,cam.position.z);
- if(lake.visible&&(quality>.76||reflectionFrame++%2===0||paused||player.warp)){
+ clipNear.value=cam.near;
+ sky.position.copy(cam.position);
+ lake.position.set(128*Math.round(cam.position.x/128),0,128*Math.round(cam.position.z/128));
+ // Never sample a reflection from the preceding camera pose.
+ if(lake.visible){
   const flip=v=>{v.y*=-1;return v};
   mirror.position.copy(flip(cam.position.clone()));
   mirror.up.copy(flip(UP.clone().applyQuaternion(cam.quaternion))).negate();
@@ -1213,9 +1225,10 @@ const blur=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{img:{value:null}
 // and weapon from bleeding into the defocused background.
 const backdrop=buffer(1,1),focusRange={value:0};
 const portraitDown=new G.ShaderMaterial({vertexShader:stageVS,
- uniforms:{img:{value:mainTarget.texture},depthScene:{value:mainTarget.depthTexture},focusRange,pixel:{value:new G.Vector2()}},
+ uniforms:{clipNear,img:{value:mainTarget.texture},depthScene:{value:mainTarget.depthTexture},focusRange,pixel:{value:new G.Vector2()}},
  fragmentShader:`
  varying vec2 coord;
+ ${eyeDepthGL}
  uniform sampler2D img,depthScene;
  uniform float focusRange;
  uniform vec2 pixel;
@@ -1223,7 +1236,7 @@ const portraitDown=new G.ShaderMaterial({vertexShader:stageVS,
   vec4 sum=vec4(0.);
   for(int j=0;j<9;j++){
    vec2 tap=coord+pixel*(vec2(mod(float(j),3.),floor(float(j)/3.))-1.)*1.24;
-   float z=.06/(1.0000075-texture2D(depthScene,tap).r);
+   float z=eyeDepth(texture2D(depthScene,tap).r);
    float w=smoothstep(focusRange+.48,focusRange+1.88,z);
    sum+=vec4(texture2D(img,tap).rgb*w,w);
   }
@@ -1261,12 +1274,13 @@ function gradeRealm(p,snow=0,west=0,sand=0){
  skyGradeU.value.set(west,snow,meadow*(1-west)*(1-snow)*(1-sand)*(1-oceanU.value))
 }
 const atmosphere=createAtmosphere();
-const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{...atmosphere.uniforms,palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{...atmosphere.uniforms,clipNear,palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
  varying vec2 coord;
  uniform sampler2D img,bloom;uniform vec4 palette;
  uniform float rush,night,focusRange;uniform vec3 jump;uniform sampler2D backgroundLayer;
  uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
- float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
+ ${eyeDepthGL}
+ float getZ(vec2 q){return eyeDepth(texture2D(depthScene,q).r);}
 `+atmosphere.glsl+`
  void main(){
   vec2 v=coord-.5;
@@ -1678,6 +1692,44 @@ function solid(object){swordWalls.build(object);spellSolids.push(object);return 
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
 }
+// Fade a whole landmark together, including the buildings on its ridge.
+// Keep the original opaque material for the near field and all collision rays.
+const landmarkFades=new WeakMap();
+function veil(group,amount){
+ let fade=landmarkFades.get(group);
+ if(amount>=1&&!fade)return;
+ if(!fade){
+  const cache=new Map(),weight={value:amount},parts=[];
+  group.traverse(o=>{
+   if(!o.isMesh||Array.isArray(o.material)||o.material.transparent)return;
+   const src=o.material;
+   if(!cache.has(src)){
+    let m;
+    if(src.isShaderMaterial){
+     m=new G.ShaderMaterial({
+      vertexShader:src.vertexShader,side:src.side,defines:src.defines,vertexColors:src.vertexColors,
+      uniforms:{...src.uniforms,landmarkAlpha:weight},
+      fragmentShader:'uniform float landmarkAlpha;\n'+src.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a*=landmarkAlpha;}')
+     })
+    }else{
+     m=src.clone();m.onBeforeCompile=src.onBeforeCompile;
+     m.customProgramCacheKey=()=>src.customProgramCacheKey()
+    }
+    m.transparent=true;m.depthWrite=false;m.forceSinglePass=true;
+    cache.set(src,m)
+   }
+   parts.push([o,src,cache.get(src)])
+  });
+  fade={parts,weight,opaque:true};landmarkFades.set(group,fade)
+ }
+ const opaque=amount>=1;
+ if(opaque&&fade.opaque)return;
+ fade.weight.value=amount;fade.opaque=opaque;
+ for(const [o,src,m] of fade.parts){
+  if(!m.isShaderMaterial)m.opacity=amount*src.opacity;
+  o.material=opaque?src:m
+ }
+}
 function wrapWorld(pos){
  for(let g of sites){
   let o=g.userData.origin;
@@ -1685,7 +1737,8 @@ function wrapWorld(pos){
   g.position.z=o.z+PERIOD*Math.round((pos.z-o.z)/PERIOD);
   const dx=g.position.x-pos.x,dz=g.position.z-pos.z;
   const d2=dx*dx+dz*dz,land=g.userData.land;
-  g.visible=d2<(land?4710*4710:3240*3240);
+  g.visible=d2<(land?4710*4710:3790*3790);
+  if(!land&&g.visible&&g.parent===world)veil(g,1-ramp(2510,3790,sqrt(d2)));
   if(land&&g.visible)land.geometry=d2<1390*1390?terrainNear:d2<2740*2740?terrainMiddle:terrainFar
  }
  updateLevels(pos,false)
@@ -1696,7 +1749,12 @@ function updateLevels(pos,reflectionPass){
   a.near.visible=!reflectionPass && dist<a.radius*a.radius;
   a.far.visible=!a.near.visible
  }
- for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.85
+ for(const a of finer){
+  const u=a.g.position.distanceTo(pos)/(a.radius*1.36);
+  a.mesh.visible=!reflectionPass&&u<1;
+  if(a.mesh.visible&&a.mesh.isMesh&&a.g.position.distanceToSquared(pos)<2400*2400)
+   veil(a.mesh,1-ramp(.76,1,u))
+ }
 }
 const cliff=shader(commonVS,commonFS+noiseGL+mineralGL+`
 uniform sampler2D stone;
@@ -2858,23 +2916,36 @@ const biomeU={value:null};
 // Shared patches fetch the very same six-metre samples as rawGround. All
 // coordinates wrap in texture space, including the normal at a tile seam.
 const landVS=`
- uniform sampler2D heightMap,biomes;
+ uniform sampler2D heightMap,biomes;uniform vec3 pilot;
+ attribute vec4 parentA,parentB;
+ attribute vec2 transition;
  varying vec3 w,n;varying vec2 st;
  void main(){
   w=(modelMatrix*vec4(position,1.)).xyz;
   vec2 uvh=(w.xz+4803.)/9600.;
   vec2 d=vec2(1./1600.,0.);
   float h=texture2D(heightMap,uvh).r;
+  if(transition.y>0.){
+   float dist=distance(modelMatrix[3].xz,pilot.xz);
+   float morph=smoothstep(transition.x,transition.y,dist);
+   if(morph>0.){
+    float a=texture2D(heightMap,uvh+parentA.xy/1600.).r;
+    float b=texture2D(heightMap,uvh+parentA.zw/1600.).r;
+    float c=texture2D(heightMap,uvh+parentB.xy/1600.).r;
+    h=mix(h,a+(b-a)*parentB.z+(c-a)*parentB.w,morph);
+   }
+  }
   n=normalize(vec3(texture2D(heightMap,uvh-d).r-texture2D(heightMap,uvh+d).r,
     12.,texture2D(heightMap,uvh-d.yx).r-texture2D(heightMap,uvh+d.yx).r));
   st=texture2D(biomes,(w.xz+4812.)/9600.).rg;
-  float farEdge=smoothstep(3650.,4360.,distance(w.xz,cameraPosition.xz));
+  float farEdge=smoothstep(3650.,4360.,distance(w.xz,pilot.xz));
   w.y=mix(h,min(h,-2.),farEdge);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
  }`;
 const landMat=shader(landVS,commonFS+noiseGL+mineralGL+floralGL+desertGL+dischargeGL+`
  uniform sampler2D cliffTex;uniform vec3 pilot;
  void main(){
+  if(cameraPosition.y<0.&&w.y<0.)discard;
   vec3 N=normalize(n);vec2 p=w.xz;
   vec3 facet=normalize(cross(dFdx(w),dFdy(w)));
   float dist=distance(w,cameraPosition);
@@ -3019,6 +3090,32 @@ function patchGrid(stride){
  return grid
 }
 const terrainNear=patchGrid(1),terrainMiddle=patchGrid(2),terrainFar=patchGrid(4);
+// Project every fine vertex onto its actual parent triangle. Edge fans
+// keep the full border in all three grids, so adjacent cells never open.
+function blendGrid(fine,parent,start,end){
+ const n=81*81,A=new Float32Array(4*n),B=new Float32Array(4*n),bounds=new Float32Array(2*n);
+ if(parent){
+  const idx=parent.index.array;
+  for(let i=0;i<idx.length;i+=3){
+   const a=idx[i],b=idx[i+1],c=idx[i+2],ax=a%81,ay=a/81|0,bx=b%81,by=b/81|0,cx=c%81,cy=c/81|0;
+   const det=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+   for(let y=min(ay,by,cy);y<=max(ay,by,cy);y++)for(let x=min(ax,bx,cx);x<=max(ax,bx,cx);x++){
+    const u=((x-ax)*(cy-ay)-(y-ay)*(cx-ax))/det;
+    const v=((bx-ax)*(y-ay)-(by-ay)*(x-ax))/det;
+    if(u<0||v<0||u+v>1)continue;
+    const k=y*81+x;
+    A.set([ax-x,y-ay,bx-x,y-by],4*k);B.set([cx-x,y-cy,u,v],4*k);
+    bounds.set([start,end],2*k)
+   }
+  }
+ }
+ fine.setAttribute('parentA',new G.BufferAttribute(A,4));
+ fine.setAttribute('parentB',new G.BufferAttribute(B,4));
+ fine.setAttribute('transition',new G.BufferAttribute(bounds,2))
+}
+blendGrid(terrainNear,terrainMiddle,1000,1350);
+blendGrid(terrainMiddle,terrainFar,2190,2700);
+blendGrid(terrainFar);
 function terrainCells(material,include){
  for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){
   const x=(i+.5)*480,z=(j+.5)*480;
@@ -3505,7 +3602,7 @@ function posePlumage(p,t){
 // Two-bone reach, solved in chest space. The wrist specifies the end
 // of the sleeve, the pole steers the elbow and the palm has its own aim.
 // No mesh is scaled when a casting hand approaches full extension.
-const swordPose={t:-1,hand:0,seal:0,lift:0,slice:0,wind:0,lean:0,trail:0,glide:0};
+const swordPose={t:-1,hand:0,seal:0,lift:0,slice:0,wind:0,lean:0,trail:0,glide:0,turn:0,climb:0,drive:0,brake:0,speed:0};
 function attitude(p,t){
  const m=swordPose,g=swordArts.gesture;
  const dt=t-m.t,cut=m.t<0||dt<0||t===0;
@@ -3518,6 +3615,13 @@ function attitude(p,t){
  lag('wind',clamp(.43*p.coast+.58*p.boost+.17*p.spread+.41*p.warp),5.71);
  lag('glide',clamp(.68*p.coast+1.14*p.spread+.52*p.boost+p.warp),5.4);
  lag('lean',p.bank,6.31);lag('trail',m.lean,4.51);
+ // Head and leading hand anticipate the shoulders. Sleeves, hips and
+ // cloth follow at different rates, and braking briefly shifts weight back.
+ lag('turn',clamp(-1.58*p.bank,-1,1),11);
+ lag('climb',clamp(p.tilt*1.13,-1,1)*p.coast,5.1);
+ lag('drive',p.boost*p.coast,4.9);
+ lag('speed',p.coast,2.85);
+ lag('brake',clamp((m.speed-p.coast)*2.65),10);
  return m
 }
 function reach(i,p,t,g){
@@ -3542,6 +3646,15 @@ function reach(i,p,t,g){
  const rest=1-g.glide;
  const cross=clamp(max(seal,lift,hand,slice));
  const arc=sin(Math.PI*cross);
+ const inner=max(0,g.turn*s),outer=max(0,-g.turn*s);
+ const dip=max(0,-g.climb),rise=max(0,g.climb);
+ // The inside arm draws across the ribs, the outside arm counterbalances.
+ key(g.drive,s*(.32+.063*f),.12+.02*s,.486+.055*f,-.84,-s*.21,s*.16);
+ key(dip,s*.516,.28,.37,-.38,-s*.44,.43*s);
+ key(rise,s*.39,.028,.239,-.27,-s*.19,.08*s);
+ key(g.brake,s*.504,.217,-.21,.42,-s*.53,.36*s);
+ key(inner,s*.264,.142+.052*f,-.281,.69,-s*.52,s*.42,-1,.48,s*.82);
+ key(outer,s*(.64-.04*f),.366+.043*f+.031*sin(q),.206+.103*b,-.36,-s*.28,s*.81,-.41,.53,s);
  if(i){
   key(rest,.231+.008*sin(q),-.087+.006*cos(q),-.187+.012*sin(q*.64),.284,-.269,-.036,-.57,1,.23);
   key(seal,.034,.283,-.339,2.83,-.78,.14,-.87,.13,.56);
@@ -3583,29 +3696,48 @@ function pose(p,t){
  flight.rotateZ(p.bank+p.roll);
  swordRig.position.y=.012*sin(t*2.33);
  body.position.y=p.spread*.235+swordRig.position.y;
- body.rotation.x=-.12*p.spread;
+ const g=attitude(p,t);
+ const turn=g.turn,drive=g.drive,brake=g.brake,wing=p.spread;
+ const beat=sin(p.wingBeat-.82),tilt=abs(turn);
+ const free=1-max(g.seal,g.hand,g.lift,g.slice);
+ body.position.y+=wing*(.029*beat+.017*sin(t*2.68))-.019*tilt*(1-wing);
+ body.rotation.x=wing*(-.12-.104*drive+.032*beat+.058*brake);
+ body.rotation.z=wing*(-.093*turn+.021*sin(t*1.61));
+ body.position.x=wing*.084*turn;
+ body.rotation.y=wing*(.071*turn+.036*sin(t*1.92));
  torso.rotation.x=-.053-.198*p.boost-.13*p.spread+.013*sin(t*2.48);
  torso.rotation.z=(.027+.012*sin(t*1.73))*(1-p.spread)-.06*p.bank;
- const g=attitude(p,t);
  const {hand,lift,seal,slice}=g;
+ torso.rotation.x+=free*(.16*brake-.118*tilt-.073*drive+.061*g.climb-.041*p.coast);
+ torso.rotation.z+=free*(-.219*turn+.09*g.trail+.018*sin(t*2.14));
  torso.rotation.y=.311*(1-p.spread)+p.bank*.31+.166*hand-.62*lift+.45*slice+.035*sin(t*1.73);
  torso.rotation.x+=.17*lift-.27*slice;
+ torso.rotation.y+=free*(-.174*turn+.072*drive+.043*sin(t*1.42)*p.coast);
  head.rotation.x=-torso.rotation.x*.53-.063+.017*sin(t*1.7)+.068*lift-.087*slice;
  head.rotation.z=-.64*torso.rotation.z-.043*p.bank+.014*sin(t*1.15);
- head.rotation.y=-torso.rotation.y*.88-p.lookSide;
+ head.rotation.y=-torso.rotation.y*.88-p.lookSide-.327*turn*free;
+ head.rotation.z+=.175*turn*free;
+ head.rotation.x+=.048*g.climb-.051*brake;
  swordRig.scale.setScalar(max(.001,1-p.spread));swordRig.visible=p.spread<.99;
  for(let i=0;i<2;i++){
   let s=i*2-1;
   reach(i,p,t,g);
-  legs[i].rotation.x=(-.37+s*.153)*p.spread;
-  legs[i].rotation.z=s*.018*p.spread;
+  // Keep both soles planted in sword mode. In wing mode the right knee
+  // leads while the left heel tucks up and trails the downstroke.
+  const step=sin(p.wingBeat-.97+i*.74);
+  const bend=wing*(i?.39+.09*drive+.048*step:.752+.075*drive+.068*step);
+  legs[i].rotation.x=wing*((i?.282:-.158)-.198*drive+.067*g.climb+.044*step+s*.076*turn);
+  legs[i].rotation.z=wing*(s*(.087+.017*step)-.058*turn);
+  legs[i].rotation.y=wing*(s*.054-.092*turn);
+  knees[i].flex.value=bend;knees[i].knee.rotation.x=-bend;
   let {shoulder,elbow}=wings[i];
   shoulder.visible=p.spread>.02;
   if(!shoulder.visible)continue;
   const w=p.wingBeat,spread=p.spread,force=p.wingEffort,stroke=1+.22*force;
   shoulder.scale.set(s*spread,spread,spread);
   shoulder.rotation.z=s*(.165*stroke*sin(w)-.12+.097*force)+p.bank*.24;
-  shoulder.rotation.y=-s*((1-spread)*1.45+.152*force+.086*stroke*cos(w));
+  shoulder.rotation.y=-s*((1-spread)*1.45+.152*force+.086*stroke*cos(w)+.108*max(0,s*turn));
+  shoulder.rotation.x=.064*turn*s-.048*g.climb;
   elbow.rotation.z=.194*stroke*sin(w-.86)-.094;
   elbow.rotation.y=-.154*force+.126*stroke*sin(w-.28);
  }
@@ -3617,7 +3749,7 @@ function pose(p,t){
 <script>
 // Rig from the same rest pivots as tools/atelier/robes.py. Dynamic panels
 // share one velocity field and use their own attachment and drape constraints.
-const vestments={};
+const vestments={},knees=[];
 function silkSurface(name,pose='',defs='',uniforms={}){
  const m=atelier.surface(name,pose,defs,{yunhe,...uniforms});
  if(m.userData.woven)return m;
@@ -3676,7 +3808,11 @@ function dressRider(){
    p.y+=t*(1.-cos(r))*.86+.045*sin(a+1.72)*curl;
    p.z-=t*sin(r)*.86+(.019+.048*rear)*sin(a-.8)*curl;
    p.x+=curl*(.32+.68*rear)*(side*.22+.053*sin(a));
-   p.x*=1.+.127*air*t;
+   // Open the side vents around the lifted shin on a wing stroke.
+   float tuck=wind.z*t*t;
+   p.y+=tuck*(.065+.054*rear);
+   p.z-=tuck*(.064+.126*rear);
+   p.x*=1.+.127*air*t+.24*tuck;
    float k=1.-smoothstep(.019,.43,t);
    p=mix(p,breath*(p-pivot)+pivot,k);N=mix(N,breath*N,k);
    N.yz=mat2(cos(r),sin(r),-sin(r),cos(r))*N.yz;
@@ -3712,8 +3848,18 @@ function dressRider(){
   mirrored(arm,'sleeve');
   const guard=mirrored(arm,'shoulder');
   mirrored(fore,'wrist');
-  mirrored(leg,i?'leadLeg':'rearLeg');
-  mirrored(leg,'boot',silk,-s*.014,-.881,0);
+  // Pants are continuous across the knee. Mirror the joint pivot into
+  // the imported mesh's forward-Z convention, and rotate the boot rigidly.
+  const knee=joint(leg,0,-.424,s*.043),flex={value:0};
+  knees.push({knee,flex});
+  const pants=silkSurface('trousers-'+i,`
+   vec2 center=vec2(-.424,`+(-s*.043)+`);
+   float bend=flex*(1.-smoothstep(-.492,-.352,p.y));
+   mat2 turn=mat2(cos(bend),sin(bend),-sin(bend),cos(bend));
+   p.yz=center+turn*(p.yz-center);N.yz=turn*N.yz;
+  `,'uniform float flex;',{flex});
+  mirrored(leg,i?'leadLeg':'rearLeg',pants);
+  mirrored(knee,'boot',silk,-s*.014,-.457,-s*.043);
   const follow={value:new G.Matrix3()};
   const drape=shape('sleeve-'+i,`
    float t=smoothstep(.054,.604,-p.y);
@@ -3760,7 +3906,7 @@ function gesturePose(g,t){
 function flutter(p,t){
  const {detail,pendants,wind,phase,breath}=vestments;
  const gust=swordPose.wind;
- wind.value.set(gust,-swordPose.lean,p.spread,p.warp);
+ wind.value.set(gust,-swordPose.trail-.22*swordPose.turn,p.spread,p.warp);
  phase.value.set(t*4.37,t,t*.5,p.speed);
  const flip=new G.Matrix4().makeScale(1,1,-1);
  breath.value.setFromMatrix4(flip.clone().multiply(new G.Matrix4().makeRotationFromQuaternion(torso.quaternion)).multiply(flip));
@@ -6841,12 +6987,15 @@ function guardianWeather(group,id,frames){
 // Wild guardians patrol a fixed route within each biome. Distances are in
 // metres relative to the closest periodic copy, never the player's heading.
 // kind, region, centre x/y/z, radius, speed, angular origin
+// Dragon stations are already in metres. The whale is rigged in model
+// units, so its root and the corresponding swim volumes share one scale.
+const dragonSpan=1.52,whaleSpan=1.47;
 const wildRoutes=[
  [6,3,115,792,2040,291,34,2.73],
  [7,5,2150,349,-1830,284,43,4.37],
  [8,6,1890,518,534,351,51,4.6],
  [9,2,-2180,491,-182,312,26,.87],
- [5,6,-2120,617,620,480,22,1.48]
+ [5,6,-2120,726,620,480,22,1.48]
 ];
 function inTown(p,margin=0){
  if(oceanU.value)return hypot(localAxis(p.x),localAxis(p.z-270))<1240+margin;
@@ -6864,8 +7013,8 @@ const dragonColors=[
 function skyDragon(kind){
  const group=new G.Group(),id=kind-6,earth=id===3,fire=id===1;
  const light=dragonColors[id][3];
- const size=earth?10:fire?7.7:8.4;
- const joints=32,length=[218,206,254,234][id];
+ const size=(earth?10:fire?7.7:8.4)*dragonSpan;
+ const joints=32,length=[218,206,254,234][id]*dragonSpan;
  const volumes=Array.from({length:joints+1},(_,i)=>({
   point:V(),size:i?size*(1-.84*(i/joints)**2.3):size*1.48
  }));
@@ -6875,7 +7024,7 @@ function skyDragon(kind){
   const [,,,,,r,speed,start]=route;
   for(let i=0;i<=joints;i++){
    const d=length*i/joints,a=start+(t*speed-d)/r;
-   const wave=t*[1.35,1.83,2.04,1.12][id]-d*.047;
+   const wave=t*[1.35,1.83,2.04,1.12][id]-d*.047/dragonSpan;
    const R=r+(earth?20:32)*sin(wave);
    const y=32*sin(2*a)+[18,26,21,13][id]*cos(wave*.87);
    volumes[i].point.set(R*sin(a),y,R*cos(a)).add(origin)
@@ -7509,7 +7658,7 @@ function starWhale(){
  const tell=mesh(muzzle,ballGeo,breathCore(0x7ee9ff));
  const volumes=[[181,37,0],[129,59,2],[75,64,1],[19,52,2],[-33,41,7],
   [-78,28,10],[-114,21,12],[-147,15,16],[-175,13,18],[-201,11,20],[-224,10,22]]
-  .map(([offset,size,up])=>({offset,size,up,point:V()}));
+  .map(([offset,size,up])=>({offset,size:size*whaleSpan,up,point:V()}));
  const align=new G.Quaternion(),spin=new G.Quaternion(),temp=new G.Matrix4(),origin=V(),rollAxis=V(0,0,1);
  return {group,muzzle,volumes,swimAt(t,axis,bank){
    align.setFromRotationMatrix(temp.lookAt(axis,origin,UP));
@@ -7517,7 +7666,7 @@ function starWhale(){
    for(const v of volumes){
     const s=clamp((95-v.offset)/310,0,1.23),a=t*1.16-s*4.17;
     v.point.set(13.2*s*s*sin(a*.881+.44),v.up+32.8*s*s*sin(a),v.offset);
-    v.point.applyQuaternion(align).add(group.position)
+    v.point.multiplyScalar(whaleSpan).applyQuaternion(align).add(group.position)
    }
   },animate(t,wind,flash,lod=0){
    detail(lod);
@@ -7530,21 +7679,380 @@ function starWhale(){
 
 </script>
 <script>
+// All coordinates are in the projectile frame (+Z toward its locked target).
+// Bake geometry once per species. Only age, charge and the world matrix change.
+function hostileTechniques(){
+ const forms=[
+  ['碧潮双镰',0x08786e,0x3effbc,0xdafffa,2.6],
+  ['绯霜追魂剑',0x7b153e,0xff387b,0xffe1bf,2.9],
+  ['赤渊裂牙',0x5c0c1e,0xff4412,0xffdc71,4.3],
+  ['千棘寒螯',0x14316c,0x4ca1ff,0xcffaff,2.22],
+  ['流霞飞翎',0xcf4027,0xffab20,0xfff4ad,2.7],
+  ['星海潮汐',0x104d8c,0x20ebff,0xe7feff,14],
+  ['六芒霜矛',0x2c69bc,0x81eaff,0xffffff,6.85],
+  ['焚空龙息',0xa42009,0xff6614,0xffef64,8.2],
+  ['紫霆贯空',0x4f19ba,0xb464ff,0xf5eeff,7.4],
+  ['镇岳崩岩',0x503022,0xf9952b,0xffed95,9.6]
+ ];
+ const formsData=[],cache=[],impacts=[],forward=V(0,0,1),direction=V();
+ const radial=(a,r,z)=>V(cos(a)*r,sin(a)*r,z);
+ const vertex=`
+ attribute vec3 params;
+ uniform float age,species,mode;
+ varying vec3 v,normalW,worldPos,style;
+ void main(){
+  vec3 p=position;
+  v=p;style=params;
+  float k=params.z;
+  if(k>1.5&&k<2.5){
+   float t=fract(age*(.86+.58*params.x)+params.y);
+   if(mode<.5)t=1.-t;
+   p.xy*=.52+t*.76;
+   p.z-=t*5.4;
+   style.y=sin(t*3.14159);
+  }else if(k>.5&&k<1.5){
+   float u=clamp(-p.z*.18,0.,1.);
+   p.xy+=vec2(sin(age*11.+p.z*4.),cos(9.*age+p.z*5.))*u*.14;
+   if(species==7.||species==2.)p.xy*=1.+.19*sin(p.z*6.-age*15.+p.x*7.);
+   if(species==5.)p.xy*=1.+.107*sin(p.z*2.+age*6.);
+  }
+  if(mode>1.5){
+   float f=1.-pow(1.-clamp(age,0.,1.),3.);
+   float spread=species==5.?4.9:(species==9.?2.2:3.2);
+   vec2 spoke=p.xy/max(.079,length(p.xy));
+   float z=p.z;
+   p.xy=p.xy*(.39+f*.89)+spoke*spread*f*(.63+.36*sin(z*1.13));
+   p.z=z*(.21+.18*f)+f*.25;
+   if(k>1.5){
+    float h=6.283185*params.y;
+    p.xy=position.xy*.4+vec2(cos(h),sin(h))*spread*(.37+params.x)*f;
+    p.z=position.z+sin(h*13.)*f*1.67;
+    style.y=.94;
+   }
+  }
+  if(species==7.&&k<1.5){
+   float swirl=.16*sin(4.3*p.z+15.*age+3.7*p.y)+.081*sin(17.*p.z+11.*p.x-22.*age);
+   p.xy*=1.+swirl;
+   p.z+=.31*swirl;
+  }
+  if(species==2.&&k<.5)p.y*=.92+.18*sin(age*12.);
+  if(species==9.&&k<.5){
+   float a=age*2.46;
+   p.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.yz;
+  }
+  if(mode<.5)p.z*=.46;
+  vec4 w=modelMatrix*vec4(p,1.);
+  worldPos=w.xyz;normalW=normalize(mat3(modelMatrix)*normal);
+  gl_Position=projectionMatrix*viewMatrix*w;
+ }`;
+ const fragment=`
+ uniform vec3 dark,tint,hot;
+ uniform float age,species,strength,emissive,mode;
+ varying vec3 v,normalW,worldPos,style;
+ void main(){
+  vec3 N=normalize(normalW),eyeDir=normalize(cameraPosition-worldPos);
+  float edge=pow(1.-min(1.,abs(dot(N,eyeDir))),2.);
+  float vein=.5+.5*sin(v.z*8.+v.x*4.-age*14.+sin(v.y*5.+v.z*1.6));
+  float value=style.x;
+  float fade=strength;
+  vec3 col;
+  if(emissive>.5){
+   col=mix(tint,hot,value);
+   fade*=style.y*(.64+.36*vein);
+   if(species==7.&&style.z>.5){
+    float tongues=sin(v.z*4.2+age*13.+v.y*7.+sin(v.x*12.+v.z*8.-age*11.));
+    col=mix(vec3(1.,.024,.001),hot,smoothstep(-.76,1.,tongues)*(.44+.4*value));
+    fade*=.14+.78*smoothstep(-.69,.82,tongues);
+   }
+   if(style.z<1.5)fade*=.74+.26*edge;
+   fade*=smoothstep(.55,2.8,distance(worldPos,cameraPosition));
+  }else{
+   if(mode>1.5)fade*=1.-smoothstep(.02,.64,age);
+   float lambert=.53+.37*dot(N,normalize(vec3(.4,.76,-.55)));
+   col=mix(dark,tint,clamp(value*lambert+.38*edge+.127*vein,0.,1.));
+   col+=hot*(.16*pow(vein,9.)+.27*edge)*value;
+   if(species==7.){
+    float heat=sin(5.6*v.z-age*16.+3.*sin(5.*v.y+v.z*3.)+sin(11.*v.x+13.*v.y));
+    col=mix(vec3(1.,.041,.001),vec3(1.,.92,.32),smoothstep(-.91,.83,heat+.73*edge));
+   }
+   if(species==9.||species==2.){
+    float crack=abs(sin(v.y*8.7+v.z*4.1+sin(v.x*11.+sin(v.y*16.))));
+    col=mix(col*(species==9.?.52:.76),hot,(1.-smoothstep(.018,.121,crack))*(.54+.46*vein));
+    if(species==9.)col*=.52+.63*abs(dot(normalize(cross(dFdx(v),dFdy(v))),normalize(vec3(.6,1.,.2))));
+   }
+  }
+  gl_FragColor=vec4(col,fade);
+ }`;
+ function forge(id){
+  const layers=Array.from({length:2},()=>({pos:[],index:[],style:[]}));
+  function strip(glow,n,m,point,value,alpha=1,anim=0){
+   const {pos,index,style}=layers[glow],start=pos.length/3;
+   for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    const t=i/n,u=j/m,p=point(t,u);
+    pos.push(p.x,p.y,p.z);
+    style.push(typeof value==='function'?value(t,u):value,typeof alpha==='function'?alpha(t,u):alpha,anim);
+    if(i&&j){
+     const k=start+i*(m+1)+j;
+     index.push(k-m-2,k-m-1,k,k-m-2,k,k-1)
+    }
+   }
+  }
+  // A tapered swept polygon produces triangular barbs, glass prisms and
+  // metal blades. The frame is perpendicular to the actual 3D shaft.
+  function spike(a,b,r,value=.83,sides=5,glow=0,phase=1,anim=0){
+   const dir=b.clone().sub(a).normalize();
+   const x=V().crossVectors(dir,abs(dir.y)>.94?EAST:UP).normalize();
+   const y=V().crossVectors(dir,x);
+   strip(glow,2,sides,(t,u)=>{
+    const p=a.clone().lerp(b,t===.5?.29:t),h=t===.5?r:.0002;
+    return p.addScaledVector(x,h*cos(TAU*u)).addScaledVector(y,h*sin(TAU*u))
+   },value,phase,anim)
+  }
+  function ray(a,b,r,c=1,k=.85){spike(a,b,r,c,4,1,k)}
+  function ring(z,r,w,turn=0,span=TAU,tilt=0,light=.7,wobble=0){
+   strip(1,Math.ceil(56*span/TAU),2,(t,u)=>{
+    const a=turn+span*t;
+    return radial(a,r+w*(u-.5)+wobble*sin(7*a+z),z+tilt*sin(a+turn)+w*.5*cos(u*Math.PI))
+   },light,(t,u)=>(u===.5?.97:.14)*(span<TAU?sin(Math.PI*t):1),1)
+  }
+  function stream(a,r,end,w,spin,light,spread=.42,from=.35){
+   strip(1,36,4,(t,u)=>{
+    const h=(r+spread*t)*(.46+.54*sin(1.5+t*2.))+w*(u-.5)*sin(t*Math.PI);
+    return radial(a+spin*t+.18*sin(t*7.+a),h,from-t*end)
+   },light,(t,u)=>sin(Math.PI*t)**.58*(.08+.92*sin(u*Math.PI)),1)
+  }
+  function fan(n,fn){for(let i=0;i<n;i++)fn(i*TAU/n,i)}
+  if(id===0){
+   // Two jade sickles, each with a split tip and an engraved cutting edge.
+   fan(2,a=>{
+    const wing=(t,u)=>radial(a+.74*(t-.5)+.18*u,.05+1.34*sin(t*2.09)+.24*u*sin(Math.PI*t),1.2-t*2.7-.62*t*t);
+    strip(0,32,4,wing,(t,u)=>.32+.6*u);
+    strip(1,32,3,(t,u)=>wing(t,1.42*u-.21),.36,.64);
+    spike(radial(a,.54,-.24),radial(a+.49,1.26,.96),.145,.76);
+    strip(1,32,2,(t,u)=>wing(t,1.+.17*u),.76,.92);
+    stream(a,1.12,6,.34,4.6,.25);stream(a+.17,.92,4,.09,4.1,.91)
+   })
+  }else if(id===1){
+   // A central blade, gilt crossguard, and two orbiting flying daggers.
+   fan(3,(a,i)=>{
+    const r=i?.65:0,z=i?.48:2.08,h=i?1.82:3.41;
+    const from=radial(a,r,z-h);
+    spike(from,radial(a,r,z),i?.105:.198,.84,4);
+    ray(radial(a,r+.085,z-h*.92),radial(a,r,z+.13),.044);
+    spike(radial(a+Math.PI,r?-.33:.41,z-h),radial(a,r+.43,z-h),.112,1,5);
+    ray(radial(a,r,z-h-.7),from,.082,.53);
+    stream(a,r+.1,4.74,.23,i?1.41:-.69,i?.56:.21,.49,z-h)
+   })
+  }else if(id===2){
+   // The deep-sea king's upper and lower jaws close on an open throat.
+   for(const sign of [-1,1]){
+    const jaw=(t,u)=>{
+     const width=.29*sin(t*Math.PI)**.72;
+     const bite=.87+.35*cos(7*t)+.43*sin(3.14*t);
+     return V(width*cos(TAU*u),sign*(bite-.57*t+width*sin(TAU*u)),3.54*t-1.52)
+    };
+    strip(0,36,8,jaw,.43);
+    strip(1,36,3,(t,u)=>jaw(t,.62+u*.24),.5,.91);
+    for(let j=1;j<7;j++){
+     const a=jaw(.13*j,.74),b=a.clone().add(V(0,-sign*(.24+.06*j),.16+.045*j));
+     spike(a,b,.093,.97,6);ray(a,b,.041,.75)
+    }
+    for(let j=0;j<3;j++)stream(sign*1.57+j*.16,1.22,5.82-j*.42,.23,.71*sign,.23+.27*j,.38,-.54)
+   }
+  }else if(id===3){
+   spike(V(0,0,-1.6),V(0,0,2.14),.32,.66,6);
+   for(let j=0;j<7;j++){
+    const z=.61-j*.361,r=.66-.054*j;
+    ring(z,r*.638,.12,j*.39,TAU,.033,.81);
+    for(const s of [-1,1])spike(V(0,0,z),V(s*r,.19*sin(j),z-.53),.113,.94)
+   }
+   fan(3,a=>stream(a,.44,5,.186,6.28,.5))
+  }else if(id===4){
+   // Slender feather barbs meet a bright central rachis.
+   for(const a of [0,2.2,4.4]){
+    const center=t=>radial(a,.105+.92*t*t,1.64-4.4*t);
+    const vane=(t,u)=>center(t).add(radial(a+1.57,(u-.5)*.79*sin(t*Math.PI),-.38*abs(u-.5)));
+    strip(0,28,4,vane,(t,u)=>.28+.59*sin(Math.PI*u));
+    for(let k=1;k<17;k++){
+     const t=k/17;ray(center(t),vane(t+.052,k%2),.037,.38+.44*t)
+    }
+    ray(center(0),center(.78),.054);stream(a,.34,5.64,.427,.41,.38,1.6)
+   }
+  }else if(id===5){
+   // Pressure fronts widen into a hollow tidal bore around a stellar axis.
+   for(let j=0;j<7;j++){
+    const r=.46+j*.236;
+    ring(.82-j*.617,r,.193,j*.45,TAU,.17,.49,.072);
+    ring(.76-j*.617,r+.117,.034,j*.45,TAU,.17,.95,.072)
+   }
+   fan(9,(a,i)=>{
+    stream(a,.58,6.45,.29,3.52,.15,2.36);
+    ray(radial(a,.14,.81),radial(a,1.28,-1.73),.068,.91);
+    spike(radial(a,1.52,-2.37),radial(a+.21,1.,-.92),.095,.96)
+   })
+  }else if(id===6){
+   spike(V(0,0,-2.2),V(0,0,2.57),.431,1,6);
+   fan(6,a=>{
+    spike(radial(a,.22,-1.06),radial(a,1.23,-1.71),.147,1,4);
+    spike(radial(a,.62,-2.),radial(a,.18,1.46),.211,.78,5);
+    for(const s of [-1,1])ray(radial(a,.67,-1.32),radial(a+s*.32,.94,-1.51),.059);
+    stream(a,.51,5.4,.181,.67,.88,.71)
+   })
+  }else if(id===7){
+   strip(0,36,28,(t,u)=>{
+    const a=TAU*u,r=.79*sin(Math.PI*t)**.72*(1.+.16*sin(5*a+11*t));
+    return radial(a+.63*t,r,1.27-t*3.18)
+   },.91);
+   fan(16,(a,i)=>{
+    const k=rng(i+342);
+    stream(a,.32+.514*k,3.3+k*4.5,.551+.46*k,2.6+k*2.3,i%4?.12:.81,.43,1.14);
+    stream(a+.64,.39+k*.85,2.58+k*3.6,.33,3.5,.18,.54,1.19);
+    ray(radial(a,.31,-1.75),radial(a,.079,1.34),.284,.73)
+   })
+  }else if(id===8){
+   fan(4,(a,i)=>{
+    let prev=V(0,0,1.75);
+    for(let j=1;j<=14;j++){
+     const next=radial(a+sin(j*2.1),(.13+.72*rng(67+i*111+j))*sin(j*.2),1.75-j*.56);
+     ray(prev,next,.104,.87);prev=next
+    }
+    stream(a,.42,6,.22,6.1,.38)
+   })
+  }else{
+   function boulder(center,size,seed){
+    strip(0,7,11,(t,u)=>{
+     const a=TAU*u,h=t*Math.PI;
+     const r=size*(.74+.36*rng(seed+Math.round(7*t)*11+Math.round(11*u)%11));
+     return radial(a+.46*t,sin(h)*r,cos(h)*size*1.19).add(center)
+    },.29)
+   }
+   boulder(V(),1.23,184);
+   ring(0,1.54,.09,0,TAU,.51,.72);
+   ring(-.16,1.66,.038,0,TAU,.51,.97);
+   fan(10,(a,i)=>{
+    const z=.51-2.4*rng(i+54),r=1.2+.38*sin(i*2.3);
+    boulder(radial(a,r+.14,z),.195+.21*rng(i+81),33*i);
+    ring(z,r,.061,a,.51,.45,.73)
+   });
+   fan(5,a=>stream(a,1.11,4.48,.31,2.61,.1,1.6))
+  }
+  fan(id>=5?94:43,(a,i)=>{
+   const s=rng(77+i*33),r=(id===5?1.93:1.12)*(.27+1.02*s),p=radial(a,r,.38);
+   spike(p,p.clone().add(V(0,0,-(.07+.51*rng(i+85)))),.012+.035*s,.2+.72*s,4,1,rng(i+234),2)
+  });
+  return layers.map(({pos,index,style})=>{
+   if(!pos.length)return null;
+   const g=geo(pos,index);
+   g.setAttribute('params',new G.Float32BufferAttribute(style,3));
+   return g
+  })
+ }
+ function acquire(kind,mode){
+  const [name,a,b,c,size]=forms[kind];
+  const pool=cache[kind]??=[];
+  const m=pool.pop()||root(dynamic);
+  if(!m.userData.uniforms){
+   m.name=name;
+   const u=m.userData.uniforms={species:{value:kind},strength:{value:1},age:{value:0},mode:{value:0},
+    dark:{value:C(a)},tint:{value:C(b)},hot:{value:C(c)}};
+   const parts=formsData[kind]??=forge(kind);
+   parts.forEach((g,j)=>{
+    if(!g)return;
+    const mat=new G.ShaderMaterial({uniforms:{...u,emissive:{value:j}},vertexShader:vertex,fragmentShader:fragment,
+     side:G.DoubleSide,transparent:true,depthWrite:false,blending:j?G.AdditiveBlending:G.NormalBlending});
+    mat.forceSinglePass=true;
+    const shape=mesh(m,g,mat);shape.frustumCulled=false;shape.renderOrder=5+j
+   })
+  }
+  m.userData.uniforms.mode.value=mode;m.userData.size=size;m.userData.born=T;
+  for(const layer of m.children)layer.material.depthWrite=mode===1&&!layer.material.uniforms.emissive.value;
+  m.visible=true;m.scale.setScalar(size);m.quaternion.identity();
+  return m
+ }
+ function release(m){
+  if(!m||m.userData.pooled)return;
+  m.userData.pooled=true;m.visible=false;
+  cache[m.userData.uniforms.species.value].push(m)
+ }
+ function launch(kind,mode=1){
+  const m=acquire(kind,mode);m.userData.pooled=false;return m
+ }
+ function orient(m,axis,t,level=1){
+  const u=m.userData.uniforms,id=u.species.value;
+  u.age.value=t;u.strength.value=level;
+  m.quaternion.setFromUnitVectors(forward,axis);
+  m.rotateZ(t*[4.9,.84,3.76,1.84,.61,-1.7,1.68,2.3,3.75,.85][id]);
+  if(id===8&&level>.15){
+   const r=m.userData.size;
+   const p=m.position;
+   thunder.restrike([p,p.clone().addScaledVector(axis,-r*2.72),p.clone().addScaledVector(axis,-r*7.68)],
+    r*.052,r*1.35,t,719+m.id,1.64*level,0,4,7)
+  }
+ }
+ function source(e,target){
+  const distance=e.point.distanceTo(e.goal);
+  target.copy(e.point);
+  if(e.muzzle&&distance>e.size*1.57){
+   e.muzzle.getWorldPosition(target);
+   if(target.distanceTo(e.point)>min(e.size*(e.kind===5?3.61:2.9),distance*.72))target.copy(e.point)
+  }
+  return target
+ }
+ function tell(e){
+  if(!e.group.visible||!e.hp||!e.wind){
+   if(e.tell){release(e.tell);e.tell=null}
+   return
+  }
+  const m=e.tell??=launch(e.kind,0);
+  source(e,m.position);
+  e.muzzle.visible=false;
+  const u=e.wind,r=m.userData.size;
+  direction.subVectors(e.goal,m.position).normalize();
+  m.position.addScaledVector(direction,u*r*.47);
+  m.scale.setScalar(r*(.12+.54*u));
+  orient(m,direction,u*1.7,u)
+ }
+ function fly(b){
+  const m=b.mesh,t=T-m.userData.born;
+  orient(m,b.dir,t);
+  const r=m.userData.size;
+  m.scale.set(r,r,r*clamp(.24+t*b.speed/(r*5.7),.24,1))
+ }
+ function burst(b){
+  if(impacts.length>=18)release(impacts.shift().mesh);
+  const m=launch(b.source,2);
+  m.position.copy(b.mesh.position);
+  impacts.push({mesh:m,dir:b.dir,duration:b.source>=5?.83:.51})
+ }
+ function aftermath(active){
+  for(let i=impacts.length-1;i>=0;i--){
+   const {mesh:m,dir,duration}=impacts[i],age=(T-m.userData.born)/duration;
+   if(age>=1||!active){release(m);impacts.splice(i,1);continue}
+   const r=m.userData.size;
+   orient(m,dir,age,1-ramp(.07,1,age));
+   m.scale.set(r,r,r)
+  }
+ }
+ return {launch,release,source,tell,fly,burst,aftermath}
+}
+
+</script>
+<script>
 // Encounters follow simulation time. Only progression, never active opponents
 // or timers, is stored. Each browser has one local cultivation record.
 const encounters=(()=>{
- const units=[],pool=[],bolts=[],spent=[],numbers=[];
+ const units=[],pool=[],bolts=[],numbers=[],arts=hostileTechniques();
  const config=[
   ['碧鳞翼蛟',235,2.08,5.3,16,24,19],
   ['御剑邪修',172,1.55,4.1,14,22,15],
   ['赤渊蛟王',1180,5.5,13,85,95,28],
   ['寒晶蜈蚣',121,1.18,3.1,10,18,12],
   ['流霞翎鸟',198,1.88,4.6,16,24,16],
-  ['巨星鲸鲲',4200,1,68,360,380,34],
-  ['霜天冰龙',1980,1,14,178,175,23],
-  ['赤霄火龙',2160,1,14,200,184,30],
-  ['紫霆雷龙',2050,1,14,220,201,26],
-  ['玄岳土龙',2700,1,17,212,197,36]
+  ['巨星鲸鲲',4200,whaleSpan,68*whaleSpan,360,380,34],
+  ['霜天冰龙',1980,1,14*dragonSpan,178,175,23],
+  ['赤霄火龙',2160,1,14*dragonSpan,200,184,30],
+  ['紫霆雷龙',2050,1,14*dragonSpan,220,201,26],
+  ['玄岳土龙',2700,1,17*dragonSpan,212,197,36]
  ];
  const damageTable={volley:5,giant:325,throw:215,splash:96,array:84};
  const state={xp:0,stones:0,kills:0,count:0,bosses:0,whales:0,dragons:0};
@@ -7562,11 +8070,12 @@ const encounters=(()=>{
  const choice=(a,b)=>a+Math.random()*(b-a);
  const point=V(),dir=V(),aim=V(),to=V(),line=new G.Line3(),closest=V();
  function remove(e){
-  e.group.visible=false;e.tag.hidden=true;e.busy=false
+  e.group.visible=false;e.tag.hidden=true;e.busy=false;arts.tell(e)
  }
  function clear(){
   for(const e of units)remove(e);
-  for(const b of bolts){b.mesh.visible=false;spent.push(b.mesh)}
+  for(const b of bolts)arts.release(b.mesh);
+  arts.aftermath(false);
   for(const n of numbers)n.el.remove();
   units.length=bolts.length=numbers.length=0
  }
@@ -7707,29 +8216,11 @@ const encounters=(()=>{
   next=T+1.58
  }
  function fire(e,angle){
-  let m=spent.pop();
-  if(!m){
-   m=root(dynamic);
-   const mat=flat(0xffc382);
-   mesh(m,ballGeo,mat).scale.set(.46,.46,1.5);
-   const tail=mesh(m,new G.ConeGeometry(.59,10,12),glowMaterial(0xff5f33,.96),0,0,-5);
-   tail.rotation.x=-Math.PI/2;
-   mesh(m,ballGeo,glowMaterial(0xff7737,.76)).scale.set(1.1,1.1,2)
-  }
-  m.visible=true;m.position.copy(e.point);
-  if(e.muzzle&&e.muzzle.visible&&e.point.distanceTo(e.goal)>e.size*1.57){
-   e.muzzle.getWorldPosition(m.position);
-   if(m.position.distanceTo(e.point)>min(e.size*(e.kind===5?3.61:2.9),e.point.distanceTo(e.goal)*.72))m.position.copy(e.point)
-  }
+  const m=arts.launch(e.kind);
+  arts.source(e,m.position);
   const v=e.goal.clone().sub(m.position).normalize().applyAxisAngle(UP,angle);
   const giant=e.kind>=5;
-  m.scale.setScalar(giant?4:e.kind===2?1.9:1);
   const ice=e.kind===6,rock=e.kind===9;
-  m.children[0].scale.set(rock?1.28:ice?.35:.52,rock?1.28:ice?.35:.52,ice?3.6:1.5);
-  const color=[0x75ffdc,0xff8ac5,0xff8426,0x8bbaff,0xffdd82,0x85faff,0xb8efff,0xff941d,0xce97ff,0xffcd6b][e.kind];
-  m.children[0].material.color.set(color);
-  for(let i=1;i<3;i++)m.children[i].material.uniforms.hue.value.set(color).convertLinearToSRGB();
-  if(rock)m.children[0].material.color.set(0x97572d);
   m.quaternion.setFromUnitVectors(V(0,0,1),v);
   bolts.push({mesh:m,dir:v,life:giant?6:3.2,speed:e.kind===8?318:rock?121:ice?228:giant?185:e.kind===1?113:84,
    amount:config[e.kind][6],radius:rock?9:giant?6:2.24,source:e.kind})
@@ -7742,7 +8233,8 @@ const encounters=(()=>{
    b.life-=dt;
    const hit=closest.distanceTo(p.pos)<b.radius;
    if(!hit&&b.life>0&&m.position.y>groundAt(m.position.x,m.position.z))continue;
-   bolts.splice(i,1);spent.push(m);m.visible=false;
+   if(hit||b.life>0)arts.burst(b);
+   bolts.splice(i,1);arts.release(m);
    if(hit&&T>grace&&(!(b.source===2||b.source>=5)||!inTown(p.pos))){
     p.hit=.3;
     lastBattle=redAt=T;hp=max(0,hp-b.amount);grace=T+.42;
@@ -7860,16 +8352,14 @@ const encounters=(()=>{
  }
  function draw(p){
   const live=active();
+  arts.aftermath(live);
   for(const b of bolts){
    b.mesh.visible=live;
-   if(live&&b.source===8){
-    const p=b.mesh.position;
-    thunder.arc([p,p.clone().addScaledVector(b.dir,-54)],.41,8,Math.floor(T*18),1,0,4,5)
-   }
+   if(live)arts.fly(b)
   }
   for(const e of units){
    e.group.visible=live&&e.coverage.value>.002;
-   if(!e.group.visible){e.tag.hidden=true;continue}
+   if(!e.group.visible){arts.tell(e);e.tag.hidden=true;continue}
    const t=T-e.born,k=e.hp?1:clamp((e.dead-T)/.59);
    e.group.scale.setScalar(e.scale*max(.001,k));
    if(e.kind<6){
@@ -7878,8 +8368,11 @@ const encounters=(()=>{
    }
    // Projected size governs mesh detail, not the apparent size of the tag.
    const d=cam.position.distanceTo(e.point)/e.size;
-   const lod=e.kind===1?(d<5.2?0:d<17?1:2):(d<10?0:d<38?1:2);
+   let near=d;
+   if(e.kind>=5)for(const v of e.volumes)near=min(near,v.point.distanceTo(cam.position)/e.size);
+   const lod=e.kind===1?(d<5.2?0:d<17?1:2):e.kind>=5?(near<18?0:near<56?1:2):(d<10?0:d<38?1:2);
    e.animate(t+e.seed,e.wind,e.flash,lod);
+   arts.tell(e);
    const tagRange=e.kind>=5?705:e.kind===2?575:422;
    const opacity=ramp(.72,1,e.coverage.value)*(1-ramp(tagRange-124,tagRange,e.point.distanceTo(p.pos)));
    e.tag.style.opacity=opacity;
@@ -9476,10 +9969,33 @@ vec4 seaField(vec2 xz,float range){
  field.yz+=grad0*field.y+grad1*field.z;
  return field*exposure(home);
 }`;
+// Each concentric ring doubles the spacing. Before reaching its edge,
+// collapse alternate vertices onto the next grid so both rings share
+// exactly the same displaced positions, including during a snap.
+function seaGrid(){
+ const pos=[],uv=[],index=[],r=64;
+ for(let step=1;step<=128;step*=2){
+  const base=pos.length/3;
+  for(let z=-r;z<=r;z++)for(let x=-r;x<=r;x++){
+   pos.push(x*step,0,z*step);uv.push(step,0);
+   if(x===r||z===r||step>1&&x>=-32&&x<32&&z>=-32&&z<32)continue;
+   const a=base+(z+r)*(2*r+1)+x+r,b=a+2*r+1;
+   index.push(a,b,b+1,a,b+1,a+1)
+  }
+ }
+ return geo(pos,index,null,uv)
+}
 const oceanVertex=`
 uniform float ocean,time;
 ${waveGL}
 void displace(inout vec3 pos,inout vec3 norm){
+ float cell=uv.x;
+ vec2 origin=floor(cameraPosition.xz/cell)*cell;
+ vec2 point=origin+position.xz;
+ vec2 offset=abs(point-cameraPosition.xz)/cell;
+ float join=smoothstep(43.,61.,max(offset.x,offset.y));
+ vec2 coarse=floor(point/(2.*cell))*(2.*cell);
+ pos.xz=mix(point,coarse,join);
  vec4 field=seaField(pos.xz,length(pos.xz-cameraPosition.xz));
  pos.y+=field.x;
  norm=vec3(-field.y,1.,-field.z);
@@ -9574,6 +10090,7 @@ function buildSea(){
  const shoreMat=shader(landVS,commonFS+noiseGL+mineralGL+dischargeGL+`
  uniform sampler2D rockMap;
  void main(){
+  if(cameraPosition.y<0.&&w.y<0.)discard;
   vec3 normal=normalize(n);
   float sun=max(0.,dot(normal,normalize(vec3(.53,.66,-.71))));
   float grain=fb(w.xz*.16+w.y*.058),blade=noise(w.xz*2.1);
@@ -9589,7 +10106,7 @@ function buildSea(){
   c*=mix(vec3(1.),vec3(.31,.48,.77),night);
   c+=spill(w.xz,blade);
   gl_FragColor=vec4(mix(c,haze,smoothstep(185.,3390.,distance(w,cameraPosition))),1.);
- }`,{rockMap:wallMap,discharge:dischargeU,heightMap:{value:oceanFloor},biomes:biomeU});
+ }`,{pilot:pilotU,rockMap:wallMap,discharge:dischargeU,heightMap:{value:oceanFloor},biomes:biomeU});
  terrainCells(shoreMat,(x,z)=>islands.some(o=>hypot(localAxis(x-o.x),localAxis(z-o.z))<o.r*1.4+340));
  for(const {x,z,r,h,seed} of islands){
   const g=site(x,0,z),b=new Batch(),pines=new Batch();
@@ -10139,6 +10656,8 @@ function cameraPose(p){
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
  cam.fov=field+min(cast.fov,5)+cinema.fov;
+ // Keep depth precision along distant coastlines, even when diving.
+ cam.near=close?.06:.42;
  cam.updateProjectionMatrix();cam.updateMatrixWorld();
  // Fast flight can overtake the long tail of the last volley. Keep the
  // ring just behind the shoulders while clearing the space up to the lens.

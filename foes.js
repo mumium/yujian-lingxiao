@@ -291,7 +291,7 @@ function starWhale(){
  const tell=mesh(muzzle,ballGeo,breathCore(0x7ee9ff));
  const volumes=[[181,37,0],[129,59,2],[75,64,1],[19,52,2],[-33,41,7],
   [-78,28,10],[-114,21,12],[-147,15,16],[-175,13,18],[-201,11,20],[-224,10,22]]
-  .map(([offset,size,up])=>({offset,size,up,point:V()}));
+  .map(([offset,size,up])=>({offset,size:size*whaleSpan,up,point:V()}));
  const align=new G.Quaternion(),spin=new G.Quaternion(),temp=new G.Matrix4(),origin=V(),rollAxis=V(0,0,1);
  return {group,muzzle,volumes,swimAt(t,axis,bank){
    align.setFromRotationMatrix(temp.lookAt(axis,origin,UP));
@@ -299,7 +299,7 @@ function starWhale(){
    for(const v of volumes){
     const s=clamp((95-v.offset)/310,0,1.23),a=t*1.16-s*4.17;
     v.point.set(13.2*s*s*sin(a*.881+.44),v.up+32.8*s*s*sin(a),v.offset);
-    v.point.applyQuaternion(align).add(group.position)
+    v.point.multiplyScalar(whaleSpan).applyQuaternion(align).add(group.position)
    }
   },animate(t,wind,flash,lod=0){
    detail(lod);

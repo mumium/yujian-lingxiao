@@ -89,7 +89,7 @@ function posePlumage(p,t){
 // Two-bone reach, solved in chest space. The wrist specifies the end
 // of the sleeve, the pole steers the elbow and the palm has its own aim.
 // No mesh is scaled when a casting hand approaches full extension.
-const swordPose={t:-1,hand:0,seal:0,lift:0,slice:0,wind:0,lean:0,trail:0,glide:0};
+const swordPose={t:-1,hand:0,seal:0,lift:0,slice:0,wind:0,lean:0,trail:0,glide:0,turn:0,climb:0,drive:0,brake:0,speed:0};
 function attitude(p,t){
  const m=swordPose,g=swordArts.gesture;
  const dt=t-m.t,cut=m.t<0||dt<0||t===0;
@@ -102,6 +102,13 @@ function attitude(p,t){
  lag('wind',clamp(.43*p.coast+.58*p.boost+.17*p.spread+.41*p.warp),5.71);
  lag('glide',clamp(.68*p.coast+1.14*p.spread+.52*p.boost+p.warp),5.4);
  lag('lean',p.bank,6.31);lag('trail',m.lean,4.51);
+ // Head and leading hand anticipate the shoulders. Sleeves, hips and
+ // cloth follow at different rates, and braking briefly shifts weight back.
+ lag('turn',clamp(-1.58*p.bank,-1,1),11);
+ lag('climb',clamp(p.tilt*1.13,-1,1)*p.coast,5.1);
+ lag('drive',p.boost*p.coast,4.9);
+ lag('speed',p.coast,2.85);
+ lag('brake',clamp((m.speed-p.coast)*2.65),10);
  return m
 }
 function reach(i,p,t,g){
@@ -126,6 +133,15 @@ function reach(i,p,t,g){
  const rest=1-g.glide;
  const cross=clamp(max(seal,lift,hand,slice));
  const arc=sin(Math.PI*cross);
+ const inner=max(0,g.turn*s),outer=max(0,-g.turn*s);
+ const dip=max(0,-g.climb),rise=max(0,g.climb);
+ // The inside arm draws across the ribs, the outside arm counterbalances.
+ key(g.drive,s*(.32+.063*f),.12+.02*s,.486+.055*f,-.84,-s*.21,s*.16);
+ key(dip,s*.516,.28,.37,-.38,-s*.44,.43*s);
+ key(rise,s*.39,.028,.239,-.27,-s*.19,.08*s);
+ key(g.brake,s*.504,.217,-.21,.42,-s*.53,.36*s);
+ key(inner,s*.264,.142+.052*f,-.281,.69,-s*.52,s*.42,-1,.48,s*.82);
+ key(outer,s*(.64-.04*f),.366+.043*f+.031*sin(q),.206+.103*b,-.36,-s*.28,s*.81,-.41,.53,s);
  if(i){
   key(rest,.231+.008*sin(q),-.087+.006*cos(q),-.187+.012*sin(q*.64),.284,-.269,-.036,-.57,1,.23);
   key(seal,.034,.283,-.339,2.83,-.78,.14,-.87,.13,.56);
@@ -167,29 +183,48 @@ function pose(p,t){
  flight.rotateZ(p.bank+p.roll);
  swordRig.position.y=.012*sin(t*2.33);
  body.position.y=p.spread*.235+swordRig.position.y;
- body.rotation.x=-.12*p.spread;
+ const g=attitude(p,t);
+ const turn=g.turn,drive=g.drive,brake=g.brake,wing=p.spread;
+ const beat=sin(p.wingBeat-.82),tilt=abs(turn);
+ const free=1-max(g.seal,g.hand,g.lift,g.slice);
+ body.position.y+=wing*(.029*beat+.017*sin(t*2.68))-.019*tilt*(1-wing);
+ body.rotation.x=wing*(-.12-.104*drive+.032*beat+.058*brake);
+ body.rotation.z=wing*(-.093*turn+.021*sin(t*1.61));
+ body.position.x=wing*.084*turn;
+ body.rotation.y=wing*(.071*turn+.036*sin(t*1.92));
  torso.rotation.x=-.053-.198*p.boost-.13*p.spread+.013*sin(t*2.48);
  torso.rotation.z=(.027+.012*sin(t*1.73))*(1-p.spread)-.06*p.bank;
- const g=attitude(p,t);
  const {hand,lift,seal,slice}=g;
+ torso.rotation.x+=free*(.16*brake-.118*tilt-.073*drive+.061*g.climb-.041*p.coast);
+ torso.rotation.z+=free*(-.219*turn+.09*g.trail+.018*sin(t*2.14));
  torso.rotation.y=.311*(1-p.spread)+p.bank*.31+.166*hand-.62*lift+.45*slice+.035*sin(t*1.73);
  torso.rotation.x+=.17*lift-.27*slice;
+ torso.rotation.y+=free*(-.174*turn+.072*drive+.043*sin(t*1.42)*p.coast);
  head.rotation.x=-torso.rotation.x*.53-.063+.017*sin(t*1.7)+.068*lift-.087*slice;
  head.rotation.z=-.64*torso.rotation.z-.043*p.bank+.014*sin(t*1.15);
- head.rotation.y=-torso.rotation.y*.88-p.lookSide;
+ head.rotation.y=-torso.rotation.y*.88-p.lookSide-.327*turn*free;
+ head.rotation.z+=.175*turn*free;
+ head.rotation.x+=.048*g.climb-.051*brake;
  swordRig.scale.setScalar(max(.001,1-p.spread));swordRig.visible=p.spread<.99;
  for(let i=0;i<2;i++){
   let s=i*2-1;
   reach(i,p,t,g);
-  legs[i].rotation.x=(-.37+s*.153)*p.spread;
-  legs[i].rotation.z=s*.018*p.spread;
+  // Keep both soles planted in sword mode. In wing mode the right knee
+  // leads while the left heel tucks up and trails the downstroke.
+  const step=sin(p.wingBeat-.97+i*.74);
+  const bend=wing*(i?.39+.09*drive+.048*step:.752+.075*drive+.068*step);
+  legs[i].rotation.x=wing*((i?.282:-.158)-.198*drive+.067*g.climb+.044*step+s*.076*turn);
+  legs[i].rotation.z=wing*(s*(.087+.017*step)-.058*turn);
+  legs[i].rotation.y=wing*(s*.054-.092*turn);
+  knees[i].flex.value=bend;knees[i].knee.rotation.x=-bend;
   let {shoulder,elbow}=wings[i];
   shoulder.visible=p.spread>.02;
   if(!shoulder.visible)continue;
   const w=p.wingBeat,spread=p.spread,force=p.wingEffort,stroke=1+.22*force;
   shoulder.scale.set(s*spread,spread,spread);
   shoulder.rotation.z=s*(.165*stroke*sin(w)-.12+.097*force)+p.bank*.24;
-  shoulder.rotation.y=-s*((1-spread)*1.45+.152*force+.086*stroke*cos(w));
+  shoulder.rotation.y=-s*((1-spread)*1.45+.152*force+.086*stroke*cos(w)+.108*max(0,s*turn));
+  shoulder.rotation.x=.064*turn*s-.048*g.climb;
   elbow.rotation.z=.194*stroke*sin(w-.86)-.094;
   elbow.rotation.y=-.154*force+.126*stroke*sin(w-.28);
  }

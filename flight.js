@@ -270,6 +270,8 @@ function cameraPose(p){
  cam.rotateZ(.14*p.bank+.036*sin(p.roll)+cinema.roll+.38*cast.kick);
  cam.rotateX(cast.elevation-cast.kick+cinema.pitch);
  cam.fov=field+min(cast.fov,5)+cinema.fov;
+ // Keep depth precision along distant coastlines, even when diving.
+ cam.near=close?.06:.42;
  cam.updateProjectionMatrix();cam.updateMatrixWorld();
  // Fast flight can overtake the long tail of the last volley. Keep the
  // ring just behind the shoulders while clearing the space up to the lens.
