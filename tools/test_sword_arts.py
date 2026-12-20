@@ -121,13 +121,13 @@ def run(page):
     page.mouse.move(408,284)
     page.mouse.down()
     js("tick(1.18)")
-    assert js("player.distance>170 && player.speed>125 && a.casts[0].serial>18")
+    assert js("player.distance>118 && player.speed>91 && a.casts[0].serial>18")
     key.up("w")
     key.down("d")
     key.press("e")
     js("tick(.9)")
-    assert js("""player.wing && player.speed>150 && a.casts.length===1 &&
-        a.casts[0].shots.at(-1).drift.length()>150 && a.casts[0].serial>40""")
+    assert js("""player.wing && player.speed>110 && a.casts.length===1 &&
+        a.casts[0].shots.at(-1).drift.length()>110 && a.casts[0].serial>40""")
     page.mouse.up()
     key.up("d")
     key.up("Shift")
@@ -135,7 +135,7 @@ def run(page):
     key.down("j")
     key.down("s")
     js("tick(1.4)")
-    assert js("player.speed>60 && a.casts[0].shots.at(-1).drift.length()>60")
+    assert js("player.speed>43 && a.casts[0].shots.at(-1).drift.length()>43")
     key.up("j")
     key.up("s")
     js("tick(3)")
@@ -357,7 +357,7 @@ def run(page):
 
     # The formation stays in the world. Retreating and looking away should
     # neither fast-forward the sequence nor pull the camera off its heading.
-    js("startCase(2,true);player.wing=true;player.spread=1;player.boost=1")
+    js("$('pace').value=100;$('pace').oninput();startCase(2,true);player.wing=true;player.spread=1;player.boost=1")
     key.down("s")
     key.down("Shift")
     js("tick(.53,false)")
@@ -367,7 +367,7 @@ def run(page):
     assert js("Math.abs(a.casts[0].phase-2.59/1.3)<.001 && a.crystals.length===3 && player.pos.distanceTo(fixedPoint)>780")
     key.up("s")
     key.up("Shift")
-    js("orbit.yaw+=Math.PI;tick(.5)")
+    js("$('pace').value=70;$('pace').oninput();orbit.yaw+=Math.PI;tick(.5)")
     assert js("a.casts[0].point.equals(fixedPoint) && shoulderView() && !a.gesture.elevation")
     js("tick(1.16)")
     assert js("!a.crystals.length && a.impacts.some(i=>i.array && i.point.equals(fixedPoint))")

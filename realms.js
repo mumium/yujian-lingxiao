@@ -15,18 +15,18 @@ function wrapWorld(pos){
   g.position.z=o.z+PERIOD*Math.round((pos.z-o.z)/PERIOD);
   const dx=g.position.x-pos.x,dz=g.position.z-pos.z;
   const d2=dx*dx+dz*dz,land=g.userData.land;
-  g.visible=d2<(land?4170*4170:2360*2360);
-  if(land&&g.visible)land.geometry=d2<1160*1160?terrainNear:terrainFar
+  g.visible=d2<(land?4710*4710:3240*3240);
+  if(land&&g.visible)land.geometry=d2<1390*1390?terrainNear:d2<2740*2740?terrainMiddle:terrainFar
  }
  updateLevels(pos,false)
 }
 function updateLevels(pos,reflectionPass){
  for(let a of lods){
-  let dist=a.g.position.distanceToSquared(pos)/(1.44*Math.max(.66,quality));
+  let dist=a.g.position.distanceToSquared(pos)/(1.94*Math.max(.66,quality));
   a.near.visible=!reflectionPass && dist<a.radius*a.radius;
   a.far.visible=!a.near.visible
  }
- for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.44
+ for(const a of finer)a.mesh.visible=!reflectionPass&&a.g.position.distanceToSquared(pos)<a.radius*a.radius*1.85
 }
 const cliff=shader(commonVS,commonFS+noiseGL+mineralGL+`
 uniform sampler2D stone;
@@ -394,7 +394,7 @@ const vapor=shader(commonVS,commonFS+noiseGL+`
   vec3 col=mix(vec3(.50,.63,.71),vec3(1.,.90,.72),smoothstep(.24,.9,.47+.37*n.y+.54*(f-.5)));
   col+=.17*smoothstep(.59,.78,f);
   col*=mix(vec3(1.),vec3(.47,.61,.96),night);
-  gl_FragColor=vec4(mix(col,haze,mist()),alpha*.22*smoothstep(.03,.48,rim)*smoothstep(0.,28.,dist)*(1.-mist()));
+  gl_FragColor=vec4(mix(col,haze,mist()),alpha*.09*smoothstep(.03,.48,rim)*smoothstep(0.,28.,dist)*(1.-mist()));
  }`,{},{transparent:true,depthWrite:false,side:G.DoubleSide,forceSinglePass:true});
 function cloudBank(x,y,z,s,k){
  let g=site(x,y,z,air),b=new Batch();

@@ -47,6 +47,10 @@ def run(page):
         return q.x<-.12 && q.x>-.46 && Math.abs(q.y)<.6 && Math.abs(q.z)<1
     }""")
     assert js("onShoulder()")
+    assert js("flightPace===.70 && cam.position.distanceTo(player.pos)>9")
+    for pace in [40,100,70]:
+        assert js("""v=>{const el=$('pace');el.value=v;el.dispatchEvent(new Event('input'));
+            return flightPace===v/100 && localStorage.getItem('lingxiao.pace')===String(v)}""",pace)
     original = js("poseInfo()")
     js("tick(5)")
     assert js("poseInfo()") == original and original[:4]==[0,36,208,0]
@@ -75,7 +79,7 @@ def run(page):
           const v=player.pos.clone().sub(start),want=intent.clone().multiplyScalar(z).addScaledVector(across,x);
           return [v.length(),v.angleTo(want)]
         }""",[x,z])
-        assert 27<delta<40 and error<.00005,(name,delta,error)
+        assert 18<delta<25 and error<.00005,(name,delta,error)
         still=js("player.pos.toArray()")
         js("tick(1.5)")
         assert js("player.pos.toArray()") == still
@@ -168,11 +172,11 @@ def run(page):
         js("z=>{fresh();orbit.range=z;tick(.04)}",zoom)
         key.press("Space")
         js("tick(.155)")
-        assert js("cam.position.distanceTo(player.pos)>7 && cam.position.distanceTo(player.pos)<14")
+        assert js("cam.position.distanceTo(player.pos)>10 && cam.position.distanceTo(player.pos)<20")
         js("tick(1.19)")
         assert js("orbit.range")==zoom
         assert js("onShoulder()")
-        assert js("Math.abs(cam.position.z-player.pos.z-7.67*orbit.range)<.01")
+        assert js("Math.abs(cam.position.z-player.pos.z-11.25*orbit.range)<.01")
     print("Camera zoom restoration after both wide and close leaps passed")
     js("fresh(1,false);setView(Math.PI*.5,0);tick(.1);mark()")
     key.press("Space")

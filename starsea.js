@@ -81,7 +81,7 @@ function seaFrame(p){
  sandU.value=0;
  flurry.visible=false;
  for(const m of fieldMeshes)m.visible=false;
- scene.fog.color.set(p.night?0x4269a6:0x9fcddc);scene.fog.far=2540;
+ scene.fog.color.set(p.night?0x4269a6:0x9fcddc);scene.fog.far=3140;
  haze.value.copy(scene.fog.color).convertLinearToSRGB();
  for(const {hull,phase} of junks){
   const {x,z}=hull.parent.position,a=hull.parent.rotation.y;

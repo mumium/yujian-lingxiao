@@ -120,7 +120,7 @@ function step(dt){
  const amount=min(1,axes.length());
  p.hover=amount<.001||moveIntent.lengthSq()<.000001;
  const fast=!p.hover&&(keys.ShiftLeft||keys.ShiftRight||boostHeld);
- p.boost=chase(p.boost,fast?1:0,fast?5.9:10);
+ p.boost=chase(p.boost,fast?1:0,fast?3.8:7);
  p.spread=chase(p.spread,p.wing?1:0,7.8);
  // Integrate the beat instead of multiplying elapsed time by the current
  // speed. Switching boost never moves the wings to a different stroke.
@@ -136,7 +136,7 @@ function step(dt){
   const descent=clamp(-p.motion.y);
   p.dive=chase(p.dive,descent,3.5);
   const targetSpeed=(p.wing?64:46.67)+p.boost*(p.wing?104:88)+24*clamp(p.extra)+p.dive*53;
-  p.speed=chase(p.speed,amount*targetSpeed,11.2);
+  p.speed=chase(p.speed,amount*targetSpeed*flightPace,8.8);
   p.pos.addScaledVector(p.motion,p.speed*dt);
   p.pos.y=clamp(p.pos.y,groundAt(p.pos.x,p.pos.z)+.65,FLIGHT_CEILING);
   avoidTerrain(p.pos);
@@ -252,14 +252,14 @@ function cameraPose(p){
  // Temporarily frame the cut for the shockwave. Keep the player's wheel
  // setting, including any new zoom input during the recoil.
  const range=p.warp?mix(clamp(orbit.range,.86,1.16),orbit.range,ramp(.27,.74,rift.age(p))):orbit.range;
- const d=(6.25+.63*p.boost+1.42*p.spread)*range*max(1,1.05/a)*cinema.distance;
+ const d=(close?6.25+.63*p.boost+1.42*p.spread:9.1+1.1*p.boost+2.15*p.spread)*range*max(1,1.05/a)*cinema.distance;
  // A fixed shoulder line in the camera's horizontal frame, independent
  // of banking, attack direction, and the rider's movement or facing.
  const baseFov=close?mix(39,46,ramp(.12,.43,range)):clamp(360/Math.PI*Math.atan(.51/cam.aspect),57,96);
- const field=baseFov+15*p.boost+5*p.dive+6*p.hit;
+ const field=baseFov+11*p.boost+3.6*p.dive+6*p.hit;
  const halfWidth=d*Math.tan(field*Math.PI/360)*cam.aspect;
- const shoulder=min(d*.38,halfWidth*(close?min(.18,.108/max(.6,cam.aspect)+.073*ramp(.1,.22,range)):.31-.063*p.spread));
- const height=d*(close?.007:.14);
+ const shoulder=min(d*.38,halfWidth*(close?min(.18,.108/max(.6,cam.aspect)+.073*ramp(.1,.22,range)):.254-.048*p.spread));
+ const height=d*(close?.007:.142);
  cam.position.copy(center).addScaledVector(f,-d).addScaledVector(u,height+cinema.lift).addScaledVector(r,cinema.sway+shoulder);
  if(clearCameraArm(center)){
   cam.up.copy(UP);

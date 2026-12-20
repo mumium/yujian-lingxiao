@@ -36,6 +36,8 @@
  const foe=kind=>encounters.units.find(e=>e.kind===kind&&e.hp);
  const target=()=>encounters.units.find(e=>e.kind<5&&e.hp&&!e.blocked);
  function start(id){
+  // The three timed routes were staged at full cruising speed.
+  flightPace=1;
   window.clearance={contacts:0,arm:0};last=-1;log=window.journeyLog=[];seed=674;
   if(id==='across'){
    player.pos.y=4.6;portrait();orbit.range=.105;setView(Math.PI-.56,.009)

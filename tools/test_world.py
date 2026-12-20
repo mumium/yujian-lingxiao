@@ -74,6 +74,21 @@ def run(page):
     }""")
     assert js("visiblePlate()")
     print("Name entry, IME, input isolation, rename, text-only display and persistence passed")
+    layers=js("""()=>{
+      const grids=new Set(sites.filter(g=>g.visible&&g.userData.land).map(g=>g.userData.land.geometry));
+      if(![terrainNear,terrainMiddle,terrainFar].every(g=>grids.has(g)))return [];
+      const out=buffer(128,128),data=new Uint8Array(128*128*4);
+      const sample=new G.ShaderMaterial({uniforms:atmosphere.uniforms,vertexShader:stageVS,
+        fragmentShader:`varying vec2 coord;uniform sampler2D nearDepth,farDepth,airLayer;
+        void main(){gl_FragColor=vec4(texture2D(nearDepth,coord).r,
+           texture2D(farDepth,coord).r,texture2D(airLayer,coord).a,1.);}`});
+      screenQuad.material=sample;renderer.setRenderTarget(out);renderer.render(screen,screenCam);
+      renderer.readRenderTargetPixels(out,0,0,128,128,data);
+      renderer.setRenderTarget(null);screenQuad.material=finalGrade;sample.dispose();out.dispose();
+      return [0,1,2].map(c=>{const v=data.filter((x,i)=>i%4===c);return Math.max(...v)-Math.min(...v)})
+    }""")
+    assert len(layers)==3 and min(layers)>8,layers
+    print("Three terrain grids, near/far shadow depth and volumetric opacity passed",layers)
     for zone in range(1,6):
         key.press(str(zone))
         js("run(.1)")
@@ -86,10 +101,10 @@ def run(page):
             assert js("groundAt(1640,-1790)===0 && groundAt(1640,-1250)>15")
     key.down("w")
     key.down("Shift")
-    js("run(4.6)")
+    js("run(6.65)")
     key.up("w")
     key.up("Shift")
-    assert js("player.pos.z<-1790 && player.speed>125 && visiblePlate()")
+    assert js("player.pos.z<-1790 && player.speed>91 && player.speed<96 && visiblePlate()")
     key.press("2")
     key.press("e")
     key.press("l")
@@ -149,7 +164,7 @@ def run(page):
     js("window.seaCount=sites.length;window.tideBefore=seaHeight(0,770);window.pitchBefore=junks[0].hull.rotation.x")
     key.down("w")
     key.down("Shift")
-    js("run(3.7)")
+    js("run(5.35)")
     key.up("w")
     key.up("Shift")
     assert js("Math.abs(seaHeight(0,770)-tideBefore)>.01 && junks[0].hull.rotation.x!==pitchBefore && player.pos.z<310 && visiblePlate()")

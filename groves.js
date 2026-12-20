@@ -58,7 +58,7 @@ const forest=(()=>{
     tint+=vec3(.122,.077,.022)*forward*forward;
     if(twig.x>.5&&twig.y>.5)tint*=vec3(.69,.92,.912);
    }else tint=c;
-   fog=smoothstep(83.,1820.,dist);
+   fog=smoothstep(175.,2640.,dist);
    gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
   }`,`
   varying vec3 tint,twig;varying float fog,nearEye;uniform sampler2D boughs;
@@ -98,7 +98,7 @@ const forest=(()=>{
    bed.numbers[plant.name]=(bed.numbers[plant.name]||0)+1
   }
  }
- function prepare(camera,reflection=false){
+ function prepare(camera,reflection=false,shadow=false){
   const bed=cells.get(sites);
   for(const m of pools){m.count=0;m.visible=false}
   if(!bed)return;
@@ -122,8 +122,9 @@ const forest=(()=>{
    const x=o.x+t.x,y=o.y+t.y,z=o.z+t.z;
    bounds.center.set(x,y+.49*h,z);bounds.radius=.974*h;
    if(!frustum.intersectsSphere(bounds))continue;
-   const range=bounds.center.distanceTo(camera.position);
-   if(range>min(2020.,490.+h*56.))continue;
+   // A shadow caster may be outside the eye frustum. Select LOD by viewer distance.
+   const range=bounds.center.distanceTo(shadow?cam.position:camera.position);
+   if(range>min(2530.,622.+h*70.))continue;
    const dist=range/(h*ratio);
    const level=reflection?2:dist<2.38?0:dist<7.3?1:2;
    const m=bed.pools[t.name][level];

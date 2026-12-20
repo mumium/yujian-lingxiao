@@ -35,7 +35,7 @@ function ui(p){
  $('speed').textContent=p.warp?'∞':Math.round(p.speed*3.6);
  $('alt').textContent=Math.round(p.pos.y-groundAt(p.pos.x,p.pos.z));$('dist').textContent=(p.distance/1000).toFixed(2);
  $('mode').textContent=p.warp?'跃迁':p.hover?'悬停':p.wing?'风雷翅':'御剑';
- $('gauge').style.width=(p.warp?100:clamp(p.speed/180)*100)+'%';
+ $('gauge').style.width=(p.warp?100:clamp(p.speed/(180*flightPace))*100)+'%';
  $('cool').textContent=p.cd>0?Math.ceil(p.cd):''; 
  $('boost').classList.toggle('on',p.boost>.35);
  const crystals=swordArts.crystals,trial=crystals.length>0;
@@ -45,7 +45,7 @@ function ui(p){
 function draw(dt){
  clockU.value=T;thunder.clear();
  mixScore(player);landFrame(player);swordArts.draw(player);pose(player,T);cameraPose(player);encounters.draw(player);flow(player,T,dt);thunder.end();particles(player,T,dt);
- rushU.value=clamp(player.boost*.81+player.hit*.34+player.dive*.44+rift.camera.warp*.68);
+ rushU.value=clamp(player.boost*.59+player.hit*.34+player.dive*.32+rift.camera.warp*.68);
  renderWorld();ui(player)
 }
 function frame(now){

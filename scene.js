@@ -12,7 +12,7 @@ if(location.protocol==='file:')G.DefaultLoadingManager.onProgress=(_,done,total)
 };
 renderer.autoClear=true;
 const scene=new G.Scene(),cam=new G.PerspectiveCamera(60,1,.06,8000);
-scene.fog=new G.Fog(0xffedce,195,2540);
+scene.fog=new G.Fog(0xffedce,246,3140);
 const hemi=new G.HemisphereLight(0xe1f5ff,0x6eb9cb,1.78),sun=new G.DirectionalLight(0xffdb9c,3.12),rim=new G.DirectionalLight(0xb9efff,1.05);
 sun.position.set(.43,.57,-.82);rim.position.set(-.4,.45,.8);scene.add(hemi,sun,rim);
 const root=(parent,x=0,y=0,z=0)=>{let g=new G.Group();parent.add(g);g.position.set(x,y,z);return g};
@@ -171,7 +171,7 @@ void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*
 const commonFS=`
 varying vec3 w,n; varying vec2 st;
 uniform float time,night,rush;uniform vec3 haze;
-float mist(){return smoothstep(145.,2240.,length(cameraPosition-w));}
+float mist(){return smoothstep(275.,3020.,length(cameraPosition-w));}
 `;
 const reflection=new G.WebGLRenderTarget(768,432,{depthBuffer:true});
 const mirror=cam.clone();let reflectionFrame=0;
@@ -409,7 +409,7 @@ async function weather(){
   col*=1.-.29*exp(-.36*dot(tail,tail)-pilot.y*.19);
   col+=spill(p,s+q*1.8);
   // The last terrain tiles blend into the same atmosphere as open water.
-  gl_FragColor=vec4(mix(col,haze,smoothstep(1220.,3550.,d)),1.);
+  gl_FragColor=vec4(mix(col,haze,smoothstep(1520.,4200.,d)),1.);
  }`,{ocean:oceanU,reef:reefU,discharge:dischargeU,strikes:swordWaves.data,strikeCount:swordWaves.count,pilot:{value:V()},course:{value:V()},intensity:{value:0},env:{value:reflection.texture},res:{value:new G.Vector2(1,1)}},{side:G.DoubleSide}));
  lake.userData.waves=water;
  lake.geometry=lake.userData.flat=new G.PlaneGeometry(8800,8800).rotateX(-Math.PI/2);
@@ -437,8 +437,8 @@ function renderWorld(){
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror);renderer.setRenderTarget(null);
   updateLevels(player.pos,false);lake.visible=dynamic.visible=true;rift.setMirroring(false);sky.position.copy(cam.position)
  }
- forest.prepare(cam);portraitLight.draw();
- renderer.setRenderTarget(mainTarget);renderer.render(scene,cam);postProcess()
+ portraitLight.draw();atmosphere.cast();forest.prepare(cam);
+ renderer.setRenderTarget(mainTarget);renderer.render(scene,cam);atmosphere.integrate();postProcess()
 }
 
 const craftMap={value:null},wallMap={value:null};
@@ -542,12 +542,14 @@ function gradeRealm(p,snow=0,west=0,sand=0){
  else look.copy(palettes[0]).lerp(palettes[3],meadow).lerp(palettes[1],west).lerp(palettes[2],snow).lerp(palettes[4],sand);
  skyGradeU.value.set(west,snow,meadow*(1-west)*(1-snow)*(1-sand)*(1-oceanU.value))
 }
-const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
+const atmosphere=createAtmosphere();
+const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{...atmosphere.uniforms,palette:paletteU,focusRange,backgroundLayer:{value:backdrop.texture},jump:lensU,quality:{value:1},pixel:{value:new G.Vector2()},depthScene:{value:mainTarget.depthTexture},img:{value:mainTarget.texture},bloom:{value:bloomA.texture},rush:rushU,night:nightU},fragmentShader:`
  varying vec2 coord;
  uniform sampler2D img,bloom;uniform vec4 palette;
  uniform float rush,night,focusRange;uniform vec3 jump;uniform sampler2D backgroundLayer;
  uniform sampler2D depthScene;uniform vec2 pixel;uniform float quality;
  float getZ(vec2 q){return .06/(1.0000075-texture2D(depthScene,q).r);}
+`+atmosphere.glsl+`
  void main(){
   vec2 v=coord-.5;
   float r=length(v);
@@ -604,16 +606,7 @@ const finalGrade=new G.ShaderMaterial({vertexShader:stageVS,uniforms:{palette:pa
    dof=smoothstep(focusRange+.52,focusRange+2.,z)*smoothstep(.09,.97,bg.a);
    color=mix(color,bg.rgb,dof);
   }
-  float shade=0.;
-  if(z<470.&&quality>.69&&dof<.46){
-   for(int i=1;i<=14;i++){
-    float j=float(i);float a=j*2.39996;
-    vec2 occ=uv+vec2(.63*cos(a),sin(a))*(.0014+j*.00125);
-    float k=(z-getZ(occ))/z;
-    shade+=smoothstep(.002,.028,k)*(1.-smoothstep(.045,.165,k));
-   }
-  }
-  color*=1.-shade*.047;
+  color=illuminate(uv,z,color,dof);
   vec3 halo=texture2D(bloom,uv).rgb;
   color+=halo*(.52+.26*rush+.16*night)*(1.-.56*dof);
   color=pow(max(color,vec3(0.)),vec3(.45));

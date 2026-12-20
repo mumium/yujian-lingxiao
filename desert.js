@@ -65,7 +65,7 @@ function desertAir(p){
  const a=desertWeight(p.pos.x,p.pos.z);
  sandU.value=a;
  scene.fog.color.set(p.night?0x5a7aca:0xd3d2c1).lerp(desertHaze.set(p.night?0x796ba0:0xf5bc81),a);
- scene.fog.far=2540-555*a;
+ scene.fog.far=3140-690*a;
  haze.value.copy(scene.fog.color).convertLinearToSRGB()
 }
 

@@ -92,7 +92,7 @@ const landVS=`
   n=normalize(vec3(texture2D(heightMap,uvh-d).r-texture2D(heightMap,uvh+d).r,
     12.,texture2D(heightMap,uvh-d.yx).r-texture2D(heightMap,uvh+d.yx).r));
   st=texture2D(biomes,(w.xz+4812.)/9600.).rg;
-  float farEdge=smoothstep(3040.,3660.,distance(w.xz,cameraPosition.xz));
+  float farEdge=smoothstep(3650.,4360.,distance(w.xz,cameraPosition.xz));
   w.y=mix(h,min(h,-2.),farEdge);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
  }`;
@@ -162,7 +162,7 @@ const landMat=shader(landVS,commonFS+noiseGL+mineralGL+floralGL+desertGL+dischar
   vec3 airLight=mix(haze,haze*vec3(.75,.9,1.07),smoothstep(70.,370.,w.y));
   col+=spill(p,grain2)*.63;
   col=mix(col,airLight,min(.78+.13*night,fog));
-  gl_FragColor=vec4(mix(col,haze,smoothstep(2580.,3660.,dist)),1.);
+  gl_FragColor=vec4(mix(col,haze,smoothstep(3080.,4360.,dist)),1.);
  }`,{discharge:dischargeU,cliffTex:wallMap,pilot:pilotU,heightMap:elevU,biomes:biomeU});
 function makeLand(){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)heights[j*N+i]=elevation((i-N/2)*spacing,(j-N/2)*spacing);
@@ -222,27 +222,27 @@ function outerRanges(){
   cloudBank(x,y+115,z,293+82*rng(813+i),i+805);
  }
 }
-// Only two grids are kept in GPU memory for the entire landscape. Every
+// Only three grids are kept in GPU memory for the entire landscape. Every
 // fourth sample suffices in the distance, except along the shared edges.
-function patchGrid(coarse){
+function patchGrid(stride){
  const grid=surface(80,80,(u,v)=>[(u-.5)*480,0,(.5-v)*480]);
- if(coarse){
+ if(stride>1){
   const idx=[];
-  for(let y=0;y<80;y+=4)for(let x=0;x<80;x+=4){
-   const k=y*81+x,center=k+164;
+  for(let y=0;y<80;y+=stride)for(let x=0;x<80;x+=stride){
+   const k=y*81+x,center=k+41*stride;
    const side=(from,delta,border)=>{
-    const step=border?1:4;
-    for(let i=0;i<4;i+=step)idx.push(center,from+i*delta,from+(i+step)*delta)
+    const step=border?1:stride;
+    for(let i=0;i<stride;i+=step)idx.push(center,from+i*delta,from+(i+step)*delta)
    };
-   side(k,1,y===0);side(k+4,81,x===76);
-   side(k+328,-1,y===76);side(k+324,-81,x===0)
+   side(k,1,y===0);side(k+stride,81,x+stride===80);
+   side(k+82*stride,-1,y+stride===80);side(k+81*stride,-81,x===0)
   }
   grid.setIndex(idx)
  }
  grid.boundingSphere=new G.Sphere(V(0,402,0),600);
  return grid
 }
-const terrainNear=patchGrid(false),terrainFar=patchGrid(true);
+const terrainNear=patchGrid(1),terrainMiddle=patchGrid(2),terrainFar=patchGrid(4);
 function terrainCells(material,include){
  for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){
   const x=(i+.5)*480,z=(j+.5)*480;

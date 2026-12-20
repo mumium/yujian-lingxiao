@@ -7,7 +7,8 @@ function bindLevel(inputId,outputId,key,set){
  read();
  input.oninput=()=>{read();try{localStorage.setItem(key,input.value)}catch{}};
 }
-let steering,pitchSensitivity;
+let steering,pitchSensitivity,flightPace;
+bindLevel('pace','paceValue','lingxiao.pace',v=>flightPace=v);
 bindLevel('musicLevel','musicValue','lingxiao.music',setMusicLevel);
 bindLevel('sensitivity','senseValue','lingxiao.steering',v=>steering=v);
 bindLevel('pitchControl','pitchValue','lingxiao.pitch',v=>pitchSensitivity=v);
