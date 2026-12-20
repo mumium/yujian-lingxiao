@@ -83,22 +83,22 @@ function makeDaGeng(fx,kit){
  // A split begins in the main seal. The leading spark reaches the parent
  // blades just as their new row separates, even during an accelerated cast.
  function signal(c,t,above,court,j,power){
-  const {sat,side,near,r}=court,{R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
+  const {sat,side,far,r,disk}=court,{R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
   const i=j,dt=t-DA_GENG.waves[j];
   if(dt<-.209||dt>.26)return;
   {
    const step=ramp(-.209,.018,dt);
    const fade=power*ramp(-.209,-.131,dt)*(1-ramp(.04,.26,dt));
    const start=above.clone().addScaledVector(X,D*side*(.092+i*.018))
-    .addScaledVector(Z,D*(near?-.11:.093));
+    .addScaledVector(disk,D*(far?.11:-.11));
    const end=sat.clone().addScaledVector(Y,-r*.32);
-   const crest=(near?.125:.093)*D;
+   const crest=(far?.125:.093)*D;
    const sample=(u,offset=0)=>start.clone().lerp(end,u)
     .addScaledVector(Y,crest*4*u*(1-u))
-    .addScaledVector(Z,(near?-1:1)*D*.033*sin(Math.PI*u)+offset);
+    .addScaledVector(Z,(far?1:-1)*D*.033*sin(Math.PI*u)+offset);
    const lead=sample(step);
    const tail=curve(22,u=>sample(step*(1-u*.84)));
-   path(tail,D*.0046,near?gold:jade,.67*fade,taper);
+   path(tail,D*.0046,far?gold:jade,.67*fade,taper);
    path(tail,D*.0014,ivory,fade,taper);
    flash(lead,X,Y,D*.041*fade,ivory,fade);
    if(dt>-.129){
@@ -162,15 +162,15 @@ function makeDaGeng(fx,kit){
   centralWave(c,t,above);
   const courts=[];
   for(let j=0;j<4;j++){
-   // One fixed plane keeps both rows the same apparent width. Order is
-   // clockwise from upper left. Each seal receives just its own pulse.
-   const side=j===0||j===3?-1:1,near=j>=2;
+   // All five seal centres and rims share the canopy basis. From below,
+   // the nearer row projects above the farther one.
+   const side=j===0||j===3?-1:1,far=j>=2;
    const beat=DA_GENG.waves[j],enter=ramp(beat-.2,beat+.026,t);
    const power=enter*fade;
-   const sat=anchor.clone().addScaledVector(X,D*side*.406)
-    .addScaledVector(Y,D*(near?-.012:.291)).addScaledVector(Z,-.052*D);
-   const disk=radial(Z,Y,.83),r=D*.092;
-   courts.push({sat,disk,r,side,near});
+   const sat=above.clone().addScaledVector(X,D*side*.43)
+    .addScaledVector(plane,D*(far?.133:-.133));
+   const disk=plane,r=D*.075;
+   courts.push({sat,disk,r,side,far});
    if(power<.015)continue;
    seal(sat,X,disk,r*(.43+.57*enter),power,-t*1.21+j,false);
    signal(c,t,above,courts[j],j,power);
@@ -294,7 +294,7 @@ function makeDaGeng(fx,kit){
   const age=t-born,u=(t-launch)/travel;
   if(age<=0||u>1.21)return;
   const {R:X,U:Y,F:Z}=c.f,D=c.visualSpan;
-  const {r,side,near,sat,disk}=court;
+  const {r,side,far,sat,disk}=court;
   const arrive=ramp(0,.19,age),copy=row>0;
   const time=min(launch,t);
   const a=TAU*slot/18+side*.54*time+.32*seed.court;
@@ -347,7 +347,7 @@ function makeDaGeng(fx,kit){
    const p=max(0,q),b=p*p*(2-p),twist=lane+p*4.28;
    const height=sin(Math.PI*p);
    pos.lerpVectors(start,target,b);
-   const width=D*(near?.119:.151)*height;
+   const width=D*(far?.119:.151)*height;
    pos.addScaledVector(Y,width*(.81*sin(twist)-.38));
    pos.addScaledVector(X,width*cos(twist));
    pos.addScaledVector(Z,width*(.62*sin(twist+1.29)-.79));

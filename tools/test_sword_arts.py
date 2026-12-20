@@ -296,14 +296,19 @@ def run(page):
         assert js("a.crystals.length===3 && shoulderView()")
     assert js("a.fx.blades.count+a.fx.copies.count===432")
     assert js("""()=>{
-      const m=new THREE.Matrix4(),c=a.casts[0],p=[];
-      for(let i=1;i<=4;i++){
-        a.fx.seals.getMatrixAt(i,m);
-        const offset=V().setFromMatrixPosition(m).sub(c.center).divideScalar(c.visualSpan);
-        p.push([offset.dot(c.f.R),offset.y,offset.dot(c.f.F)])
+      const m=new THREE.Matrix4(),c=a.casts[0];
+      a.fx.seals.getMatrixAt(0,m);
+      const center=V().setFromMatrixPosition(m);
+      const axis=i=>V().setFromMatrixColumn(m,i).normalize();
+      const x=axis(0),z=axis(1),normal=axis(2);
+      for(let i=0;i<4;i++){
+        a.fx.seals.getMatrixAt(i+1,m);
+        const d=V().setFromMatrixPosition(m).sub(center).divideScalar(c.visualSpan);
+        if(axis(2).distanceTo(normal)>1e-5 || Math.abs(d.dot(normal))>1e-5 ||
+           Math.abs(d.dot(x)-(i===0||i===3?-.43:.43))>1e-5 ||
+           Math.abs(d.dot(z)-(i<2?-.133:.133))>1e-5)return false
       }
-      return p.every(([x,y,z],i)=>Math.abs(x-(i===0||i===3?-.406:.406))<.0001 &&
-        Math.abs(y-(i<2?.291:-.012))<.0001 && Math.abs(z+.052)<.0001)
+      return true
     }""")
     js("tick(.75)")
     assert js("a.casts[0].stage===5 && a.crystals.length===3")
