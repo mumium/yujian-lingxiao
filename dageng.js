@@ -140,7 +140,7 @@ function makeDaGeng(fx,kit){
   const fade=1-ramp(4.16,5.05,t);
   const rise=ramp(.01,.3,t);
   const anchor=c.center;
-  const above=anchor.clone().addScaledVector(Y,D*.28).addScaledVector(Z,-D*.08);
+  const above=anchor.clone().addScaledVector(Y,D*.28);
   const plane=radial(Z,Y,.18);
   const light=rise*(1-ramp(5.2,6.04,t));
   veil(anchor.clone().addScaledVector(Y,D*.14),D*.77,c.type==='array'?.87*light:0);
@@ -167,9 +167,12 @@ function makeDaGeng(fx,kit){
    const side=j===0||j===3?-1:1,far=j>=2;
    const beat=DA_GENG.waves[j],enter=ramp(beat-.2,beat+.026,t);
    const power=enter*fade;
-   const sat=above.clone().addScaledVector(X,D*side*.43)
-    .addScaledVector(plane,D*(far?.133:-.133));
-   const disk=plane,r=D*.075;
+   // Equal offsets on the two orthonormal axes put the four courts
+   // on the diagonals of a square centred on the main seal.
+   const halfSide=D*.335;
+   const sat=above.clone().addScaledVector(X,side*halfSide)
+    .addScaledVector(plane,far?halfSide:-halfSide);
+   const disk=plane,r=D*.07;
    courts.push({sat,disk,r,side,far});
    if(power<.015)continue;
    seal(sat,X,disk,r*(.43+.57*enter),power,-t*1.21+j,false);
@@ -203,7 +206,7 @@ function makeDaGeng(fx,kit){
    const a=j*2.39996+.14*t,rad=D*(.19+.39*rng(j+31));
    const fall=(rng(j+33)+t*(.36+.4*rng(j+24)))%1;
    const p=anchor.clone().addScaledVector(radial(X,Z,a),rad)
-    .addScaledVector(Y,D*(.4-.67*fall)).addScaledVector(Z,-D*.09);
+    .addScaledVector(Y,D*(.4-.67*fall));
    const k=rise*fade*swell(fall)*(.41+.76*rng(j+4));
    spark(p,Y,D*.0011*k,D*k*(j%6?.003:.029),j%5?ice:gold,k*.87)
   }
@@ -225,9 +228,9 @@ function makeDaGeng(fx,kit){
   const a=(slot+.5+.32*row)*TAU/24+spin*(.225+.076*row)*clock;
   const r=(.278-.092*row)*D;
   const tier=(.217-.046*row+.012*(u-.5)+.009*sin(2.69*clock+slot*1.41))+(.056-.017*row)*sin(a);
-  const z=-.068*D,level=D*(tier+.095*(1-up));
+  const level=D*(tier+.095*(1-up));
   const hang=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Y,level)
-      .addScaledVector(Z,z+r*.76*sin(a));
+      .addScaledVector(Z,r*.76*sin(a));
   const down=Y.clone().negate().addScaledVector(radial(X,Z,a),.048-.019*row).normalize();
   const len=D*(.119+.025*v+.008*row+.009*cos(slot*TAU/3))*up;
   const roll=.39*sin(a*3+clock*1.56);
@@ -241,7 +244,7 @@ function makeDaGeng(fx,kit){
    const glow=up*(.41+.59*surge);
    const tip=hang.clone().addScaledVector(down,.54*len);
    const guard=hang.clone().addScaledVector(down,-.25*len);
-   const mount=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Z,z+r*.76*sin(a))
+   const mount=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Z,r*.76*sin(a))
      .addScaledVector(Y,D*.28+r*.14*sin(a));
    blade(hang,down,Z,len,[.16,.026,.32][row]+.49*surge,up,.57+.79*surge,roll);
    path([mount,guard],len*.008,slot%3?jade:gold,glow*.83,taper);
@@ -270,7 +273,7 @@ function makeDaGeng(fx,kit){
    const phi=a+spin*2.45*k;
    const size=r*(1-bend);
    p.lerpVectors(c.center,end,bend).addScaledVector(X,cos(phi)*size)
-    .addScaledVector(Z,z*(1-bend)+sin(phi)*size*.76)
+    .addScaledVector(Z,sin(phi)*size*.76)
     .addScaledVector(Y,level*(1-bend)-D*.043*sin(k*Math.PI));
    return p
   };

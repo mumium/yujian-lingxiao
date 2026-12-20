@@ -48,12 +48,12 @@ const swordArts=(()=>{
   }
   return list
  }
- function trace(a,b,solids,testCrystals=false){
+ function trace(a,b,solids,testBodies=false){
   const delta=b.clone().sub(a),len=delta.length();
   if(len<.0001)return null;
   delta.multiplyScalar(1/len);ray.set(a,delta);ray.near=.001;ray.far=len;
   let kind='',crystal=null,enemy=null,limit=len;
-  if(testCrystals&&!crystals.length)for(const e of encounters.units){
+  if(testBodies&&!crystals.length)for(const e of encounters.units){
    if(e.hp<=0||!e.ready)continue;
    for(const {point,size} of e.volumes){
     bounds.set(point,size);
@@ -61,7 +61,7 @@ const swordArts=(()=>{
     if(hit&&hit.distanceTo(a)<=limit){limit=hit.distanceTo(a);enemy=e;kind='enemy'}
    }
   }
-  if(testCrystals)for(const c of crystals){
+  if(testBodies)for(const c of crystals){
    const point=ray.ray.intersectSphere(bounds.set(c.point,c.size),V());
    if(point&&point.distanceTo(a)<=limit){limit=point.distanceTo(a);crystal=c;kind='crystal'}
   }
@@ -110,13 +110,6 @@ const swordArts=(()=>{
   }
   $('practice').setAttribute('aria-pressed','true');toastTime=0;
   foley.play('draw',.105,1.27)
- }
- function inSight(f,reach,stream=false){
-  if(!crystals.length)return encounters.targets(f,reach,stream?player.speed:0);
-  return crystals.filter(c=>{
-   const dir=c.point.clone().sub(f.o),len=dir.length();
-   return len<reach+c.size&&dir.dot(f.F)>len*(.990268-.007013*(stream?ramp(6,94,player.speed):0))
-  }).sort((a,b)=>abs(a.side)-abs(b.side))
  }
  // Sample and synthesise only during playback. These layers follow the same master
  // volume, pause and mute controls as wind and music.
@@ -191,28 +184,27 @@ const swordArts=(()=>{
   // Use yaw alone for the formation. The original view ray only selects the hit.
   c.f={o:f.o,R:f.R,U:UP.clone(),F:V().crossVectors(UP,f.R).normalize()};
   const reach=min(665,142+p.speed*2.55);
-  const lock=inSight(f,655)[0];
-  c.lock=lock;
-  const dest=lock?lock.point.clone():offset(f,0,0,reach);
-  const wall=trace(f.o,dest,nearby(f,655));
-  if(wall)dest.copy(wall.point);
+  // Place the strike on the launch ray, never on a nearby unit's centre.
+  const range=max(655,reach);
+  const contact=trace(f.o,offset(f,0,0,range),nearby(f,range),true);
+  const body=contact?.enemy||contact?.crystal;
+  const wall=contact&&!body&&contact.point.distanceTo(f.o)<=reach;
+  const dest=body||wall?contact.point:offset(f,0,0,reach);
   const d=f.o.distanceTo(dest);
   const center=dest.clone();
   c.next=DA_GENG.strike;
   c.span=clamp(d*1.33,194,662);
   c.radius=c.span*.32;
-  c.center=center;c.point=dest;c.type=wall?.kind||'array';
-  if(!lock)center.y+=c.radius*.12;
+  c.center=center;c.point=dest;c.type=wall?contact.kind:'array';
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
  }
 
  function shoot(c,p,giant=false){
   const f=frame(p),i=c.serial++,lane=i%4,reach=giant?640:568;
-  const list=inSight(f,reach,!giant),target=list[giant?0:i%max(1,list.length)];
   const a=paint.spoke(c.phase,lane);
   const pose=giant?paint.throwPose(f,HURL.windup):null;
   const start=giant?pose.butt:paint.streamOrigin(f,a);
-  const dest=target?target.point.clone():offset(f,0,0,reach);
+  const dest=offset(f,0,0,reach);
   // The near set is reused only while position and aim remain valid.
   if(!c.query||f.o.distanceToSquared(c.query.o)>22**2||f.F.dot(c.query.F)<.999){
    c.query=f;c.solids=nearby(f,reach+90)
@@ -221,7 +213,7 @@ const swordArts=(()=>{
    const ob=trace(f.o,dest,c.solids);
    if(ob)dest.copy(ob.point).addScaledVector(f.F,.25)
   }
-  const s={i,lane,a,giant,f,start,dest,target:target?.hp?target:null,generation:target?.generation,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
+  const s={i,lane,a,giant,f,start,dest,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
     speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
   // Keep the lateral, vertical and retreat components of the launch velocity.
   // Forward speed is already part of distance. Do not double-count it.
@@ -234,8 +226,8 @@ const swordArts=(()=>{
    s.reach=min(HURL.length,s.length);
    s.launch=pose.dir.clone();
    s.release=start.clone().addScaledVector(s.launch,s.reach);
-   const direct=dest.clone().sub(s.release).multiplyScalar(1/max(.001,s.length-s.reach));
-   s.swerve=s.launch.clone().sub(direct);
+   s.offset=s.release.clone().sub(f.o);
+   s.offset.addScaledVector(f.F,-s.offset.dot(f.F));
    foley.play('hurl',.59,.93,.29);
    foley.play('bolt',.29,.77,.45,.048);rushSound(2200,165,.84,.26);
   }
@@ -244,10 +236,6 @@ const swordArts=(()=>{
   if(s.endTime!==Infinity)return;
   const t=T-s.born;
   const delay=.17;
-  if(s.target?.busy&&s.target.generation===s.generation&&s.target.hp>0&&s.target.point.distanceToSquared(s.dest)<36**2){
-   s.dest.lerp(s.target.point,.32);
-   s.length=max(.1,s.start.distanceTo(s.dest))
-  }
   const distance=min(s.length,s.giant?s.reach+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
   const q=paint.flightPath(s,distance);
   const impact=trace(s.tip,q,s.solids,true);
@@ -429,7 +417,7 @@ const swordArts=(()=>{
   }
   for(let i=impacts.length-1;i>=0;i--)if(T-impacts[i].born>1.16)impacts.splice(i,1);
   if(crystals.length&&crystals.every(c=>c.point.distanceTo(p.pos)>780)&&
-     !casts.some(c=>c.lock&&c.phase<DA_GENG.strike&&crystals.includes(c.lock))){
+     !casts.some(c=>c.kind===2&&c.phase<DA_GENG.strike&&crystals.some(g=>g.point.distanceTo(c.point)<c.radius+g.size))){
    crystals.length=0;$('practice').setAttribute('aria-pressed','false')
   }
  }
@@ -469,7 +457,7 @@ const swordArts=(()=>{
     gesture.fov+=(4*span+2.21*finish)*look;
     gesture.kick+=(.006*exp(-abs(t-2.62)*20)+.009*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
-    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.33,min(c.span,149),c.span);
+    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.225,min(c.span,137),c.span);
     gesture.array=1;
     paint.array(c,t,f)
    }
@@ -513,6 +501,5 @@ const swordArts=(()=>{
   const held=e.detail>0&&practiceStart!==null&&e.timeStamp-practiceStart>=440;
   practiceStart=null;practice(held||e.shiftKey)
  };
- const hasLock=p=>inSight(frame(p),640,casts.some(c=>!c.kind&&c.closed===null)).length>0;
- return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx,blocked}
+ return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,fx,blocked}
 })();

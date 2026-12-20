@@ -1,5 +1,4 @@
-// Entering or resuming from a desktop gesture requests relative pointer input.
-// Tab temporarily returns the cursor to the HUD. Touch keeps its own look pad.
+// Free cursor by default. Only Tab requests relative pointer input.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -60,10 +59,9 @@ function portrait(){
  Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.184});
  setView(p.heading+Math.PI-.401,.009);notify('滚轮调镜距　·　V 返回')
 }
-let lockPending=false,freeCursor=false;
-function lockMouse(explicit=false){
- if(paused||!ready||freeCursor||pointerLocked()||lockPending||
-    !canvas.requestPointerLock||(!explicit&&!matchMedia('(any-pointer:fine)').matches))return false;
+let lockPending=false;
+function lockMouse(){
+ if(paused||!ready||pointerLocked()||lockPending||!canvas.requestPointerLock)return false;
  lockPending=true;
  try{
   canvas.requestPointerLock()?.catch(()=>{lockPending=false});
@@ -85,7 +83,7 @@ function pause(){
   releaseMouse();
   $('stats').textContent=encounters.stats();
   $('menu').showModal()
- }else{ $('menu').close();freeCursor=false;lockMouse() }
+ }else $('menu').close();
  if(!paused&&!sound&&!muted)enableAudio();
  else if(ac)syncAudio()
 }
@@ -109,10 +107,12 @@ document.addEventListener('pointerlockchange',()=>{
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
-document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('点击画面或按 Tab 锁定鼠标',1.6)});
+document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('未能锁定鼠标，按 Tab 重试',1.6)});
 document.addEventListener('mousemove',e=>{
  const on=pointerLocked();
- if(!ready||paused||e.altKey||e.ctrlKey||e.sourceCapabilities?.firesTouchEvents||(!on&&e.target!==canvas)){tracking=false;return}
+ if(!on&&!(e.buttons&1))delete keys.MouseLeft;
+ const outside=!on&&(e.target!==canvas||e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight);
+ if(!ready||paused||outside||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents){tracking=false;return}
  // Work in CSS pixels. A fresh entry from the system taskbar or a menu
  // should not turn the view by the distance the cursor crossed off-screen.
  const dx=on?e.movementX:e.clientX-lastX,dy=on?e.movementY:e.clientY-lastY;
@@ -128,7 +128,6 @@ canvas.onmousedown=e=>{
  if(!ready||paused||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents)return;
  if(e.button===2){roll();return}
  if(e.button!==0)return;
- lockMouse(true);
  if(!sound&&!muted)enableAudio();
  keys.MouseLeft=true;
  swordArts.press('MouseLeft')
@@ -136,7 +135,8 @@ canvas.onmousedown=e=>{
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button===0&&!pointerLocked()&&freeCursor)canvas.setPointerCapture(e.pointerId);
+  // Capture drag events over the HUD without hiding or confining the cursor.
+  if(e.button===0&&!pointerLocked())canvas.setPointerCapture(e.pointerId);
   return
  }
  if(hidden){toggleHud();return}
@@ -181,9 +181,8 @@ addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Tab'){
   e.preventDefault();
-  freeCursor=pointerLocked();
-  if(freeCursor){delete keys.MouseLeft;return releaseMouse()}
-  lockMouse(true);return
+  if(pointerLocked()){delete keys.MouseLeft;return releaseMouse()}
+  return lockMouse()
  }
  if(e.code==='KeyM')return toggleAudio();
  if(e.code==='KeyH')return toggleHud();

@@ -11,7 +11,7 @@
 :root{--gold:#ffe4a3;--ink:#052532;--u:clamp(12px,min(1.28vw,2.15vh),24px);font-size:var(--u)}
 body{margin:0;background:#063c52;color:#fff9e6;font-family:"STKaiti","KaiTi","Songti SC",serif;overflow:hidden;touch-action:none}
 canvas,#shade,#hud,#loader{position:fixed;inset:0;width:100%;height:100%}
-#world{cursor:crosshair}.mouselook #world{cursor:none}
+#world{cursor:default}.mouselook #world{cursor:none}
 #shade{background:linear-gradient(180deg,#011a32a8,transparent 19%,transparent 71%,#001b3088 95%,#001725bb);pointer-events:none}
 #loader{z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 66%,#23575a,#0a3040 57%,#041924);color:#ffe4af;transition:opacity .5s .23s}
 .peak{position:absolute;bottom:0;width:100%;height:42%;opacity:.65;mask-image:linear-gradient(to bottom,#000,transparent 105%)}
@@ -83,7 +83,6 @@ dialog button{border:1px solid #efd49387;padding:.6rem 1.4rem;margin:.4rem}
 @media(max-height:500px){:root{--u:10px}.brand{font-size:2.1rem}.goal{top:5%}dialog{padding:1rem}}
 #target{display:flex;align-items:center;justify-content:center;gap:.45rem;letter-spacing:.03em;font:italic .89rem Georgia;margin:.72rem auto;color:#fff5db;width:max-content;padding:.14rem .55rem;background:linear-gradient(90deg,transparent,#07233250 24%,#07233250 80%,transparent);border-radius:10px}
 #arrow{display:block;width:.87rem;height:.87rem;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);background:#ffe19b}
-#arrow.lock{clip-path:polygon(10% 36%,40% 66%,90% 10%,100% 26%,40% 95%,0% 48%);background:#a4ffdf}
 @media(max-width:560px){#target{margin-top:.4rem}#toast{top:24%}}
 #flash{position:fixed;inset:0;background:#c8faff;opacity:0;pointer-events:none}
 #hint{font-size:.85rem}
@@ -256,7 +255,7 @@ dialog #stats{margin:.55rem 0}
 .foetag b{background:linear-gradient(90deg,#b7352d,#ff9060)}
 .foetag.master{color:#ffe197;font-size:1.21rem}
 .master i{width:8rem}.master b{background:linear-gradient(90deg,#c34925,#ffcb61)}
-.aimed i{box-shadow:0 0 0 1px #392a17,0 0 8px #ffe093;border-color:#ffedb5}
+#sight{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:6px;height:6px;border:1px solid #fff5cb;border-radius:2px;box-shadow:0 0 0 1px #182d39aa,0 0 5px #05151db0;pointer-events:none}
 .danger span{color:#ffdea1;background:#932815db}
 .wound{font:bold 1.38rem Georgia;color:#fff5bd}
 .wound.heavy{font-size:1.83rem;color:#ffcc70}
@@ -283,7 +282,7 @@ dialog #stats{margin:.55rem 0}
 <div id="target"><span id="arrow"></span><span id="meters"></span></div></section>
 <section id="vitals"><div class="life"><i id="blood"></i><b id="hp"></b></div><div id="cultivation"><i></i></div>
 <button id="heal" title="消耗 15 灵石，恢复一半气血"><span id="wealth"></span>　回气 <kbd>Z</kbd></button></section>
-<div id="hostiles"></div><div id="hurt"></div>
+<span id="sight" aria-hidden="true" hidden></span><div id="hostiles"></div><div id="hurt"></div>
 <nav>
 <button id="practice" title="T 试剑 · 悬停时长按或 Shift + T 近处试剑" aria-label="试剑灵晶，悬停时长按近处试剑" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
 <button id="audio" title="声音 M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path class="sound" d="M15.4 8.5q3.7 3.5 0 7M18.5 5.5q6.5 6.5 0 13"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg></button>
@@ -344,7 +343,7 @@ dialog #stats{margin:.55rem 0}
 <div class="setting hunt"><label><input type="checkbox" id="hunting" checked> 妖兽与敌修</label>　<kbd>Z</kbd> 15 灵石回气　斩敌五名引出野外首领</div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
-<div class="desktopTip">入境自动锁定鼠标　<kbd>Tab</kbd> 释放或锁定　<kbd>Alt</kbd> 暂停转向</div>
+<div class="desktopTip">鼠标自由移动　<kbd>Tab</kbd> 手动锁定或释放　<kbd>Alt</kbd> 暂停转向</div>
 <div class="touchTip">左侧滑动移动，右侧滑动调整镜头，松手悬停</div>
 <div><kbd>F X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>右键</kbd> 翻滚　滚轮调镜距</div>
 <div><kbd>Shift</kbd> 按住加速　<kbd>G</kbd> 御剑与风雷翅切换</div>
@@ -5811,7 +5810,7 @@ function makeDaGeng(fx,kit){
   const fade=1-ramp(4.16,5.05,t);
   const rise=ramp(.01,.3,t);
   const anchor=c.center;
-  const above=anchor.clone().addScaledVector(Y,D*.28).addScaledVector(Z,-D*.08);
+  const above=anchor.clone().addScaledVector(Y,D*.28);
   const plane=radial(Z,Y,.18);
   const light=rise*(1-ramp(5.2,6.04,t));
   veil(anchor.clone().addScaledVector(Y,D*.14),D*.77,c.type==='array'?.87*light:0);
@@ -5838,9 +5837,12 @@ function makeDaGeng(fx,kit){
    const side=j===0||j===3?-1:1,far=j>=2;
    const beat=DA_GENG.waves[j],enter=ramp(beat-.2,beat+.026,t);
    const power=enter*fade;
-   const sat=above.clone().addScaledVector(X,D*side*.43)
-    .addScaledVector(plane,D*(far?.133:-.133));
-   const disk=plane,r=D*.075;
+   // Equal offsets on the two orthonormal axes put the four courts
+   // on the diagonals of a square centred on the main seal.
+   const halfSide=D*.335;
+   const sat=above.clone().addScaledVector(X,side*halfSide)
+    .addScaledVector(plane,far?halfSide:-halfSide);
+   const disk=plane,r=D*.07;
    courts.push({sat,disk,r,side,far});
    if(power<.015)continue;
    seal(sat,X,disk,r*(.43+.57*enter),power,-t*1.21+j,false);
@@ -5874,7 +5876,7 @@ function makeDaGeng(fx,kit){
    const a=j*2.39996+.14*t,rad=D*(.19+.39*rng(j+31));
    const fall=(rng(j+33)+t*(.36+.4*rng(j+24)))%1;
    const p=anchor.clone().addScaledVector(radial(X,Z,a),rad)
-    .addScaledVector(Y,D*(.4-.67*fall)).addScaledVector(Z,-D*.09);
+    .addScaledVector(Y,D*(.4-.67*fall));
    const k=rise*fade*swell(fall)*(.41+.76*rng(j+4));
    spark(p,Y,D*.0011*k,D*k*(j%6?.003:.029),j%5?ice:gold,k*.87)
   }
@@ -5896,9 +5898,9 @@ function makeDaGeng(fx,kit){
   const a=(slot+.5+.32*row)*TAU/24+spin*(.225+.076*row)*clock;
   const r=(.278-.092*row)*D;
   const tier=(.217-.046*row+.012*(u-.5)+.009*sin(2.69*clock+slot*1.41))+(.056-.017*row)*sin(a);
-  const z=-.068*D,level=D*(tier+.095*(1-up));
+  const level=D*(tier+.095*(1-up));
   const hang=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Y,level)
-      .addScaledVector(Z,z+r*.76*sin(a));
+      .addScaledVector(Z,r*.76*sin(a));
   const down=Y.clone().negate().addScaledVector(radial(X,Z,a),.048-.019*row).normalize();
   const len=D*(.119+.025*v+.008*row+.009*cos(slot*TAU/3))*up;
   const roll=.39*sin(a*3+clock*1.56);
@@ -5912,7 +5914,7 @@ function makeDaGeng(fx,kit){
    const glow=up*(.41+.59*surge);
    const tip=hang.clone().addScaledVector(down,.54*len);
    const guard=hang.clone().addScaledVector(down,-.25*len);
-   const mount=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Z,z+r*.76*sin(a))
+   const mount=c.center.clone().addScaledVector(X,r*cos(a)).addScaledVector(Z,r*.76*sin(a))
      .addScaledVector(Y,D*.28+r*.14*sin(a));
    blade(hang,down,Z,len,[.16,.026,.32][row]+.49*surge,up,.57+.79*surge,roll);
    path([mount,guard],len*.008,slot%3?jade:gold,glow*.83,taper);
@@ -5941,7 +5943,7 @@ function makeDaGeng(fx,kit){
    const phi=a+spin*2.45*k;
    const size=r*(1-bend);
    p.lerpVectors(c.center,end,bend).addScaledVector(X,cos(phi)*size)
-    .addScaledVector(Z,z*(1-bend)+sin(phi)*size*.76)
+    .addScaledVector(Z,sin(phi)*size*.76)
     .addScaledVector(Y,level*(1-bend)-D*.043*sin(k*Math.PI));
    return p
   };
@@ -6160,39 +6162,37 @@ function makeSwordPainter(fx){
  // The wheel is a reservoir, not an ammunition counter. Its spokes keep
  // turning while a separate set of copies peels off in four braids.
  function spoke(t,lane){return lane*TAU/4+t*.45+.27*sin(1.97*t+.74*lane)+.58}
- function ringCenter(f){return at(f,-.28,.42,-.53)}
+ const wheelX=-.28,wheelY=.42,wheelZ=-.53;
+ function ringCenter(f){return at(f,wheelX,wheelY,wheelZ)}
  function streamOrigin(f,a){
   return ringCenter(f).addScaledVector(radial(f.R,f.U,a),1.6)
  }
  function flightPath(s,d,q=V()){
   const u=clamp(d/s.length);
   if(s.giant){
-   // The release pose defines the first blade length. The flight then
-   // eases in from the shoulder to the selected point.
-   // A target already inside the blade is hit immediately. It does
-   // not pull the hilt off axis as the sword leaves the shoulder.
+   // Leave the shoulder along the blade axis, then join the sight line.
+   // The same curve applies in empty sky and in combat.
    if(s.length<=s.reach)return q.lerpVectors(s.start,s.dest,u);
    if(d<=s.reach)return q.copy(s.start).addScaledVector(s.launch,d);
    const span=s.length-s.reach,v=d-s.reach;
-   const t=v/max(.001,span);
-   return q.lerpVectors(s.release,s.dest,t)
-     .addScaledVector(s.swerve,v*exp(-v/39)*(1-t)**2)
+   return q.lerpVectors(s.release,s.dest,v/span)
+     .addScaledVector(s.offset,v/span-ramp(0,min(48,span),v))
   }
-  // Tight curves close to the ring; a long sweeping bend, then an unbroken
-  // tangent into the selected target. The launch azimuth is sampled once.
-  q.lerpVectors(s.start,s.dest,u);
+  // A fixed braid tightens around the launch ray independently of enemies.
+  const fan=1-ramp(0,60,d);
+  q.lerpVectors(s.f.o,s.dest,u).addScaledVector(s.f.F,wheelZ*fan)
+    .addScaledVector(s.f.R,wheelX*fan).addScaledVector(s.f.U,wheelY*fan);
   // Invert the launch acceleration near the wheel. Collision tests and every
   // trail vertex sample the same path. Inherited motion decays after release.
   if(s.drift){
    const t=2*d/(s.speed+sqrt(s.speed*s.speed+4953*d)+.00001);
-   q.addScaledVector(s.drift,t*exp(-t*3.1)*(1-u)**2)
+   q.addScaledVector(s.drift,t*exp(-t*3.1)*fan)
   }
-  const fan=(1-u)**1.47;
-  const radius=(1.6+(.178-.047*(s.moving||0))*d/(1+d/192))*fan;
+  const radius=(1.6+(.178-.047*(s.moving||0))*d/(1+d/192))*fan+.41*min(1,d/60)*(1-u);
   const angle=s.a+1.06*(1-exp(-d/15))+3.39*u+.23*sin(9*u+s.lane*1.57)*ramp(0,.035,u);
-  q.addScaledVector(s.f.R,-1.6*cos(s.a)*(1-u)+radius*cos(angle));
-  q.addScaledVector(s.f.U,-1.6*sin(s.a)*(1-u)+radius*(.81+.19*exp(-d/9))*sin(angle));
-  q.addScaledVector(s.f.R,(.085+.034*sin(10*u+s.a))*d*(1-u)**2);
+  q.addScaledVector(s.f.R,radius*cos(angle));
+  q.addScaledVector(s.f.U,radius*(.81+.19*exp(-d/9))*sin(angle));
+  q.addScaledVector(s.f.R,(.085+.034*sin(10*u+s.a))*d*fan);
   return q
  }
  function wheel(c,t,f){
@@ -8130,19 +8130,6 @@ const encounters=(()=>{
    return
   }
  }
- function targets(f,reach,speed=0){
-  if(!active())return [];
-  const out=[];
-  for(const e of units){
-   if(e.hp<=0||e.blocked||!e.ready)continue;
-   dir.subVectors(e.point,f.o);
-   const d=dir.length(),front=dir.dot(f.F)/max(.01,d);
-   // 8 degrees at rest, up to 10.5 while firing at speed.
-   if(d>reach+e.size||front<.990268-.007013*ramp(6,94,speed))continue;
-   e.cost=(1-front)*12500+d*.051;out.push(e)
-  }
-  return out.sort((a,b)=>a.cost-b.cost)
- }
  function number(pos,label,cls){
   if(numbers.length>18)return;
   const el=document.createElement('b');el.className='wound '+cls;el.textContent=label;
@@ -8368,22 +8355,24 @@ const encounters=(()=>{
   $('score').textContent=trial?3-swordArts.crystals.length:state.count;
   $('goalTotal').textContent=trial?3:5;
   $('goalName').parentNode.classList.toggle('scenic',!flag&&!trial);
-  aim.copy(FRONT).applyQuaternion(p.frame);
-  const origin=point.copy(UP).applyQuaternion(p.frame).multiplyScalar(1.25+p.spread*.18).add(p.pos);
-  const stream=swordArts.gesture.stream;
-  const lock=trial?swordArts.hasLock(p):targets({o:origin,F:aim},stream?568:640,stream?p.speed:0)[0];
+  // Project a fixed point on the rider's launch axis for the shoulder camera.
+  // No enemy position contributes to the reticle or the projectile path.
+  const sight=$('sight');
+  if((flag||trial)&&!p.warp&&!orbit.portrait){
+   aim.copy(FRONT).applyQuaternion(p.frame);
+   point.copy(UP).applyQuaternion(p.frame).multiplyScalar(1.25+p.spread*.18).add(p.pos);
+   project(sight,point.addScaledVector(aim,156).project(cam))
+  }else sight.hidden=true;
   const visible=units.filter(e=>e.hp>0&&!e.blocked&&e.ready);
-  const target=trial?swordArts.crystals[0]:lock||visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
-  for(const e of units)e.tag.classList.toggle('aimed',e===lock);
+  const target=trial?swordArts.crystals[0]:visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
   $('target').style.opacity=target&&!p.warp?1:0;
   if(!target)return;
   dir.subVectors(target.point,p.pos);const m=dir.length();
   dir.applyQuaternion(cam.quaternion.clone().invert());
-  $('arrow').classList.toggle('lock',!!lock);
-  $('arrow').style.transform='rotate('+(lock?0:atan2(dir.x,dir.z>0?-abs(dir.z):dir.y))+'rad)';
-  $('meters').textContent=(lock?'锁定　':dir.z>0?'后方  ':'')+(trial?'':target.name+'　'+target.hp+' / '+target.maxHp+'　')+Math.ceil(m)+' m'
+  $('arrow').style.transform='rotate('+atan2(dir.x,dir.z>0?-abs(dir.z):dir.y)+'rad)';
+  $('meters').textContent=(dir.z>0?'后方  ':'')+(trial?'':target.name+'　'+target.hp+' / '+target.maxHp+'　')+Math.ceil(m)+' m'
  }
- return {enter,step,draw,ui,targets,damage,heal,stats,units,bolts,state,get hp(){return hp}}
+ return {enter,step,draw,ui,damage,heal,stats,units,bolts,state,get hp(){return hp}}
 })();
 
 </script>
@@ -8438,12 +8427,12 @@ const swordArts=(()=>{
   }
   return list
  }
- function trace(a,b,solids,testCrystals=false){
+ function trace(a,b,solids,testBodies=false){
   const delta=b.clone().sub(a),len=delta.length();
   if(len<.0001)return null;
   delta.multiplyScalar(1/len);ray.set(a,delta);ray.near=.001;ray.far=len;
   let kind='',crystal=null,enemy=null,limit=len;
-  if(testCrystals&&!crystals.length)for(const e of encounters.units){
+  if(testBodies&&!crystals.length)for(const e of encounters.units){
    if(e.hp<=0||!e.ready)continue;
    for(const {point,size} of e.volumes){
     bounds.set(point,size);
@@ -8451,7 +8440,7 @@ const swordArts=(()=>{
     if(hit&&hit.distanceTo(a)<=limit){limit=hit.distanceTo(a);enemy=e;kind='enemy'}
    }
   }
-  if(testCrystals)for(const c of crystals){
+  if(testBodies)for(const c of crystals){
    const point=ray.ray.intersectSphere(bounds.set(c.point,c.size),V());
    if(point&&point.distanceTo(a)<=limit){limit=point.distanceTo(a);crystal=c;kind='crystal'}
   }
@@ -8500,13 +8489,6 @@ const swordArts=(()=>{
   }
   $('practice').setAttribute('aria-pressed','true');toastTime=0;
   foley.play('draw',.105,1.27)
- }
- function inSight(f,reach,stream=false){
-  if(!crystals.length)return encounters.targets(f,reach,stream?player.speed:0);
-  return crystals.filter(c=>{
-   const dir=c.point.clone().sub(f.o),len=dir.length();
-   return len<reach+c.size&&dir.dot(f.F)>len*(.990268-.007013*(stream?ramp(6,94,player.speed):0))
-  }).sort((a,b)=>abs(a.side)-abs(b.side))
  }
  // Sample and synthesise only during playback. These layers follow the same master
  // volume, pause and mute controls as wind and music.
@@ -8581,28 +8563,27 @@ const swordArts=(()=>{
   // Use yaw alone for the formation. The original view ray only selects the hit.
   c.f={o:f.o,R:f.R,U:UP.clone(),F:V().crossVectors(UP,f.R).normalize()};
   const reach=min(665,142+p.speed*2.55);
-  const lock=inSight(f,655)[0];
-  c.lock=lock;
-  const dest=lock?lock.point.clone():offset(f,0,0,reach);
-  const wall=trace(f.o,dest,nearby(f,655));
-  if(wall)dest.copy(wall.point);
+  // Place the strike on the launch ray, never on a nearby unit's centre.
+  const range=max(655,reach);
+  const contact=trace(f.o,offset(f,0,0,range),nearby(f,range),true);
+  const body=contact?.enemy||contact?.crystal;
+  const wall=contact&&!body&&contact.point.distanceTo(f.o)<=reach;
+  const dest=body||wall?contact.point:offset(f,0,0,reach);
   const d=f.o.distanceTo(dest);
   const center=dest.clone();
   c.next=DA_GENG.strike;
   c.span=clamp(d*1.33,194,662);
   c.radius=c.span*.32;
-  c.center=center;c.point=dest;c.type=wall?.kind||'array';
-  if(!lock)center.y+=c.radius*.12;
+  c.center=center;c.point=dest;c.type=wall?contact.kind:'array';
   center.y=max(center.y,groundAt(center.x,center.z)+c.radius*.56);
  }
 
  function shoot(c,p,giant=false){
   const f=frame(p),i=c.serial++,lane=i%4,reach=giant?640:568;
-  const list=inSight(f,reach,!giant),target=list[giant?0:i%max(1,list.length)];
   const a=paint.spoke(c.phase,lane);
   const pose=giant?paint.throwPose(f,HURL.windup):null;
   const start=giant?pose.butt:paint.streamOrigin(f,a);
-  const dest=target?target.point.clone():offset(f,0,0,reach);
+  const dest=offset(f,0,0,reach);
   // The near set is reused only while position and aim remain valid.
   if(!c.query||f.o.distanceToSquared(c.query.o)>22**2||f.F.dot(c.query.F)<.999){
    c.query=f;c.solids=nearby(f,reach+90)
@@ -8611,7 +8592,7 @@ const swordArts=(()=>{
    const ob=trace(f.o,dest,c.solids);
    if(ob)dest.copy(ob.point).addScaledVector(f.F,.25)
   }
-  const s={i,lane,a,giant,f,start,dest,target:target?.hp?target:null,generation:target?.generation,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
+  const s={i,lane,a,giant,f,start,dest,length:max(.1,start.distanceTo(dest)),born:T,tip:giant?f.o.clone():start.clone(),
     speed:max(0,p.motion.dot(f.F)*p.speed),distance:0,endTime:Infinity,solids:c.solids};
   // Keep the lateral, vertical and retreat components of the launch velocity.
   // Forward speed is already part of distance. Do not double-count it.
@@ -8624,8 +8605,8 @@ const swordArts=(()=>{
    s.reach=min(HURL.length,s.length);
    s.launch=pose.dir.clone();
    s.release=start.clone().addScaledVector(s.launch,s.reach);
-   const direct=dest.clone().sub(s.release).multiplyScalar(1/max(.001,s.length-s.reach));
-   s.swerve=s.launch.clone().sub(direct);
+   s.offset=s.release.clone().sub(f.o);
+   s.offset.addScaledVector(f.F,-s.offset.dot(f.F));
    foley.play('hurl',.59,.93,.29);
    foley.play('bolt',.29,.77,.45,.048);rushSound(2200,165,.84,.26);
   }
@@ -8634,10 +8615,6 @@ const swordArts=(()=>{
   if(s.endTime!==Infinity)return;
   const t=T-s.born;
   const delay=.17;
-  if(s.target?.busy&&s.target.generation===s.generation&&s.target.hp>0&&s.target.point.distanceToSquared(s.dest)<36**2){
-   s.dest.lerp(s.target.point,.32);
-   s.length=max(.1,s.start.distanceTo(s.dest))
-  }
   const distance=min(s.length,s.giant?s.reach+(s.speed+518)*t:s.speed*t+421*(t-delay*(1-exp(-t/delay))));
   const q=paint.flightPath(s,distance);
   const impact=trace(s.tip,q,s.solids,true);
@@ -8819,7 +8796,7 @@ const swordArts=(()=>{
   }
   for(let i=impacts.length-1;i>=0;i--)if(T-impacts[i].born>1.16)impacts.splice(i,1);
   if(crystals.length&&crystals.every(c=>c.point.distanceTo(p.pos)>780)&&
-     !casts.some(c=>c.lock&&c.phase<DA_GENG.strike&&crystals.includes(c.lock))){
+     !casts.some(c=>c.kind===2&&c.phase<DA_GENG.strike&&crystals.some(g=>g.point.distanceTo(c.point)<c.radius+g.size))){
    crystals.length=0;$('practice').setAttribute('aria-pressed','false')
   }
  }
@@ -8859,7 +8836,7 @@ const swordArts=(()=>{
     gesture.fov+=(4*span+2.21*finish)*look;
     gesture.kick+=(.006*exp(-abs(t-2.62)*20)+.009*exp(-abs(t-DA_GENG.strike)*13))*look;
     const surface=c.type!=='array';
-    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.33,min(c.span,149),c.span);
+    c.visualSpan=surface?c.span:clamp(c.point.distanceTo(f.o)*1.225,min(c.span,137),c.span);
     gesture.array=1;
     paint.array(c,t,f)
    }
@@ -8903,8 +8880,7 @@ const swordArts=(()=>{
   const held=e.detail>0&&practiceStart!==null&&e.timeStamp-practiceStart>=440;
   practiceStart=null;practice(held||e.shiftKey)
  };
- const hasLock=p=>inSight(frame(p),640,casts.some(c=>!c.kind&&c.closed===null)).length>0;
- return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,hasLock,fx,blocked}
+ return {clear,clearHold,step,draw,ui,press,gesture,casts,impacts,crystals,fx,blocked}
 })();
 
 </script>
@@ -10633,8 +10609,7 @@ function cameraPose(p){
 
 </script>
 <script>
-// Entering or resuming from a desktop gesture requests relative pointer input.
-// Tab temporarily returns the cursor to the HUD. Touch keeps its own look pad.
+// Free cursor by default. Only Tab requests relative pointer input.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -10695,10 +10670,9 @@ function portrait(){
  Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.184});
  setView(p.heading+Math.PI-.401,.009);notify('滚轮调镜距　·　V 返回')
 }
-let lockPending=false,freeCursor=false;
-function lockMouse(explicit=false){
- if(paused||!ready||freeCursor||pointerLocked()||lockPending||
-    !canvas.requestPointerLock||(!explicit&&!matchMedia('(any-pointer:fine)').matches))return false;
+let lockPending=false;
+function lockMouse(){
+ if(paused||!ready||pointerLocked()||lockPending||!canvas.requestPointerLock)return false;
  lockPending=true;
  try{
   canvas.requestPointerLock()?.catch(()=>{lockPending=false});
@@ -10720,7 +10694,7 @@ function pause(){
   releaseMouse();
   $('stats').textContent=encounters.stats();
   $('menu').showModal()
- }else{ $('menu').close();freeCursor=false;lockMouse() }
+ }else $('menu').close();
  if(!paused&&!sound&&!muted)enableAudio();
  else if(ac)syncAudio()
 }
@@ -10744,10 +10718,12 @@ document.addEventListener('pointerlockchange',()=>{
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
-document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('点击画面或按 Tab 锁定鼠标',1.6)});
+document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('未能锁定鼠标，按 Tab 重试',1.6)});
 document.addEventListener('mousemove',e=>{
  const on=pointerLocked();
- if(!ready||paused||e.altKey||e.ctrlKey||e.sourceCapabilities?.firesTouchEvents||(!on&&e.target!==canvas)){tracking=false;return}
+ if(!on&&!(e.buttons&1))delete keys.MouseLeft;
+ const outside=!on&&(e.target!==canvas||e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight);
+ if(!ready||paused||outside||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents){tracking=false;return}
  // Work in CSS pixels. A fresh entry from the system taskbar or a menu
  // should not turn the view by the distance the cursor crossed off-screen.
  const dx=on?e.movementX:e.clientX-lastX,dy=on?e.movementY:e.clientY-lastY;
@@ -10763,7 +10739,6 @@ canvas.onmousedown=e=>{
  if(!ready||paused||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents)return;
  if(e.button===2){roll();return}
  if(e.button!==0)return;
- lockMouse(true);
  if(!sound&&!muted)enableAudio();
  keys.MouseLeft=true;
  swordArts.press('MouseLeft')
@@ -10771,7 +10746,8 @@ canvas.onmousedown=e=>{
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button===0&&!pointerLocked()&&freeCursor)canvas.setPointerCapture(e.pointerId);
+  // Capture drag events over the HUD without hiding or confining the cursor.
+  if(e.button===0&&!pointerLocked())canvas.setPointerCapture(e.pointerId);
   return
  }
  if(hidden){toggleHud();return}
@@ -10816,9 +10792,8 @@ addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Tab'){
   e.preventDefault();
-  freeCursor=pointerLocked();
-  if(freeCursor){delete keys.MouseLeft;return releaseMouse()}
-  lockMouse(true);return
+  if(pointerLocked()){delete keys.MouseLeft;return releaseMouse()}
+  return lockMouse()
  }
  if(e.code==='KeyM')return toggleAudio();
  if(e.code==='KeyH')return toggleHud();
@@ -10876,7 +10851,7 @@ const identity=(()=>{
   dialog.close();document.body.classList.remove('naming');
   clearInput();last=performance.now();
   if(editing){$('menu').showModal();$('rename').focus({preventScroll:true});return}
-  paused=false;lockMouse();
+  paused=false;
   if(!sound&&!muted)enableAudio();else if(ac)syncAudio();
   draw(0)
  }

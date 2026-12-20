@@ -20,8 +20,9 @@ def run(page):
     js("""async()=>{
       frame=()=>{};await new Promise(requestAnimationFrame);muted=true;
       window.hunt=encounters;window.save=hunt.state;
-      window.tick=(s,paint=true)=>{
+      window.tick=(s,paint=true,stationary=null)=>{
         for(let t=s;t>1e-6;){
+          if(stationary)foe.point.copy(stationary);
           const dt=Math.min(1/90,t);step(dt);t-=dt
         }
         if(paint)draw(.016)
@@ -34,18 +35,26 @@ def run(page):
       };
       caseAt()
     }""")
-    assert js("$('meters').textContent.includes('锁定') && !$('vitals').hidden")
-    assert js("""()=>{
-      const f={o:player.pos.clone(),F:V(0,0,-1)},list=hunt.units.slice();
-      const at=(angle,d)=>({point:f.o.clone().addScaledVector(V(Math.sin(angle*Math.PI/180),0,-Math.cos(angle*Math.PI/180)),d),size:4,ready:true,hp:100});
-      const center=at(.3,400),near=at(7,88),wide=at(9,95),outside=at(11,100);
-      hunt.units.splice(0,list.length,near,wide,center,outside);
-      try{
-        const a=hunt.targets(f,568),b=hunt.targets(f,568,120);
-        return a.length===2 && a[0]===center && a[1]===near && b.length===3 && b.includes(wide) && !b.includes(outside)
-      }finally{hunt.units.splice(0,hunt.units.length,...list)}
-    }""")
-    print("Aim preference and narrow stationary / boosted target cones passed")
+    assert js("!$('sight').hidden && !$('meters').textContent.includes('锁定') && !$('vitals').hidden")
+    page.mouse.move(482,272)
+    # An enemy inside the old cone cannot pull either projectile off its ray.
+    for skill,wait in [('left',.48),('e',1.68),('r',0)]:
+        js("""caseAt(300);foe.point.x+=28;foe.home.copy(foe.point);
+              window.origin=player.pos.clone().add(V(0,1.25,0))""")
+        if skill=='left': page.mouse.click(482,272)
+        else: key.press(skill)
+        js(f"tick({wait},false)")
+        if skill=='r':
+            assert js("swordArts.casts[0].point.distanceTo(origin.clone().add(V(0,0,-142)))<.001")
+        else:
+            js("window.miss=swordArts.casts[0].shots[0];window.end=miss.dest.clone()")
+            assert js("Math.abs(end.x-origin.x)<.001 && Math.abs(end.y-origin.y)<.001")
+            js("foe.point.x+=9;foe.home.copy(foe.point);tick(.16,false)")
+            assert js("miss.dest.equals(end) && player.yaw===0")
+            js("tick(1.4,false)")
+            assert js("foe.hp===foe.maxHp")
+    print("Off-axis enemies do not steer shots or move the array centre")
+    js("caseAt()")
     # Sample the local rest meshes so an outlier (for example a cuff
     # receiving a row number as its radius) cannot fill the camera.
     assert js("""()=>{
@@ -75,7 +84,8 @@ def run(page):
         else:key.down(skill)
         if skill=="r":
             assert js("swordArts.casts[0].radius>=62")
-        js(f"tick({t})")
+        # Isolate per-skill damage from the random patrol during the wind-up.
+        js(f"tick({t},true,foe.point.clone())")
         if skill=='left':page.mouse.up()
         else:key.up(skill)
         damage=js("3000-foe.hp")

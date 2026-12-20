@@ -38,39 +38,37 @@ function makeSwordPainter(fx){
  // The wheel is a reservoir, not an ammunition counter. Its spokes keep
  // turning while a separate set of copies peels off in four braids.
  function spoke(t,lane){return lane*TAU/4+t*.45+.27*sin(1.97*t+.74*lane)+.58}
- function ringCenter(f){return at(f,-.28,.42,-.53)}
+ const wheelX=-.28,wheelY=.42,wheelZ=-.53;
+ function ringCenter(f){return at(f,wheelX,wheelY,wheelZ)}
  function streamOrigin(f,a){
   return ringCenter(f).addScaledVector(radial(f.R,f.U,a),1.6)
  }
  function flightPath(s,d,q=V()){
   const u=clamp(d/s.length);
   if(s.giant){
-   // The release pose defines the first blade length. The flight then
-   // eases in from the shoulder to the selected point.
-   // A target already inside the blade is hit immediately. It does
-   // not pull the hilt off axis as the sword leaves the shoulder.
+   // Leave the shoulder along the blade axis, then join the sight line.
+   // The same curve applies in empty sky and in combat.
    if(s.length<=s.reach)return q.lerpVectors(s.start,s.dest,u);
    if(d<=s.reach)return q.copy(s.start).addScaledVector(s.launch,d);
    const span=s.length-s.reach,v=d-s.reach;
-   const t=v/max(.001,span);
-   return q.lerpVectors(s.release,s.dest,t)
-     .addScaledVector(s.swerve,v*exp(-v/39)*(1-t)**2)
+   return q.lerpVectors(s.release,s.dest,v/span)
+     .addScaledVector(s.offset,v/span-ramp(0,min(48,span),v))
   }
-  // Tight curves close to the ring; a long sweeping bend, then an unbroken
-  // tangent into the selected target. The launch azimuth is sampled once.
-  q.lerpVectors(s.start,s.dest,u);
+  // A fixed braid tightens around the launch ray independently of enemies.
+  const fan=1-ramp(0,60,d);
+  q.lerpVectors(s.f.o,s.dest,u).addScaledVector(s.f.F,wheelZ*fan)
+    .addScaledVector(s.f.R,wheelX*fan).addScaledVector(s.f.U,wheelY*fan);
   // Invert the launch acceleration near the wheel. Collision tests and every
   // trail vertex sample the same path. Inherited motion decays after release.
   if(s.drift){
    const t=2*d/(s.speed+sqrt(s.speed*s.speed+4953*d)+.00001);
-   q.addScaledVector(s.drift,t*exp(-t*3.1)*(1-u)**2)
+   q.addScaledVector(s.drift,t*exp(-t*3.1)*fan)
   }
-  const fan=(1-u)**1.47;
-  const radius=(1.6+(.178-.047*(s.moving||0))*d/(1+d/192))*fan;
+  const radius=(1.6+(.178-.047*(s.moving||0))*d/(1+d/192))*fan+.41*min(1,d/60)*(1-u);
   const angle=s.a+1.06*(1-exp(-d/15))+3.39*u+.23*sin(9*u+s.lane*1.57)*ramp(0,.035,u);
-  q.addScaledVector(s.f.R,-1.6*cos(s.a)*(1-u)+radius*cos(angle));
-  q.addScaledVector(s.f.U,-1.6*sin(s.a)*(1-u)+radius*(.81+.19*exp(-d/9))*sin(angle));
-  q.addScaledVector(s.f.R,(.085+.034*sin(10*u+s.a))*d*(1-u)**2);
+  q.addScaledVector(s.f.R,radius*cos(angle));
+  q.addScaledVector(s.f.U,radius*(.81+.19*exp(-d/9))*sin(angle));
+  q.addScaledVector(s.f.R,(.085+.034*sin(10*u+s.a))*d*fan);
   return q
  }
  function wheel(c,t,f){

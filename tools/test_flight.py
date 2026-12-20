@@ -11,6 +11,13 @@ def run(page):
     page.on("pageerror", lambda exc: failures.append(str(exc)))
     page.on("console", lambda msg: failures.append(msg.text) if msg.type=="error" else None)
     page.context.set_offline(True)
+    page.add_init_script("""{
+      const request=HTMLCanvasElement.prototype.requestPointerLock;
+      window.lockCalls=0;
+      HTMLCanvasElement.prototype.requestPointerLock=function(...args){
+        lockCalls++;return request.apply(this,args)
+      }
+    }""")
     page.goto(GAME.as_uri())
     page.wait_for_function("ready", timeout=60000)
     page.fill("#playerName", "归舟")
@@ -55,9 +62,9 @@ def run(page):
     js("tick(5)")
     assert js("poseInfo()") == original and original[:4]==[0,36,208,0]
     assert js("$('speed').textContent==='0' && player.hover")
-    page.wait_for_function("pointerLocked()",timeout=3000)
-    js("""for(let i=0;i<7;i++)document.dispatchEvent(new MouseEvent("mousemove",
-      {bubbles:true,movementX:67,movementY:-20}))""")
+    assert js("!pointerLocked() && !lockCalls")
+    mouse.move(270,370)
+    mouse.move(739,230,steps=7)
     js("tick(.5)")
     assert js("onShoulder()")
     moved = js("poseInfo()")
@@ -142,7 +149,9 @@ def run(page):
     mouse.up()
     key.up("w")
     js("tick(.1)")
-    assert js("pointerLocked() && swordArts.casts.length===1 && swordArts.casts[0].serial>0")
+    assert js("!pointerLocked() && !lockCalls && swordArts.casts.length===1 && swordArts.casts[0].serial>0")
+    key.press("Tab")
+    page.wait_for_function("pointerLocked()")
     js("""setView(0,0);for(let i=0;i<18;i++){
       document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,movementX:320,movementY:7}));tick(.08,false)
     }tick(.42)""")
@@ -162,8 +171,12 @@ def run(page):
     key.up("w")
     assert js("poseInfo()")==now
     key.press("Escape")
-    page.wait_for_function("pointerLocked()")
-    print("Automatic pointer lock, repeated turns, Tab, pause and resume passed")
+    page.wait_for_function("!pointerLocked()")
+    before=js("[orbit.yaw,orbit.pitch]")
+    mouse.move(108,325)
+    assert js("!paused && lockCalls===2 && !pointerLocked()")
+    assert js("[orbit.yaw,orbit.pitch]")==before
+    print("Free cursor on entry, fire and resume, manual Tab and repeated turns passed")
 
     for zone in (1,2,3,4,5,6):
         for direction in [(0,0),(1.23,.17),(-1.41,-.3),(.92,1.44),(-2.44,-1.44)]:

@@ -127,19 +127,6 @@ const encounters=(()=>{
    return
   }
  }
- function targets(f,reach,speed=0){
-  if(!active())return [];
-  const out=[];
-  for(const e of units){
-   if(e.hp<=0||e.blocked||!e.ready)continue;
-   dir.subVectors(e.point,f.o);
-   const d=dir.length(),front=dir.dot(f.F)/max(.01,d);
-   // 8 degrees at rest, up to 10.5 while firing at speed.
-   if(d>reach+e.size||front<.990268-.007013*ramp(6,94,speed))continue;
-   e.cost=(1-front)*12500+d*.051;out.push(e)
-  }
-  return out.sort((a,b)=>a.cost-b.cost)
- }
  function number(pos,label,cls){
   if(numbers.length>18)return;
   const el=document.createElement('b');el.className='wound '+cls;el.textContent=label;
@@ -365,20 +352,22 @@ const encounters=(()=>{
   $('score').textContent=trial?3-swordArts.crystals.length:state.count;
   $('goalTotal').textContent=trial?3:5;
   $('goalName').parentNode.classList.toggle('scenic',!flag&&!trial);
-  aim.copy(FRONT).applyQuaternion(p.frame);
-  const origin=point.copy(UP).applyQuaternion(p.frame).multiplyScalar(1.25+p.spread*.18).add(p.pos);
-  const stream=swordArts.gesture.stream;
-  const lock=trial?swordArts.hasLock(p):targets({o:origin,F:aim},stream?568:640,stream?p.speed:0)[0];
+  // Project a fixed point on the rider's launch axis for the shoulder camera.
+  // No enemy position contributes to the reticle or the projectile path.
+  const sight=$('sight');
+  if((flag||trial)&&!p.warp&&!orbit.portrait){
+   aim.copy(FRONT).applyQuaternion(p.frame);
+   point.copy(UP).applyQuaternion(p.frame).multiplyScalar(1.25+p.spread*.18).add(p.pos);
+   project(sight,point.addScaledVector(aim,156).project(cam))
+  }else sight.hidden=true;
   const visible=units.filter(e=>e.hp>0&&!e.blocked&&e.ready);
-  const target=trial?swordArts.crystals[0]:lock||visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
-  for(const e of units)e.tag.classList.toggle('aimed',e===lock);
+  const target=trial?swordArts.crystals[0]:visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
   $('target').style.opacity=target&&!p.warp?1:0;
   if(!target)return;
   dir.subVectors(target.point,p.pos);const m=dir.length();
   dir.applyQuaternion(cam.quaternion.clone().invert());
-  $('arrow').classList.toggle('lock',!!lock);
-  $('arrow').style.transform='rotate('+(lock?0:atan2(dir.x,dir.z>0?-abs(dir.z):dir.y))+'rad)';
-  $('meters').textContent=(lock?'锁定　':dir.z>0?'后方  ':'')+(trial?'':target.name+'　'+target.hp+' / '+target.maxHp+'　')+Math.ceil(m)+' m'
+  $('arrow').style.transform='rotate('+atan2(dir.x,dir.z>0?-abs(dir.z):dir.y)+'rad)';
+  $('meters').textContent=(dir.z>0?'后方  ':'')+(trial?'':target.name+'　'+target.hp+' / '+target.maxHp+'　')+Math.ceil(m)+' m'
  }
- return {enter,step,draw,ui,targets,damage,heal,stats,units,bolts,state,get hp(){return hp}}
+ return {enter,step,draw,ui,damage,heal,stats,units,bolts,state,get hp(){return hp}}
 })();

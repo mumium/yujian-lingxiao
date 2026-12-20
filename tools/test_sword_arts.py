@@ -63,7 +63,7 @@ def run(page):
     page.mouse.up()
     js("tick(.34)")
     assert js("a.fx.blades.count===72 && a.gesture.hand>.9 && a.gesture.seal>.6 && sound")
-    assert js("$('goalName').textContent==='试剑灵晶' && $('meters').textContent.includes('锁定')")
+    assert js("$('goalName').textContent==='试剑灵晶' && !$('sight').hidden && !$('meters').textContent.includes('锁定')")
     page.mouse.down()
     page.mouse.up()
     js("tick(.41)")
@@ -75,7 +75,14 @@ def run(page):
     assert js("paused && $('menu').open && a.casts.length===1") and js("T")==frozen
     key.press("Escape")
     js("tick(.69)")
-    assert js("!a.crystals.length && a.impacts.filter(i=>i.type==='crystal').length===3")
+    assert js("a.crystals.length===2 && a.crystals.every(c=>c.side!==0) && a.impacts.filter(i=>i.type==='crystal').length===1")
+    # The side crystals require separate aim. No automatic fan-out.
+    for side in (-1,1):
+        js("v=>setView(v*Math.atan2(.078,1.035),Math.atan2(.043,1.035))",side)
+        page.mouse.click(494,302)
+        js("tick(1.53)")
+        assert js("v=>a.crystals.every(c=>c.side!==v)",side)
+    assert js("!a.crystals.length")
     js("tick(3)")
     assert js("!a.fx.group.visible && !a.casts.length && !a.impacts.length")
     assert js("$('goalName').textContent==='逍遥游' && $('vitals').hidden")
@@ -273,7 +280,7 @@ def run(page):
       for(let j=0;j<a.fx.blades.count;j++){
         a.fx.blades.getMatrixAt(j,m);
         const local=V().setFromMatrixPosition(m).sub(c.center).divideScalar(c.visualSpan);
-        const x=local.dot(c.f.R),z=(.068+local.dot(c.f.F))/.76;
+        const x=local.dot(c.f.R),z=local.dot(c.f.F)/.76;
         const radius=Math.hypot(x,z);
         const tier=[.278,.186,.094].findIndex(r=>Math.abs(r-radius)<.0005);
         if(tier>=0 && local.y>.06 && V().setFromMatrixColumn(m,1).normalize().dot(UP)<-.99)ranks[tier]++;
@@ -300,15 +307,18 @@ def run(page):
       a.fx.seals.getMatrixAt(0,m);
       const center=V().setFromMatrixPosition(m);
       const axis=i=>V().setFromMatrixColumn(m,i).normalize();
-      const x=axis(0),z=axis(1),normal=axis(2);
+      const x=axis(0),z=axis(1),normal=axis(2),corners=[];
       for(let i=0;i<4;i++){
         a.fx.seals.getMatrixAt(i+1,m);
         const d=V().setFromMatrixPosition(m).sub(center).divideScalar(c.visualSpan);
+        const u=d.dot(x),v=d.dot(z);
         if(axis(2).distanceTo(normal)>1e-5 || Math.abs(d.dot(normal))>1e-5 ||
-           Math.abs(d.dot(x)-(i===0||i===3?-.43:.43))>1e-5 ||
-           Math.abs(d.dot(z)-(i<2?-.133:.133))>1e-5)return false
+           Math.abs(Math.abs(u)-Math.abs(v))>1e-5 || d.length()<.39 ||
+           Math.sign(u)!==(i===0||i===3?-1:1) || Math.sign(v)!==(i<2?-1:1))return false;
+        corners.push(d)
       }
-      return true
+      return corners.every((v,i)=>Math.abs(v.dot(corners[(i+1)%4]))<1e-5 &&
+        v.clone().add(corners[(i+2)%4]).length()<1e-5)
     }""")
     js("tick(.75)")
     assert js("a.casts[0].stage===5 && a.crystals.length===3")
@@ -350,7 +360,10 @@ def run(page):
                 page.mouse.up()
             else:key.press(skill)
             js("tick(4.42,false)" if skill=="r" else "tick(3.06,false)")
-            assert js("!a.crystals.length"), (skill,speed)
+            if skill=="left":
+                assert js("a.crystals.length===2 && a.crystals.every(c=>c.side!==0)"),(skill,speed)
+            else:
+                assert js("!a.crystals.length"), (skill,speed)
             key.up("Shift")
             key.up("w")
     js("startCase(3);player.pos.y+=62;player.hover=false;player.speed=46.67")

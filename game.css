@@ -3,7 +3,7 @@
 :root{--gold:#ffe4a3;--ink:#052532;--u:clamp(12px,min(1.28vw,2.15vh),24px);font-size:var(--u)}
 body{margin:0;background:#063c52;color:#fff9e6;font-family:"STKaiti","KaiTi","Songti SC",serif;overflow:hidden;touch-action:none}
 canvas,#shade,#hud,#loader{position:fixed;inset:0;width:100%;height:100%}
-#world{cursor:crosshair}.mouselook #world{cursor:none}
+#world{cursor:default}.mouselook #world{cursor:none}
 #shade{background:linear-gradient(180deg,#011a32a8,transparent 19%,transparent 71%,#001b3088 95%,#001725bb);pointer-events:none}
 #loader{z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 66%,#23575a,#0a3040 57%,#041924);color:#ffe4af;transition:opacity .5s .23s}
 .peak{position:absolute;bottom:0;width:100%;height:42%;opacity:.65;mask-image:linear-gradient(to bottom,#000,transparent 105%)}
@@ -75,7 +75,6 @@ dialog button{border:1px solid #efd49387;padding:.6rem 1.4rem;margin:.4rem}
 @media(max-height:500px){:root{--u:10px}.brand{font-size:2.1rem}.goal{top:5%}dialog{padding:1rem}}
 #target{display:flex;align-items:center;justify-content:center;gap:.45rem;letter-spacing:.03em;font:italic .89rem Georgia;margin:.72rem auto;color:#fff5db;width:max-content;padding:.14rem .55rem;background:linear-gradient(90deg,transparent,#07233250 24%,#07233250 80%,transparent);border-radius:10px}
 #arrow{display:block;width:.87rem;height:.87rem;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);background:#ffe19b}
-#arrow.lock{clip-path:polygon(10% 36%,40% 66%,90% 10%,100% 26%,40% 95%,0% 48%);background:#a4ffdf}
 @media(max-width:560px){#target{margin-top:.4rem}#toast{top:24%}}
 #flash{position:fixed;inset:0;background:#c8faff;opacity:0;pointer-events:none}
 #hint{font-size:.85rem}
@@ -248,7 +247,7 @@ dialog #stats{margin:.55rem 0}
 .foetag b{background:linear-gradient(90deg,#b7352d,#ff9060)}
 .foetag.master{color:#ffe197;font-size:1.21rem}
 .master i{width:8rem}.master b{background:linear-gradient(90deg,#c34925,#ffcb61)}
-.aimed i{box-shadow:0 0 0 1px #392a17,0 0 8px #ffe093;border-color:#ffedb5}
+#sight{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:6px;height:6px;border:1px solid #fff5cb;border-radius:2px;box-shadow:0 0 0 1px #182d39aa,0 0 5px #05151db0;pointer-events:none}
 .danger span{color:#ffdea1;background:#932815db}
 .wound{font:bold 1.38rem Georgia;color:#fff5bd}
 .wound.heavy{font-size:1.83rem;color:#ffcc70}

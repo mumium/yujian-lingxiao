@@ -6,7 +6,7 @@
 <script id="local">if(location.protocol==='file:')location.replace('御剑凌霄.html')</script>
 <title>御剑凌霄 · 三维仙境</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23092937'/%3E%3Ccircle cx='24' cy='23' r='17' stroke='%23ebcd8a' fill='none'/%3E%3Cpath d='M24 2l-4 10 2 21h4l2-21z' fill='%2384eed1'/%3E%3Cpath d='M15 30q9 6 18 0M24 33v12' fill='none' stroke='%23efdc94' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=crag3">
+<link rel="stylesheet" href="game.css?v=free9">
 </head>
 <body>
 <canvas id="world" aria-label="御剑凌霄，移动鼠标环视，WASD 移动"></canvas><div id="thumb" hidden><i></i></div>
@@ -20,7 +20,7 @@
 <div id="target"><span id="arrow"></span><span id="meters"></span></div></section>
 <section id="vitals"><div class="life"><i id="blood"></i><b id="hp"></b></div><div id="cultivation"><i></i></div>
 <button id="heal" title="消耗 15 灵石，恢复一半气血"><span id="wealth"></span>　回气 <kbd>Z</kbd></button></section>
-<div id="hostiles"></div><div id="hurt"></div>
+<span id="sight" aria-hidden="true" hidden></span><div id="hostiles"></div><div id="hurt"></div>
 <nav>
 <button id="practice" title="T 试剑 · 悬停时长按或 Shift + T 近处试剑" aria-label="试剑灵晶，悬停时长按近处试剑" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
 <button id="audio" title="声音 M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path class="sound" d="M15.4 8.5q3.7 3.5 0 7M18.5 5.5q6.5 6.5 0 13"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg></button>
@@ -81,7 +81,7 @@
 <div class="setting hunt"><label><input type="checkbox" id="hunting" checked> 妖兽与敌修</label>　<kbd>Z</kbd> 15 灵石回气　斩敌五名引出野外首领</div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
-<div class="desktopTip">入境自动锁定鼠标　<kbd>Tab</kbd> 释放或锁定　<kbd>Alt</kbd> 暂停转向</div>
+<div class="desktopTip">鼠标自由移动　<kbd>Tab</kbd> 手动锁定或释放　<kbd>Alt</kbd> 暂停转向</div>
 <div class="touchTip">左侧滑动移动，右侧滑动调整镜头，松手悬停</div>
 <div><kbd>F X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>右键</kbd> 翻滚　滚轮调镜距</div>
 <div><kbd>Shift</kbd> 按住加速　<kbd>G</kbd> 御剑与风雷翅切换</div>
@@ -203,22 +203,22 @@ window.addEventListener('error',e=>{
 <script src="music.js?v=abyss1"></script>
 <script src="groundfx.js?v=abyss1"></script>
 <script src="swordfx.js?v=abyss1"></script>
-<script src="dageng.js?v=plane8"></script>
-<script src="swordarts.js?v=court7"></script>
+<script src="dageng.js?v=free9"></script>
+<script src="swordarts.js?v=free9"></script>
 <script src="elements.js?v=patrol2"></script>
 <script src="dragons.js?v=drift6"></script>
 <script src="raider.js?v=abyss1"></script>
 <script src="abyss.js?v=court7"></script>
 <script src="foes.js?v=drift6"></script>
 <script src="hostilefx.js?v=court7"></script>
-<script src="encounters.js?v=court7"></script>
-<script src="combat.js?v=court7"></script>
+<script src="encounters.js?v=free9"></script>
+<script src="combat.js?v=free9"></script>
 <script src="lightning.js?v=abyss1"></script>
 <script src="rift.js?v=abyss1"></script>
 <script src="starcity.js?v=crag3"></script>
 <script src="starsea.js?v=drift6"></script>
 <script src="flight.js?v=drift6"></script>
-<script src="controls.js?v=aim5"></script>
-<script src="identity.js?v=aim5"></script>
+<script src="controls.js?v=free9"></script>
+<script src="identity.js?v=free9"></script>
 <script src="game.js?v=sky4"></script>
 </body></html>
