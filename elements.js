@@ -163,7 +163,7 @@ function guardianWeather(group,id,frames){
  return (t,wind,lod)=>{
   uniforms.clock.value=t;uniforms.charge.value=wind;
   flecks.visible=lod<2;chunks.count=lod<2?chunks.instanceMatrix.count:24;
-  if(!bolt)return;
+  if(!bolt||group.userData.arrival?.value<.8)return;
   const phase=Math.floor(t*7.8);
   for(let i=0;i<(lod===2?2:5);i++){
    const j=1+Math.floor(rng(phase*17+i)*23),chain=[];

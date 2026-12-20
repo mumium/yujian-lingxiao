@@ -54,7 +54,7 @@ const swordArts=(()=>{
   delta.multiplyScalar(1/len);ray.set(a,delta);ray.near=.001;ray.far=len;
   let kind='',crystal=null,enemy=null,limit=len;
   if(testCrystals&&!crystals.length)for(const e of encounters.units){
-   if(e.hp<=0)continue;
+   if(e.hp<=0||!e.ready)continue;
    for(const {point,size} of e.volumes){
     bounds.set(point,size);
     const hit=bounds.containsPoint(a)?a:ray.ray.intersectSphere(bounds,approach);

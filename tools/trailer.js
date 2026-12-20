@@ -85,16 +85,16 @@ async timeline=>{
   g.restore()
  }
  const details={
-  across:[[10.74,4.95,'锦花原','青竹峰云剑']],
-  pass:[[3.73,2.6,'巨剑术','掷剑追雷'],[17.89,4.77,'雾隐千峰','玄岳土龙']],
-  red:[[11.12,4.6,'赤渊蛟王','巨剑近斩']],
+  across:[[5.7,3.3,'云阙仙洲','御剑穿云'],[16.66,4.95,'锦花原','青竹峰云剑'],
+    [31.79,4.11,'玉龙雪岭','霜天冰龙'],[49.1,4.58,'雾隐千峰','玄岳土龙']],
+  red:[[12.12,5.7,'赤渊蛟王','巨剑近斩']],
   tide:[[12.51,3.2,'巨星鲸鲲',''],[17.65,2.4,'风雷翅','破空跃迁'],[20.37,5.5,'大庚剑阵','紫霆雷龙']]
  };
  function paint(id,t){
   const [,,,frames,,title,sub]=timeline.find(s=>s[0]===id),d=frames/30;
   g.drawImage(canvas,0,0,w,h);
   g.fillStyle=gradient(0,840,0,h,'#03162600','#0316263d');g.fillRect(0,840,w,240);
-  if(t<3.45)label(title,sub,t,3.45);
+  if(id!=='across'&&t<3.45)label(title,sub,t,3.45);
   for(const [start,span,name,line] of details[id]){
    if(t>=start&&t<start+span)label(name,line,t-start,span)
   }

@@ -27,10 +27,10 @@ def run(page):
         if(paint)draw(.016)
       };
       window.caseAt=(distance=110,zone=4)=>{
-        reset();travelTo(zone);player.pos.y=890;tick(.89,false);
+        reset();travelTo(zone);player.pos.y=890;tick(2.14,false);
         window.foe=hunt.units.find(e=>e.kind<5);
         foe.point.copy(player.pos).add(V(0,1,-distance));foe.home.copy(foe.point);
-        foe.blocked=false;foe.fire=T+3;draw(.016)
+        foe.inbound=false;foe.blocked=false;foe.fire=T+3;draw(.016)
       };
       caseAt()
     }""")
@@ -85,13 +85,13 @@ def run(page):
     js("for(let i=0;i<10;i++)hunt.damage(king,'giant')")
     assert js("save.bosses===1 && save.count===0 && save.xp>=180 && save.kills===6")
     print("Kill credit, loot, boss appearance and ascension passed")
-    js("caseAt(32);foe.angry=true;foe.fire=4.4;window.maxLife=hunt.hp;tick(2.87)")
+    js("caseAt(32);foe.angry=true;foe.fire=T+3.51;window.maxLife=hunt.hp;tick(2.87)")
     assert js("foe.wind>0 && hunt.hp===maxLife")
     key.down("a")
     js("tick(1.4)")
     key.up("a")
     assert js("hunt.hp===maxLife")
-    js("caseAt(32);foe.angry=true;foe.fire=4.4;tick(5);window.before=save.stones")
+    js("caseAt(32);foe.angry=true;foe.fire=T+3.51;tick(5);window.before=save.stones")
     assert js("hunt.hp<maxLife")
     key.press("z")
     assert js("hunt.hp===maxLife && save.stones===before-15")
@@ -128,6 +128,36 @@ def run(page):
           return start.distanceTo(spirit.point)>15
         }"""), n
         print("Patrol clear",js("spirit.name"))
+    # Re-enter exactly on a patrol. Check the tail and both flanks as
+    # well as the nearest head, before any movement can conceal a bad spawn.
+    for zone,kind in [(2,9),(3,6),(5,7),(6,8),(6,5)]:
+        js(f"reset();travelTo({zone});tick(.011,false);window.giant=hunt.units.find(e=>e.kind==={kind});true")
+        assert js("""()=>{
+          player.pos.copy(giant.volumes[0].point);wrapWorld(player.pos);
+          hunt.enter();tick(.011,false);
+          return hunt.units.every(e=>e.volumes.every(v=>v.point.distanceTo(player.pos)-v.size>=364))
+        }""")
+    stats=js("""()=>{
+      let sampled=0,nearest=Infinity,whollyHidden=0;
+      const seen=new Map();
+      for(let i=0;i<6;i++){
+       reset();travelTo(i+1);player.pos.y=650;
+       keys.KeyW=true;keys.ShiftLeft=true;toggleWing();
+       for(let j=0;j<125;j++){
+        if(j===60)orbit.yaw+=Math.PI;
+        tick(.055,false);
+        for(const e of hunt.units){
+         if(e.kind>=5||seen.get(e)===e.generation)continue;
+         seen.set(e,e.generation);sampled++;
+         nearest=Math.min(nearest,e.point.distanceTo(player.pos));
+         if(e.coverage.value<.02&&!e.ready&&!e.wind)whollyHidden++;
+        }
+       }
+      }
+      clearInput();return {sampled,nearest,whollyHidden}
+    }""")
+    assert stats['sampled']>=10 and stats['nearest']>670 and stats['sampled']==stats['whollyHidden'],stats
+    print("Distant patrol entries including boosted U-turns",stats)
     key.press("t")
     js("tick(1)")
     assert js("swordArts.crystals.length===3 && hunt.units.every(e=>!e.group.visible)")

@@ -8,19 +8,23 @@ import sys, subprocess, base64, time, os
 from playwright.sync_api import sync_playwright
 
 os.chdir(Path(__file__).resolve().parents[1])
-OUT = Path("work/journey")
+OUT = Path("work/passage")
 OUT.mkdir(parents=True,exist_ok=True)
 RATE = 30
 # At 72 dotted quarters per minute, each 6/8 bar lasts 50 frames.
 timeline=[
-    ('across',1,0,510,[(.04,'+W'),(.34,'+Shift'),(4,'E'),(11.98,'-Shift'),(12.84,'+J'),(13.74,'+D'),(14.46,'-D'),(16.71,'-J')],'云阙仙洲','御剑穿云'),
-    ('pass',3,0,780,[(.02,'E'),(.03,'+W'),(.44,'+Shift'),(3.12,'-Shift'),(3.42,'U'),(3.87,'+D'),(6.11,'-D'),(6.24,'+Shift'),(20.04,'-Shift'),(20.2,'E'),(23.4,'+J'),(22.8,'+D'),(25.15,'-D'),(25.5,'-J')],'玉龙雪岭','霜天冰龙'),
-    ('red',5,0,540,[(.03,'+W'),(.08,'+Shift'),(4.85,'-Shift'),(5.2,'+A'),(7.78,'-A'),(8.44,'+W'),(10.05,'-W'),(11.12,'U'),(11.79,'+D'),(12.68,'-D'),(13.36,'K'),(15.86,'+J'),(17.4,'-J')],'鸣沙古关','赤霄火龙'),
-    ('tide',6,0,960,[(.05,'+W'),(.52,'+Shift'),(3.91,'E'),(15.51,'-W'),(15.53,'-Shift'),(18.24,'Space'),(19.65,'+W'),(20.17,'L'),(21.82,'+A'),(24.22,'-A'),(25.8,'+D'),(26.06,'+J'),(27.36,'-J'),(28.38,'-D'),(28.4,'+W')],'乱星海','天星城')
+    ('across',1,0,1680,[(5.54,'+W'),(5.84,'+Shift'),(9.5,'E'),(17.85,'-Shift'),
+      (18.13,'+J'),(19.12,'+D'),(20.35,'-D'),(21.63,'-J'),(21.8,'+Shift'),
+      (37.18,'-Shift'),(35.56,'U'),(37.15,'+D'),(38.46,'-D'),(38.7,'+Shift'),
+      (54.87,'-Shift'),(53.63,'E'),(54.13,'+D'),(53.05,'+J'),(55.54,'-D'),(55.67,'-J')],'云阙仙洲','御剑穿云'),
+    ('red',5,0,660,[(.03,'+W'),(.08,'+Shift'),(4.85,'-Shift'),(5.2,'+A'),(7.78,'-A'),(8.44,'+W'),
+      (9.43,'+Shift'),(12.85,'-Shift'),(13.12,'U'),(13.79,'+D'),(14.68,'-D'),
+      (16.6,'K'),(19.48,'+J'),(21.82,'-J')],'鸣沙古关','赤霄火龙'),
+    ('tide',6,0,960,[(.05,'+W'),(.52,'+Shift'),(3.91,'E'),(16.41,'-W'),(16.43,'-Shift'),(18.61,'Space'),(19.65,'+W'),(21.19,'L'),(21.82,'+A'),(24.22,'-A'),(25.8,'+D'),(26.06,'+J'),(27.36,'-J'),(28.38,'-D'),(28.4,'+W')],'乱星海','天星城')
 ]
 for s in timeline:s[4].sort()
 N = sum(s[3] for s in timeline)
-assert N == 2790
+assert N == 3300
 def run(*args):
     subprocess.run([FF,'-hide_banner','-v','error','-y',*map(str,args)],check=True,creationflags=CREATION_FLAGS)
 
@@ -74,6 +78,7 @@ def capture(mode, ids):
                 enc.stdin.close()
                 assert enc.wait()==0
             (OUT/(key+'.log')).write_text('\n'.join(map(str,p.evaluate('journeyLog'))))
+            print('clearance',p.evaluate('clearance'),flush=True)
             print(round(time.monotonic()-start,1),key,offset,p.evaluate('[encounters.state.kills,renderer.getContext().getError(),player.distance|0]'),flush=True)
             assert not errors,errors
         if sound:

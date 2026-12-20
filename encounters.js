@@ -43,6 +43,30 @@ const encounters=(()=>{
   if(reset){hp=capacity();healAt=0;redAt=lastBattle=-99;returns.clear()}
   next=T+.72;grace=T+3
  }
+ // Screen-door coverage keeps the normal depth test, including the gaps
+ // between feathers. Share the original textures and animated uniforms.
+ function arrival(group){
+  const coverage={value:0},variants=new Map();
+  group.traverse(node=>{
+   const src=node.material;
+   if(!src?.isShaderMaterial)return;
+   if(!variants.has(src)){
+    const mat=new G.ShaderMaterial({
+     vertexShader:src.vertexShader,defines:src.defines,
+     uniforms:{...src.uniforms,coverage},
+     fragmentShader:'uniform float coverage;\n'+src.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/,m=>m+`
+      if(coverage<1.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))>=coverage)discard;
+     `),
+     side:src.side,depthTest:src.depthTest,depthWrite:src.depthWrite,
+     transparent:src.transparent,blending:src.blending,toneMapped:src.toneMapped
+    });
+    variants.set(src,mat)
+   }
+   node.material=variants.get(src)
+  });
+  group.userData.arrival=coverage;
+  return coverage
+ }
  function actor(kind){
   let e=pool.find(a=>!a.busy&&a.kind===kind);
   if(e)return e;
@@ -51,7 +75,7 @@ const encounters=(()=>{
   tag.className='foetag';tag.innerHTML='<span></span><i><b></b></i>';
   $('hostiles').appendChild(tag);tag.hidden=true;
   scene.add(model.group);
-  e={...model,kind,tag,point:model.group.position,home:V(),velocity:V(),look:V(),axis:V(),goal:V()};
+  e={...model,kind,tag,coverage:arrival(model.group),point:model.group.position,home:V(),velocity:V(),look:V(),axis:V(),goal:V()};
   // Damage is credited once per creature. The leviathan has a chain
   // of tapering hit volumes so a broadside also hits the head or tail.
   e.volumes=model.volumes||[{point:e.point,size:0}];
@@ -63,6 +87,7 @@ const encounters=(()=>{
   const maxHp=Math.round(life*(1+.041*(level()-1)));
   Object.assign(e,{generation:(e.generation||0)+1,busy:true,name,maxHp,hp:maxHp,size:size*factor,born:T,seed:choice(0,6.28),
    angry:false,blocked:false,check:T,flash:0,wind:0,fire:T+choice(2,3.7),dead:0,sum:0,show:T,scale:scale*factor});
+  e.coverage.value=0;e.ready=false;e.offset=0;e.inbound=false;
   e.tag.className='foetag'+(kind===2||kind>=5?' master':'');
   e.tag.firstChild.textContent=name;e.point.copy(where);e.home.copy(where);
   if(kind<5)e.volumes[0].size=e.size;
@@ -75,18 +100,29 @@ const encounters=(()=>{
   const kinds=[[0,4],[4,0],[3,4],[4,3],[3,0],[0,4]][zone-1];
   const first=!units.some(e=>e.kind<5&&e.hp>0);
   const kind=boss?2:spawnId%3===1?1:kinds[Math.floor(Math.random()*2)];
-  const q=V();
-  for(let i=0;i<14;i++){
-   const front=(first||boss)&&i<8;
-   const range=front?choice(98,157):choice(125,320);
-   const a=front?choice(-.125,.125):i<6?(spawnId%2?-1:1)*choice(.31,.74):choice(-2.6,2.6);
+  // Seed the far airspace, then fly across the player's route. Never
+  // relax separation on a failed search, even in a narrow gorge.
+  const q=V(),clear= (boss?720:560)+min(236,p.speed*1.28);
+  const flank=spawnId%2?-1:1;
+  for(let i=0;i<16;i++){
+   const lead=(first||boss||!p.hover&&i<5)&&i<11;
+   const range=clear+choice(48,174);
+   const a=lead?flank*choice(.20,.45):flank*choice(1.24,2.91);
    q.copy(p.pos).addScaledVector(f,range*cos(a)).addScaledVector(right,range*sin(a));
-   q.y=clamp(max(q.y+choice(-.05,front?.05:.36)*range,groundAt(q.x,q.z)+choice(16,34)),8,1240);
-   if(boss&&inTown(q,80))continue;
-   if(q.distanceTo(p.pos)<61||units.some(e=>e.point.distanceTo(q)<e.size+35))continue;
-   if(swordArts.blocked(p.pos,q))continue;
-   const e=spawn(inTown(q)&&[0,4].includes(kind)?1:kind,q);spawnId++;
-   if(boss){notify('首领现身　·　赤渊蛟王',2);e.angry=true}
+   q.y=clamp(max(q.y+choice(-.07,.15)*range,groundAt(q.x,q.z)+choice(32,100)),16,1220);
+   avoidTerrain(q);
+   const distance=q.distanceTo(p.pos);
+   if(distance<clear||distance>1270||units.some(e=>e.point.distanceTo(q)<e.size+135))continue;
+   if(boss&&inTown(q,110))continue;
+   const e=spawn(inTown(q,80)&&[0,4].includes(kind)?1:kind,q);spawnId++;
+   // Aim for a patrol station, not a moving spawn point glued to the camera.
+   const reach=boss?95:lead?choice(212,342):choice(290,462);
+   e.home.lerpVectors(p.pos,q,reach/distance);
+   if(lead)e.home.addScaledVector(right,-flank*reach*.18);
+   e.home.y=max(e.home.y,groundAt(e.home.x,e.home.z)+42);
+   if(boss&&inTown(e.home,96))e.home.copy(q);
+   e.inbound=true;e.blocked=true;
+   if(boss)notify('远方传来赤渊蛟王的咆哮',2);
    return
   }
  }
@@ -94,7 +130,7 @@ const encounters=(()=>{
   if(!active())return [];
   const out=[];
   for(const e of units){
-   if(e.hp<=0||e.blocked)continue;
+   if(e.hp<=0||e.blocked||!e.ready)continue;
    dir.subVectors(e.point,f.o);
    const d=dir.length(),front=dir.dot(f.F)/max(.01,d);
    if(d>reach+e.size||front<.962-.065*ramp(6,94,speed))continue;
@@ -119,7 +155,7 @@ const encounters=(()=>{
  function stats(){return '修为 '+level()+' 阶　·　斩敌 '+state.kills+'　·　首领 '+state.bosses+'　·　灵石 '+state.stones}
  toggle.onchange=()=>{persist();enter();$('stats').textContent=stats()};
  function damage(e,skill){
-  if(!active()||!e.busy||e.hp<=0)return;
+  if(!active()||!e.busy||e.hp<=0||!e.ready)return;
   const n=Math.round(damageTable[skill]*(1+.085*(level()-1)));
   e.hp=max(0,e.hp-n);e.flash=.135;e.angry=true;e.sum+=n;lastBattle=T;
   if(e.show<=T||!e.hp){
@@ -188,7 +224,7 @@ const encounters=(()=>{
   }
  }
  function update(e,p,dt){
-  const giant=e.kind>=5,t=T-e.born;
+  const giant=e.kind>=5,t=T-e.born+e.offset;
   if(e.kind>=6){
    e.patrol(e.home,t,e.route);
    e.point.copy(e.volumes[0].point)
@@ -199,14 +235,17 @@ const encounters=(()=>{
    e.swimAt(t+e.seed,e.axis,.07*sin(t*1.5+e.seed));
   }
   const d=dir.subVectors(p.pos,e.point).length();
-  if(!giant&&d>680||giant&&e.home.distanceTo(p.pos)>3100)return false;
+  if(!giant&&d>1510||giant&&e.home.distanceTo(p.pos)>3260)return false;
+  e.coverage.value=ramp(0,giant?1.6:1.28,T-e.born)*(1-ramp(giant?1910:1170,giant?2400:1480,d));
+  e.ready=e.coverage.value>.72;
   if(e.kind===2&&(inTown(p.pos)||inTown(e.point,76))||[0,4].includes(e.kind)&&inTown(e.point))return false;
   if(giant&&inTown(p.pos))e.angry=false;
   if(e.check<=T){
    e.blocked=d>920||swordArts.blocked(p.pos,e.point);e.check=T+.24+Math.random()*.09
   }
   if(!giant){
-   if(!e.blocked&&d<74&&T>grace)e.angry=true;
+   if(!e.blocked&&e.ready&&T>grace&&(d<74||e.kind===2&&d<442))e.angry=true;
+   if(e.angry||e.point.distanceTo(e.home)<26)e.inbound=false;
    const range=e.kind===1?76:e.kind===4?56:e.kind===2?52:24;
    if(e.angry&&d<450){
     e.look.copy(p.pos).addScaledVector(dir,-range/max(.01,d));
@@ -215,15 +254,17 @@ const encounters=(()=>{
     e.angry=false;
     e.look.copy(e.home);e.look.x+=sin(t*.34+e.seed)*11;e.look.z+=cos(t*.25)*9;e.look.y+=sin(t*.61)*3
    }
-   e.velocity.subVectors(e.look,e.point).multiplyScalar(e.angry?.97:.51).clampLength(0,e.kind===3?34:23);
+   const speed=e.kind===2?72:e.inbound?52:e.kind===3?34:23;
+   e.velocity.subVectors(e.look,e.point).multiplyScalar(e.angry?.97:.51).clampLength(0,speed);
    e.point.addScaledVector(e.velocity,dt*(e.wind?.08:1));
    e.point.y=max(e.point.y,groundAt(e.point.x,e.point.z)+e.size+2);
    avoidTerrain(e.point);
-   if(e.angry||e.kind===1)to.subVectors(p.pos,e.point);
+   if(e.inbound)to.copy(e.velocity);
+   else if(e.angry||e.kind===1)to.subVectors(p.pos,e.point);
    else to.set(cos(t*.34+e.seed),.17*cos(t*.61),-.74*sin(t*.25));
    e.axis.lerp(to.normalize(),t<.06?1:1-exp(-dt*5)).normalize()
   }
-  const ready=e.angry&&T>grace&&d<(giant?840:229)&&!e.blocked;
+  const ready=e.ready&&e.angry&&T>grace&&d<(giant?840:229)&&!e.blocked;
   if(!ready){e.wind=0;e.fire=max(e.fire,T+1.22)}
   else if(e.fire-T<1.1){
    if(e.wind===0){e.goal.copy(p.pos);foley.play('draw',.13,.69)}
@@ -243,7 +284,10 @@ const encounters=(()=>{
   return true
  }
  function step(p,dt){
-  if(!active())return;
+  if(!active()){
+   if(units.length||bolts.length)enter();
+   return
+  }
   if(T-lastBattle>7)hp=min(capacity(),hp+dt*4);
   for(let i=units.length-1;i>=0;i--){
    const e=units[i];e.flash=max(0,e.flash-dt);
@@ -255,12 +299,25 @@ const encounters=(()=>{
    if((zone===6)!==Boolean(oceanU.value)||T<returns.get(kind)||units.some(e=>e.kind===kind))continue;
    const home=V(p.pos.x+localAxis(x-p.pos.x),y,p.pos.z+localAxis(z-p.pos.z));
    if(home.distanceTo(p.pos)>2860)continue;
-   const e=spawn(kind,home);e.route=route;update(e,p,0)
+   const e=spawn(kind,home);e.route=route;
+   // An arrival or respawn can coincide with a patrol. Test the whole
+   // creature, including the tail, at successive points along the orbit.
+   const period=kind===5?TAU/.046:TAU*route[5]/route[6];
+   let safe=false;
+   for(let j=0;j<12;j++){
+    e.offset=((j*5)%12)*period/12;
+    e.check=Infinity;update(e,p,0);
+    if(e.volumes.every(v=>v.point.distanceTo(p.pos)>v.size+365+min(126,p.speed))){
+     safe=true;break
+    }
+   }
+   if(!safe){units.pop();remove(e);continue}
+   e.check=T;update(e,p,0)
   }
   if(T>=next){
    const boss=state.count===5&&!inTown(p.pos,45)&&!units.some(e=>e.kind===2);
    if(boss||units.filter(e=>e.kind<5).length<5)distribute(p,boss);
-   next=T+choice(1.25,2.55)
+   next=T+choice(2.1,3.6)
   }
   attacks(p,dt)
  }
@@ -279,9 +336,9 @@ const encounters=(()=>{
    }
   }
   for(const e of units){
-   e.group.visible=live&&e.point.distanceTo(p.pos)<2270;
+   e.group.visible=live&&e.coverage.value>.002;
    if(!e.group.visible){e.tag.hidden=true;continue}
-   const t=T-e.born,k=e.hp?ramp(0,.42,t):clamp((e.dead-T)/.59);
+   const t=T-e.born,k=e.hp?1:clamp((e.dead-T)/.59);
    e.group.scale.setScalar(e.scale*max(.001,k));
    if(e.kind<6){
     e.group.lookAt(to.copy(e.point).add(e.axis));
@@ -291,7 +348,10 @@ const encounters=(()=>{
    const d=cam.position.distanceTo(e.point)/e.size;
    const lod=e.kind===1?(d<5.2?0:d<17?1:2):(d<10?0:d<38?1:2);
    e.animate(t+e.seed,e.wind,e.flash,lod);
-   if(e.blocked||!e.hp||e.point.distanceTo(p.pos)>780){e.tag.hidden=true;continue}
+   const tagRange=e.kind>=5?705:e.kind===2?575:422;
+   const opacity=ramp(.72,1,e.coverage.value)*(1-ramp(tagRange-124,tagRange,e.point.distanceTo(p.pos)));
+   e.tag.style.opacity=opacity;
+   if(e.blocked||!e.hp||!opacity){e.tag.hidden=true;continue}
    point.copy(e.point);point.y+=e.size*1.35;
    project(e.tag,point.project(cam));
    e.tag.lastChild.firstChild.style.width=(100*e.hp/e.maxHp)+'%';
@@ -321,7 +381,7 @@ const encounters=(()=>{
   $('goalName').parentNode.classList.toggle('scenic',!flag&&!trial);
   aim.copy(FRONT).applyQuaternion(p.frame);
   const lock=trial?swordArts.hasLock(p):targets({o:p.pos,F:aim},640,swordArts.gesture.stream?p.speed:0)[0];
-  const visible=units.filter(e=>e.hp>0&&!e.blocked);
+  const visible=units.filter(e=>e.hp>0&&!e.blocked&&e.ready);
   const target=trial?swordArts.crystals[0]:lock||visible.sort((a,b)=>a.point.distanceTo(p.pos)-b.point.distanceTo(p.pos))[0];
   for(const e of units)e.tag.classList.toggle('aimed',e===lock);
   $('target').style.opacity=target&&!p.warp?1:0;
