@@ -161,7 +161,9 @@ function makeSwordPainter(fx){
   const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
   // Interleave a second row between the long leaders. The shorter
   // reflections fill the bend without widening the core near the target.
-  const n=d<275?8:6;
+  // At impact fade the secondary copies first. The leading blade and
+  // shared spine continue through the full dissipating trail.
+  const n=life<.36?1:life<.72?3:d<275?8:6;
   for(let j=0;j<n;j++){
    const second=j>=5;
    const delay=j?(second?.29+(j-5)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
@@ -577,7 +579,10 @@ function makeSwordPainter(fx){
   }
   const shine=(1-ramp(0,.31,t1))*strength;
   if(shine>0)flash(o,f.R,f.U,size*(.22+burst*(heavy?.78:1.14)),ivory,.71*shine);
-  const amount=heavy?157:water?84:gem?57:23;
+  // Small, distant volley bursts share the same flash and expanding
+  // arcs. Avoid building subpixel debris trails behind the flash.
+  const distant=!heavy&&!effect.array&&!gem&&p.distanceToSquared(cam.position)>225**2;
+  const amount=distant?(water?22:9):heavy?157:water?84:gem?57:23;
   for(let i=0;i<amount;i++){
    const id=seed+i*13,dir=radial(X,Y,i*2.4+seed*.238);
    dir.multiplyScalar(.42+rng(id)*1.13);
@@ -596,7 +601,7 @@ function makeSwordPainter(fx){
     const tangent=dir.clone().multiplyScalar(3*k*k).addScaledVector(UP,-5.1*t1);
     spark(q,tangent,w*1.26,w*(2.4+min(4,tangent.length())),color,strength)
    }else spark(q,dir,w,w*(gem?2:7),color,strength);
-   if(i<(water?17:heavy?24:12)&&t1<.63){
+   if(i<(distant?3:water?17:heavy?24:12)&&t1<.63){
     const tail=curve(7,u=>{
      const s=t1*(1-.83*u);
      const b=o.clone().addScaledVector(dir,size*(1-(1-s)**3));

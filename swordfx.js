@@ -683,7 +683,7 @@ function makeSwordFX(){
   const i=fronts.count++;fronts.setMatrixAt(i,obj.matrix);
   fronts.instanceColor.setXYZ(i,age,gold,energy)
  }
- // K and U may overlap. Give each blade its own moving, hollow sheath
+ // The cleave and throw may overlap. Give each blade its own moving, hollow sheath
  // instead of letting the second pose overwrite the first flame.
  const flames=pool(new G.CylinderGeometry(1,1,1,58,62,true),spellShader(noiseGL+`
    uniform float time;

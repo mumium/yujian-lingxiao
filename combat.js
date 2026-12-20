@@ -2,13 +2,13 @@
 // after release each path lives in the same 3D space as the landscape.
 const swordArts=(()=>{
  const skills=[
-  {id:'volley',key:'KeyJ',label:'青竹峰云剑',delay:.24},
-  {id:'giant',key:'KeyK',label:'巨剑术',delay:2.19},
-  {id:'array',key:'KeyL',label:'大庚剑阵',delay:8.1},
-  {id:'throw',key:'KeyU',label:'巨剑掷',delay:3.41}
+  {id:'volley',key:'MouseLeft',label:'青竹峰云剑',delay:.24},
+  {id:'giant',key:'KeyQ',label:'巨剑术',delay:2.19},
+  {id:'array',key:'KeyR',label:'大庚剑阵',delay:8.1},
+  {id:'throw',key:'KeyE',label:'巨剑掷',delay:3.41}
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
- const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
+ const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),bounds=new G.Sphere();
  const approach=V();
  const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0,stream:0};
  let pointer=null,practiceStart=null,shattered=0,lastImpactSound=-1;
@@ -65,9 +65,9 @@ const swordArts=(()=>{
    const point=ray.ray.intersectSphere(bounds.set(c.point,c.size),V());
    if(point&&point.distanceTo(a)<=limit){limit=point.distanceTo(a);crystal=c;kind='crystal'}
   }
-  hits.length=0;
-  ray.far=limit;ray.intersectObjects(solids,false,hits);
-  if(hits.length){limit=hits[0].distance;kind='stone';crystal=enemy=null}
+  ray.far=limit;
+  const wall=limit>0?swordWalls.nearest(ray,solids):Infinity;
+  if(wall<Infinity){limit=wall;kind='stone';crystal=enemy=null}
   const gap=d=>a.y+d*delta.y-groundAt(a.x+d*delta.x,a.z+d*delta.z);
   const steps=max(1,Math.ceil(limit/2.25));
   for(let i=0;i<=steps;i++){
@@ -417,7 +417,7 @@ const swordArts=(()=>{
  }
  function step(p,dt){
   if(rift.castingLocked(p))return;
-  const held=!!keys.KeyJ||!!keys.MouseLeft||pointer!==null;
+  const held=!!keys.MouseLeft||pointer!==null;
   if(held)cast(0);
   for(let i=casts.length-1;i>=0;i--){
    const c=casts[i];

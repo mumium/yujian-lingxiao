@@ -32,7 +32,7 @@ const identity=(()=>{
   dialog.close();document.body.classList.remove('naming');
   clearInput();last=performance.now();
   if(editing){$('menu').showModal();$('rename').focus({preventScroll:true});return}
-  paused=false;
+  paused=false;lockMouse();
   if(!sound&&!muted)enableAudio();else if(ac)syncAudio();
   draw(0)
  }

@@ -55,18 +55,22 @@ def run(page):
     }""")
     js = page.evaluate
     key = page.keyboard
+    page.mouse.move(494,302)
+    js("setView(0,0)")
     key.press("t")
     assert js("a.crystals.length===3 && $('practice').getAttribute('aria-pressed')==='true'")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(.34)")
     assert js("a.fx.blades.count===72 && a.gesture.hand>.9 && a.gesture.seal>.6 && sound")
     assert js("$('goalName').textContent==='试剑灵晶' && $('meters').textContent.includes('锁定')")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(.41)")
     assert js("a.casts.length===1 && a.casts[0].shots.length>=9")
     key.press("Escape")
     frozen=js("T")
-    key.press("l")
+    key.press("r")
     js("tick(5)")
     assert js("paused && $('menu').open && a.casts.length===1") and js("T")==frozen
     key.press("Escape")
@@ -79,24 +83,27 @@ def run(page):
     page.mouse.move(406,285)
     page.mouse.down()
     js("tick(1.6)")
-    assert js("!pointerLocked() && a.casts.length===1 && a.casts[0].closed===null && a.casts[0].serial>31 && a.casts[0].serial<37")
+    assert js("a.casts.length===1 && a.casts[0].closed===null && a.casts[0].serial>31 && a.casts[0].serial<37")
     key.down("j")
     page.mouse.up()
     js("tick(.2)")
-    assert js("!keys.MouseLeft && a.casts.length===1 && a.casts[0].closed===null")
+    assert js("!keys.MouseLeft && a.casts.length===1 && a.casts[0].closed!==null")
     key.up("j")
     js("tick(3)")
     assert js("!a.casts.length")
     print("Ring opening, single tap, hits, cooldown, pause and cleanup passed")
 
     js("startCase(2,true)")
-    key.down("j")
+    page.mouse.down()
     js("tick(1.69)")
     assert js("""a.casts.length===1 && a.casts[0].closed===null &&
         a.fx.copies.count>150 && a.fx.blades.count>=72 && thunder.net.visible""")
     js("window.turnAt=T;window.released=a.casts[0].shots.at(-1).f.F.clone()")
-    page.mouse.move(258,350)
-    page.mouse.move(760,350,steps=4)
+    if js("pointerLocked()"):
+        js("document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,movementX:500}))")
+    else:
+        page.mouse.move(258,350)
+        page.mouse.move(760,350,steps=4)
     key.down("d")
     js("tick(.62)")
     key.up("d")
@@ -106,9 +113,9 @@ def run(page):
     assert js("""a.casts[0].serial>300 && a.casts[0].serial<336 && a.casts[0].shots.length<81 &&
         a.fx.copies.count>200 && a.fx.copies.count<a.fx.copies.instanceMatrix.count &&
         a.fx.threads.geometry.drawRange.count>0 && tones('pass').length>140 && tones('glance').length>30 && tones('friction').length>30""")
-    key.up("j")
+    page.mouse.up()
     js("tick(.03);window.total=a.casts[0].serial;tick(.38)")
-    assert js("a.casts.length===1 && a.casts[0].serial===total && !keys.KeyJ")
+    assert js("a.casts.length===1 && a.casts[0].serial===total && !keys.MouseLeft")
     js("tick(3)")
     assert js("!a.casts.length && !a.fx.group.visible")
     print("Sustained fire, tracking new aim, release and bounded memory passed")
@@ -124,7 +131,7 @@ def run(page):
     assert js("player.distance>118 && player.speed>91 && a.casts[0].serial>18")
     key.up("w")
     key.down("d")
-    key.press("e")
+    key.press("g")
     js("tick(.9)")
     assert js("""player.wing && player.speed>110 && a.casts.length===1 &&
         a.casts[0].shots.at(-1).drift.length()>110 && a.casts[0].serial>40""")
@@ -132,37 +139,37 @@ def run(page):
     key.up("d")
     key.up("Shift")
     js("tick(3)")
-    key.down("j")
+    page.mouse.down()
     key.down("s")
     js("tick(1.4)")
     assert js("player.speed>43 && a.casts[0].shots.at(-1).drift.length()>43")
-    key.up("j")
+    page.mouse.up()
     key.up("s")
     js("tick(3)")
     assert js("player.hover && !a.casts.length")
     print("Flying volleys, boost, strafe, retreat and wing switch passed")
 
-    for skill in ("k","u"):
+    for skill in ("q","e"):
         js("startCase(2,true)")
         key.press(skill)
         key.press(skill)
         sizes=[]
-        sample_times=(.17,.37,.58,.79,.99,1.152) if skill=="k" else (.16,.31,.48,.65,.82,.99)
+        sample_times=(.17,.37,.58,.79,.99,1.152) if skill=="q" else (.16,.31,.48,.65,.82,.99)
         for t in sample_times:
             js("t=>tick(1.3*t-T)",t)
             sizes.append(js("bladeSize()"))
             assert js("a.casts.length===1 && a.fx.blades.count===1 && shoulderView()")
-            if skill=="u" and .5<t<.81:
+            if skill=="e" and .5<t<.81:
                 assert js("a.gesture.seal>.95 && !a.fx.copies.count && a.fx.seals.count===1 && thunder.net.visible")
-            if skill=="k" and .78<t<.89:
+            if skill=="q" and .78<t<.89:
                 assert js("a.gesture.lift>.94")
         assert 1.2<sizes[0]<1.5 and sizes[-1]>30 and all(m<n for m,n in zip(sizes,sizes[1:])),sizes
         js("tick(1.861-T)")
-        if skill=="k":
+        if skill=="q":
             assert js("""a.impacts.some(i=>i.heavy && i.type==='air' && i.point.distanceTo(player.pos)<39) &&
                 !a.casts[0].shots.length && a.fx.cuts.count>0""")
             js("tick(.32)")
-            key.press("k")
+            key.press("q")
             assert js("!a.casts.length")
         else:
             assert js("""a.casts[0].shots[0].distance>85 && a.fx.echoes.count>2 && a.fx.fronts.count>=2 &&
@@ -172,7 +179,7 @@ def run(page):
         print(skill,"growth in metres",sizes)
     # Measure the rendered blade, independent of the camera and the cut decal.
     sweep=js("""()=>{
-      startCase(2,true);setView(.15,0);a.press('KeyK');
+      startCase(2,true);setView(.15,0);a.press('KeyQ');
       const m=new THREE.Matrix4();
       function direction(t){
         tick(t*1.3-T);
@@ -188,7 +195,7 @@ def run(page):
     # Read the actual rendered blade axes. A cartwheel, a stationary sword
     # with a rolling halo, or a jump in angle on release must all fail.
     roll=js("""()=>{
-      startCase(2,true);setView(.55,.24);a.press('KeyU');
+      startCase(2,true);setView(.55,.24);a.press('KeyE');
       const m=new THREE.Matrix4();
       let previous,angleSum=0,minFacing=1,minStep=Infinity,maxStep=0,turnsAtLaunch;
       for(let i=0;i<=42;i++){
@@ -221,8 +228,8 @@ def run(page):
     assert roll["minStep"]>.43 and roll["maxStep"]<.89,roll
     print("Forward axial spin follows aim, four revolutions, continuous release",roll)
     js("startCase(2,true)")
-    key.press("u")
-    key.press("k")
+    key.press("e")
+    key.press("q")
     js("tick(1.36)")
     assert js("""a.fx.flames.count===2 && a.fx.blades.count===2 &&
         a.fx.flames.instanceMatrix.array.slice(0,32).every((v,i)=>v===a.fx.blades.instanceMatrix.array[i])""")
@@ -234,15 +241,15 @@ def run(page):
     print("Independent flame sheaths, axial echoes and pressure front cleanup passed")
     js("startCase(1,true)")
     key.press("t")
-    key.press("k")
+    key.press("q")
     js("tick(1.73)")
     assert js("a.crystals.length===3")
     key.press("t")
     key.press("Shift+t")
-    key.press("k")
+    key.press("q")
     js("tick(.66)")
     assert js("a.crystals.length===3 && a.crystals[0].point.distanceTo(player.pos)<32")
-    key.press("k")
+    key.press("q")
     js("tick(1.75)")
     assert js("!a.crystals.length && a.impacts.some(i=>i.heavy)")
     js("""()=>{startCase(2,true);a.press('KeyT');
@@ -250,7 +257,7 @@ def run(page):
         a.crystals.forEach((gem,i)=>{
             gem.point.copy(f.o).addScaledVector(f.F,[37,43,46][i]);gem.size=1
         });
-        a.press('KeyK');tick(1.48)
+        a.press('KeyQ');tick(1.48)
     }""")
     assert js("a.fx.sweep.visible && a.crystals.length===3")
     js("tick(.23)")
@@ -275,8 +282,8 @@ def run(page):
     }""")
     js("startCase(1,true)")
     key.press("t")
-    key.press("l")
-    key.press("l")
+    key.press("r")
+    key.press("r")
     js("tick(.56)")
     assert js("a.casts.length===1 && a.fx.blades.count>7 && a.fx.blades.count<144")
     for n,t in enumerate([.85,1.22,1.65,2.08,2.52]):
@@ -309,7 +316,7 @@ def run(page):
     js("tick(.91)")
     assert js("!a.fx.group.visible && !a.fx.seals.count && !a.gesture.elevation && !riderDepth.value")
     print("72 central and 72 outer swords, four split waves, staggered streams, sustained cuts and metal cues, no final giant",gaps)
-    for skill in ("j", "u", "l"):
+    for skill in ("left", "e", "r"):
         for speed in (0, 46.67, 134.67, 168):
             js("""speed=>{
               startCase(1,true);
@@ -322,20 +329,23 @@ def run(page):
             if speed>100:
                 key.down("Shift")
             key.press("t")
-            key.press(skill)
-            js("tick(4.42,false)" if skill=="l" else "tick(3.06,false)")
+            if skill=="left":
+                page.mouse.down()
+                page.mouse.up()
+            else:key.press(skill)
+            js("tick(4.42,false)" if skill=="r" else "tick(3.06,false)")
             assert js("!a.crystals.length"), (skill,speed)
             key.up("Shift")
             key.up("w")
     js("startCase(3);player.pos.y+=62;player.hover=false;player.speed=46.67")
     key.down("w")
-    key.press("e")
+    key.press("g")
     js("tick(.04,false)")
     key.down("Shift")
     js("tick(.74,false)")
     key.press("t")
     js("tick(.28,false)")
-    key.press("u")
+    key.press("e")
     js("tick(2.32)")
     key.up("Shift")
     assert js("!a.crystals.length")
@@ -343,9 +353,9 @@ def run(page):
     js("startCase(2,true);player.hover=false;player.speed=46.67")
     key.down("w")
     key.press("t")
-    key.press("l")
+    key.press("r")
     js("tick(.12,false)")
-    key.press("e")
+    key.press("g")
     key.down("Shift")
     js("tick(.72,false)")
     assert js("Math.abs(a.casts[0].phase-.84/1.3)<.001 && a.casts[0].stage===0")
@@ -362,7 +372,7 @@ def run(page):
     key.down("Shift")
     js("tick(.53,false)")
     key.press("t")
-    key.press("l")
+    key.press("r")
     js("window.fixedPoint=a.casts[0].point.clone();tick(2.59)")
     assert js("Math.abs(a.casts[0].phase-2.59/1.3)<.001 && a.crystals.length===3 && player.pos.distanceTo(fixedPoint)>780")
     key.up("s")
@@ -372,11 +382,11 @@ def run(page):
     js("tick(1.16)")
     assert js("!a.crystals.length && a.impacts.some(i=>i.array && i.point.equals(fixedPoint))")
     js("startCase(1);setView(0,-.35)")
-    key.press("l")
+    key.press("r")
     js("tick(4.31)")
     assert js("a.impacts.some(i=>i.array && i.type==='water') && swordWaves.count.value>0")
     js("startCase(2,true)")
-    key.press("l")
+    key.press("r")
     js("tick(3.302)")
     assert js("a.fx.copies.count===288")
     key.press("Space")
@@ -387,7 +397,7 @@ def run(page):
     for zone in (1,4,5):
         js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+3;setView(.15,-1.38);
             draw(0);window.beforeCast=cam.position.clone();window.baseFOV=cam.fov}""",zone)
-        key.press("l")
+        key.press("r")
         js("tick(1.43)")
         assert js("""a.casts[0].f.U.equals(UP) && a.casts[0].visualSpan>=158 &&
             shoulderView() && riderDepth.value>0 &&
@@ -404,7 +414,8 @@ def run(page):
 
     js("startCase(1);setView(0,-.60)")
     key.down("w")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(.971)")
     assert js("a.impacts.filter(i=>i.type==='water').length>=2 && swordWaves.count.value>=2")
     key.up("w")
@@ -412,16 +423,18 @@ def run(page):
     assert js("swordWaves.count.value===0")
     js("startCase(4);setView(0,-.41)")
     key.down("w")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(.82)")
     assert js("a.impacts.some(i=>i.type==='land')")
     key.up("w")
     js("startCase(1);player.pos.set(0,62,-54)")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(1.08)")
     assert js("a.impacts.some(i=>i.type==='stone')")
     js("startCase(1);player.pos.set(0,62,-54)")
-    key.press("u")
+    key.press("e")
     js("tick(2.04)")
     assert js("a.impacts.some(i=>i.heavy && i.type==='stone')")
     print("Water, land, architecture and giant projectile contact passed")
@@ -430,7 +443,7 @@ def run(page):
     # points stay on the terrain and within the 38-metre reach.
     for area in (1, 4, 5):
         js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+6;
-            setView(.12,-.4);a.press('KeyK');tick(1.89)}""",area)
+            setView(.12,-.4);a.press('KeyQ');tick(1.89)}""",area)
         assert js("""a.impacts.length===1 && a.impacts[0].heavy &&
             a.impacts[0].stroke.mark.every(p=>Math.abs(p.y-groundAt(p.x,p.z))<.001 &&
             p.distanceTo(a.impacts[0].f.o)<=38.01)"""),area
@@ -443,28 +456,32 @@ def run(page):
         assert js("!a.fx.group.visible && !fieldBlows.count.value && !a.fx.ground.fragments.count")
     for area in (3,4,5):
         js("""n=>{startCase(n);player.pos.y=groundAt(player.pos.x,player.pos.z)+3.5;
-            setView(0,-.41);a.press('KeyU');tick(2.11)}""",area)
+            setView(0,-.41);a.press('KeyE');tick(2.11)}""",area)
         assert js("a.fx.ground.plumes.count===1 && a.fx.ground.fragments.instanceColor.getY(0)===%s"%area)
         js("tick(1.3)")
         assert js("!a.fx.ground.plumes.count && !fieldBlows.count.value")
     print("Single ground hit, terrain-following cleave, spray, flower, snow and dune plumes passed")
     js("""()=>{startCase(4);player.pos.y=groundAt(player.pos.x,player.pos.z)+6;
-        setView(.12,-.12);a.press('KeyE');player.spread=1;
-        keys.KeyJ=keys.KeyW=keys.ShiftLeft=true;tick(3.2)}""")
+        setView(.12,-.12);toggleWing();player.spread=1;
+        keys.MouseLeft=keys.KeyW=keys.ShiftLeft=true;tick(3.2)}""")
     assert js("""riderDepth.value>0 && a.gesture.stream && a.fx.ground.fragments.count>0 &&
         a.fx.ground.fragments.count<a.fx.ground.fragments.instanceMatrix.count &&
         a.fx.sparks.count<a.fx.sparks.instanceMatrix.count && shoulderView()""")
-    js("keys.KeyJ=keys.KeyW=keys.ShiftLeft=false;tick(3.2)")
+    js("keys.MouseLeft=keys.KeyW=keys.ShiftLeft=false;tick(3.2)")
     assert js("!a.fx.group.visible && !riderDepth.value && !fieldBlows.count.value")
     print("Winged volley clears the camera and releases ground effects")
     js("startCase(2,true)")
     key.press("v")
-    key.press("j")
+    page.mouse.down()
+    page.mouse.up()
     js("tick(.58)")
     assert js("!orbit.portrait")
     key.press("5")
     assert js("!a.casts.length && !a.fx.group.visible")
     js("startCase(1)")
+    if js("pointerLocked()"):
+        key.press("Tab")
+        page.wait_for_function("!pointerLocked()")
     page.locator("#practice").tap()
     assert js("a.crystals.length===3")
     page.locator("#practice").tap()

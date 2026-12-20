@@ -55,28 +55,30 @@ def run(page):
       }
       return true
     }""")
-    key.press("k")
+    key.press("q")
     js("tick(1.5)")
     assert js("foe.hp===foe.maxHp")
-    for skill,d,t in [('k',22,1.88),('u',146,2.2),('j',94,1.65),('l',57,7.32)]:
+    for skill,d,t in [('q',22,1.88),('e',146,2.2),('left',94,1.65),('r',57,7.32)]:
         js(f"caseAt({d});foe.hp=foe.maxHp=3000")
-        key.down(skill)
-        if skill=="l":
+        if skill=='left':page.mouse.down()
+        else:key.down(skill)
+        if skill=="r":
             assert js("swordArts.casts[0].radius>=62")
         js(f"tick({t})")
-        key.up(skill)
+        if skill=='left':page.mouse.up()
+        else:key.up(skill)
         damage=js("3000-foe.hp")
         print(skill,damage)
-        assert {'k':damage==325,'u':damage==215,'j':damage>0 and damage%5==0,
-                'l':damage==28*84}[skill]
+        assert {'q':damage==325,'e':damage==215,'left':damage>0 and damage%5==0,
+                'r':damage==28*84}[skill]
     js("caseAt(130);window.wall=solid(mesh(scene,boxGeo,stoneMat,1640,890,180));wall.scale.set(50,50,3)")
-    key.press("u")
+    key.press("e")
     js("tick(2.4);scene.remove(wall);spellSolids.pop();true")
     assert js("foe.hp===foe.maxHp")
     print("Damage by skill, range and blocked hit passed")
     for i in range(5):
         js("caseAt(23)")
-        key.press("k")
+        key.press("q")
         js("tick(1.82);if(!foe.hp)hunt.damage(foe,'giant')")
         assert js("save.kills")==i+1
     assert js("save.stones>=50 && save.count===5")

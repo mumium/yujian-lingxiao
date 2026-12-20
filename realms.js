@@ -4,7 +4,7 @@ const PERIOD=9600;
 function worldCells(){return {lods:[],finer:[],sites:[],obstacles:[],trees:[],clouds:[],spellSolids:[]}}
 const mainland=worldCells();
 let {lods,finer,sites,obstacles,trees,clouds,spellSolids}=mainland;
-function solid(object){spellSolids.push(object);return object}
+function solid(object){swordWalls.build(object);spellSolids.push(object);return object}
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
 }

@@ -287,7 +287,7 @@ dialog #stats{margin:.55rem 0}
 <nav>
 <button id="practice" title="T 试剑 · 悬停时长按或 Shift + T 近处试剑" aria-label="试剑灵晶，悬停时长按近处试剑" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 6 9-6 11-6-11zM3 11h18M12 2v20M6 11l6 3 6-3"/></svg>试剑<kbd>T</kbd></button>
 <button id="audio" title="声音 M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path class="sound" d="M15.4 8.5q3.7 3.5 0 7M18.5 5.5q6.5 6.5 0 13"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg></button>
-<button id="full" title="全屏 F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V5h5m6 0h5v5m0 4v5h-5m-6 0H4v-5"/></svg></button>
+<button id="full" title="全屏 Alt + Enter" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V5h5m6 0h5v5m0 4v5h-5m-6 0H4v-5"/></svg></button>
 <button id="pause" title="暂停与操作说明 Esc" aria-label="暂停与操作说明"><svg viewBox="0 0 24 24"><path d="M8.6 5.6v12.8m6.8-12.8v12.8" stroke-width="3"/></svg></button>
 </nav>
 <section class="meter">
@@ -297,20 +297,20 @@ dialog #stats{margin:.55rem 0}
 </section>
 <div id="hint"><kbd>WASD</kbd> 移动<span></span>鼠标转向<span></span><b id="mouseHint">按住左键飞射　Tab 锁定鼠标</b><span></span><kbd>1–6</kbd> 仙境</div>
 <aside id="arts" aria-label="剑诀">
-<button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住左键或 J 连续出剑"><div class="ability">
-<svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>J</kbd></div>青竹峰云剑</button>
-<button id="giant" aria-label="近战巨剑术" title="巨剑术 · K 近身劈斩"><div class="ability">
-<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m32 1 7 12-2 25 10-6-5 11-7 2-1 9 2 2-4 5-4-5 2-2-1-9-7-2-5-11 10 6-2-25zm0 9-2 7 2 19 2-19zM17 6l3 15-6-2 5 13L6 14l10 3zm30 0-3 15 6-2-5 13 13-18-10 3z"/></svg><span class="recharge"></span><kbd>K</kbd></div>巨剑斩</button>
-<button id="throw" aria-label="远程巨剑术" title="巨剑术 · U 剑尖朝前，绕轴自转后掷出"><div class="ability">
-<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m56 6-5 13-22 22 10 3-12 3-4-2-8 9-6 2 2-6 9-8-3-4 3-13 4 11 21-24zm-8 8L26 37l2 2zM7 36l4-15 18-10-14 13zm21 21 16-5 11-17-15 13zM10 15l16-9-8 7-4 6zM46 58l14-17-5 13z"/></svg><span class="recharge"></span><kbd>U</kbd></div>巨剑掷</button>
-<button id="array" aria-label="大庚剑阵" title="大庚剑阵 · L 范围大招，连续斩击 28 段"><div class="ability">
-<svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="16"/><path d="M16 16l16-7 16 7 7 16-7 16-16 7-16-7-7-16zM32 9 16 48l39-16-39-16 16 39 16-39L9 32l39 16Z"/></g><path d="m32 1 4 8-4 6-4-6zm0 48 4 6-4 8-4-8zM1 32l8-4 6 4-6 4zm48 0 6-4 8 4-8 4zM32 23l5 9-5 9-5-9z"/></svg><span class="recharge"></span><kbd>L</kbd></div>大庚剑阵</button>
+<button id="volley" aria-label="青竹峰云剑，按住持续御剑" title="青竹峰云剑 · 按住左键 连续出剑"><div class="ability">
+<svg viewBox="0 0 64 64"><path d="m32 3 3 9-1 27 5 3-6 1 1 7-2 3-2-3 1-7-6-1 5-3-1-27zM11 10l6 6 9 24-3-1-10-19zM2 24l7 4 13 15-4-1L6 31zM53 10l-6 6-9 24 3-1 10-19zM62 24l-7 4-13 15 4-1 12-11zM17 46l8 1 4 6-5-3zM47 46l-8 1-4 6 5-3z"/></svg><span class="recharge"></span><kbd>左键</kbd></div>青竹峰云剑</button>
+<button id="giant" aria-label="近战巨剑术" title="巨剑术 · Q 近身劈斩"><div class="ability">
+<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m32 1 7 12-2 25 10-6-5 11-7 2-1 9 2 2-4 5-4-5 2-2-1-9-7-2-5-11 10 6-2-25zm0 9-2 7 2 19 2-19zM17 6l3 15-6-2 5 13L6 14l10 3zm30 0-3 15 6-2-5 13 13-18-10 3z"/></svg><span class="recharge"></span><kbd>Q</kbd></div>巨剑斩</button>
+<button id="throw" aria-label="远程巨剑术" title="巨剑术 · E 剑尖朝前，绕轴自转后掷出"><div class="ability">
+<svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="m56 6-5 13-22 22 10 3-12 3-4-2-8 9-6 2 2-6 9-8-3-4 3-13 4 11 21-24zm-8 8L26 37l2 2zM7 36l4-15 18-10-14 13zm21 21 16-5 11-17-15 13zM10 15l16-9-8 7-4 6zM46 58l14-17-5 13z"/></svg><span class="recharge"></span><kbd>E</kbd></div>巨剑掷</button>
+<button id="array" aria-label="大庚剑阵" title="大庚剑阵 · R 范围大招，连续斩击 28 段"><div class="ability">
+<svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="16"/><path d="M16 16l16-7 16 7 7 16-7 16-16 7-16-7-7-16zM32 9 16 48l39-16-39-16 16 39 16-39L9 32l39 16Z"/></g><path d="m32 1 4 8-4 6-4-6zm0 48 4 6-4 8-4-8zM1 32l8-4 6 4-6 4zm48 0 6-4 8 4-8 4zM32 23l5 9-5 9-5-9z"/></svg><span class="recharge"></span><kbd>R</kbd></div>大庚剑阵</button>
 </aside>
 <aside id="movement" aria-label="身法">
 <button id="boost" aria-label="按住加速"><div class="ability">
 <svg viewBox="0 0 64 64"><path d="M11 50 52 7 41 30 25 41 40 25zM18 32l16-19-4 10zM26 51l19-20-6 12zM9 43l12-14-4 9zM39 52l13-23 1 10z"/></svg><kbd>Shift</kbd></div>加速</button>
 <button id="wing" aria-label="切换风雷翅"><div class="ability">
-<svg viewBox="0 0 64 64"><path d="M29 48Q18 39 20 36L7 26l10 3Q7 22 4 10q4 5 16 9 12 4 10 17l-4-7-10-6q11 9 13 25M35 48q11-9 9-12l13-10-10 3q10-7 13-19-4 5-16 9-12 4-10 17l4-7 10-6Q37 32 35 48M30 42l2-7 2 7-2 10Z"/></svg><kbd>E</kbd></div><span id="wingText">风雷翅</span></button>
+<svg viewBox="0 0 64 64"><path d="M29 48Q18 39 20 36L7 26l10 3Q7 22 4 10q4 5 16 9 12 4 10 17l-4-7-10-6q11 9 13 25M35 48q11-9 9-12l13-10-10 3q10-7 13-19-4 5-16 9-12 4-10 17l4-7 10-6Q37 32 35 48M30 42l2-7 2 7-2 10Z"/></svg><kbd>G</kbd></div><span id="wingText">风雷翅</span></button>
 <button id="warp" aria-label="破空跃迁" title="空格 · 沿视线瞬间跃迁三千米"><div class="ability">
 <svg viewBox="0 0 64 64"><path d="M46 4 20 33l10 1-12 22 27-29-11 1Z"/><path d="M46 15c22 18-2 39-18 37q27-9 18-37M35 10Q3 23 18 45-.5 34 17 18Z"/></svg><div id="cool"></div><kbd>Space</kbd></div>破空跃迁</button>
 </aside>
@@ -344,15 +344,15 @@ dialog #stats{margin:.55rem 0}
 <div class="setting hunt"><label><input type="checkbox" id="hunting" checked> 妖兽与敌修</label>　<kbd>Z</kbd> 15 灵石回气　斩敌五名引出野外首领</div>
 <div class="guide">
 <div><kbd>W S</kbd> 前进与后退　<kbd>A D</kbd> 横移　松键悬停</div>
-<div class="desktopTip">鼠标环视　<kbd>Tab</kbd> 锁定或释放　<kbd>Alt</kbd> 暂停转向</div>
+<div class="desktopTip">入境自动锁定鼠标　<kbd>Tab</kbd> 释放或锁定　<kbd>Alt</kbd> 暂停转向</div>
 <div class="touchTip">左侧滑动移动，右侧滑动调整镜头，松手悬停</div>
-<div><kbd>R X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>Q</kbd> 翻滚　滚轮调镜距</div>
-<div><kbd>Shift</kbd> 按住加速　<kbd>E</kbd> 御剑与风雷翅切换</div>
+<div><kbd>F X</kbd> 升降　<kbd>C</kbd> 回正　<kbd>右键</kbd> 翻滚　滚轮调镜距</div>
+<div><kbd>Shift</kbd> 按住加速　<kbd>G</kbd> 御剑与风雷翅切换</div>
 <div><kbd>Space</kbd> 沿视线跃迁三千米，同时切换昼夜</div>
-<div><kbd>左键 / J</kbd> 青竹峰云剑，按住连发　<kbd>L</kbd> 大庚剑阵</div>
-<div><kbd>K</kbd> 巨剑术 · 近身劈斩　<kbd>U</kbd> 巨剑术 · 远程投掷</div>
+<div><kbd>左键</kbd> 青竹峰云剑，按住连发　<kbd>R</kbd> 大庚剑阵</div>
+<div><kbd>Q</kbd> 巨剑术 · 近身劈斩　<kbd>E</kbd> 巨剑术 · 远程投掷</div>
 <div><kbd>T</kbd> 试剑灵晶　<kbd>Shift + T</kbd> 或长按近处试剑</div>
-<div><kbd>V</kbd> 近景观察　<kbd>H</kbd> 隐藏界面　<kbd>F</kbd> 全屏　<kbd>M</kbd> 静音</div>
+<div><kbd>V</kbd> 近景观察　<kbd>H</kbd> 隐藏界面　<kbd>Alt + Enter</kbd> 全屏　<kbd>M</kbd> 静音</div>
 </div>
 <label class="resolution"><input type="checkbox" checked id="native" title="桌面端在支持的分辨率下启用多重采样抗锯齿，取消勾选后按帧率调节画质"> 原生画质（最高 4K）</label><div class="setting"><label for="sensitivity">水平视角</label><input id="sensitivity" type="range" min="20" max="100" step="5" value="60"><output id="senseValue" for="sensitivity">60%</output></div>
 <div class="setting"><label for="pitchControl">垂直视角</label><input id="pitchControl" type="range" min="20" max="100" step="5" value="45"><output id="pitchValue" for="pitchControl">45%</output></div>
@@ -1583,13 +1583,98 @@ const atelier=(()=>{
 
 </script>
 <script>
+// Spell rays need only the nearest distance. Group adjacent triangles in
+// local space once, without changing the render index or touching other rays.
+const swordWalls=(()=>{
+ const trees=new WeakMap(),v=V(),a=V(),b=V(),c=V(),hit=V(),end=V();
+ const inverse=new G.Matrix4(),local=new G.Ray(),segment=new G.Box3(),sphere=new G.Sphere(),fallback=[];
+ function build(m){
+  const g=m.geometry;
+  if(!g||trees.has(g)||Array.isArray(m.material)||m.isInstancedMesh||m.isSkinnedMesh||
+     m.raycast!==G.Mesh.prototype.raycast||g.morphAttributes.position||g.drawRange.start!==0||
+     g.drawRange.count!==Infinity)return;
+  const pos=g.attributes.position,idx=g.index?.array,n=idx?idx.length:pos.count;
+  if(n<3*96)return;
+  // Model exporters keep nearby faces together. Bound small runs, then
+  // collect neighbouring boxes in eight-way branches with no per-ray sorting.
+  let nodes=[];
+  for(let start=0;start<n;start+=72){
+   const stop=min(n,start+72),box=new G.Box3();
+   for(let i=start;i<stop;i++)box.expandByPoint(v.fromBufferAttribute(pos,idx?idx[i]:i));
+   nodes.push({box,start,stop})
+  }
+  while(nodes.length>1){
+   const parent=[];
+   for(let i=0;i<nodes.length;i+=8){
+    const children=nodes.slice(i,i+8),box=new G.Box3();
+    for(const node of children)box.union(node.box);
+    parent.push({box,children})
+   }
+   nodes=parent
+  }
+  trees.set(g,nodes[0])
+ }
+ function visit(node,pos,idx,side,best){
+  if(!node.box.intersectsBox(segment)||!local.intersectsBox(node.box))return best;
+  if(node.children){
+   for(const child of node.children)best=visit(child,pos,idx,side,best);
+   return best
+  }
+  for(let i=node.start;i<node.stop;i+=3){
+   a.fromBufferAttribute(pos,idx?idx[i]:i);
+   b.fromBufferAttribute(pos,idx?idx[i+1]:i+1);
+   c.fromBufferAttribute(pos,idx?idx[i+2]:i+2);
+   const pt=side===G.BackSide?local.intersectTriangle(c,b,a,true,hit):
+    local.intersectTriangle(a,b,c,side!==G.DoubleSide,hit);
+   if(pt){
+    const d=local.origin.distanceToSquared(pt);
+    if(d>=nearSq&&d<best)best=d
+   }
+  }
+  return best
+ }
+ let nearSq=0;
+ function nearest(ray,meshes){
+  const world=ray.ray;
+  let closest=Infinity;
+  for(const m of meshes){
+   if(!m.layers.test(ray.layers))continue;
+   const g=m.geometry,tree=trees.get(g),limit=min(closest,ray.far);
+   if(!g.boundingSphere)g.computeBoundingSphere();
+   sphere.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
+   const r=sphere.radius+limit;
+   if(sphere.center.distanceToSquared(world.origin)>r*r||!world.intersectsSphere(sphere))continue;
+   if(!tree){
+    fallback.length=0;m.raycast(ray,fallback);
+    for(const h of fallback)closest=min(closest,h.distance);
+    continue
+   }
+   inverse.copy(m.matrixWorld).invert();
+   local.copy(world).applyMatrix4(inverse);
+   world.at(limit,end).applyMatrix4(inverse);
+   segment.makeEmpty().expandByPoint(local.origin).expandByPoint(end).expandByScalar(1e-6);
+   const factor=local.origin.distanceTo(end)/limit;
+   nearSq=(ray.near*factor)**2;
+   const best=visit(tree,g.attributes.position,g.index?.array,m.material.side,Infinity);
+   if(best<Infinity){
+    const d=sqrt(best)/factor;
+    if(d<=limit)closest=d
+   }
+  }
+  return closest
+ }
+ return {build,nearest}
+})();
+
+</script>
+<script>
 // Periodic world cells keep terrain continuous in every horizontal direction.
 const PERIOD=9600;
 // Switch the collision, vegetation, trial and LOD lists together with the terrain.
 function worldCells(){return {lods:[],finer:[],sites:[],obstacles:[],trees:[],clouds:[],spellSolids:[]}}
 const mainland=worldCells();
 let {lods,finer,sites,obstacles,trees,clouds,spellSolids}=mainland;
-function solid(object){spellSolids.push(object);return object}
+function solid(object){swordWalls.build(object);spellSolids.push(object);return object}
 function site(x,y,z,parent=world){
  const g=root(parent,x,y,z);g.userData.origin=V(x,y,z);sites.push(g);return g
 }
@@ -5343,7 +5428,7 @@ function makeSwordFX(){
   const i=fronts.count++;fronts.setMatrixAt(i,obj.matrix);
   fronts.instanceColor.setXYZ(i,age,gold,energy)
  }
- // K and U may overlap. Give each blade its own moving, hollow sheath
+ // The cleave and throw may overlap. Give each blade its own moving, hollow sheath
  // instead of letting the second pose overwrite the first flame.
  const flames=pool(new G.CylinderGeometry(1,1,1,58,62,true),spellShader(noiseGL+`
    uniform float time;
@@ -6109,7 +6194,9 @@ function makeSwordPainter(fx){
   const sep=(.15+min(5.5,.062*d))*(1-.73*ramp(.74,1,d/s.length));
   // Interleave a second row between the long leaders. The shorter
   // reflections fill the bend without widening the core near the target.
-  const n=d<275?8:6;
+  // At impact fade the secondary copies first. The leading blade and
+  // shared spine continue through the full dissipating trail.
+  const n=life<.36?1:life<.72?3:d<275?8:6;
   for(let j=0;j<n;j++){
    const second=j>=5;
    const delay=j?(second?.29+(j-5)*.62+.49*rng(81*s.i+j):.44+.43*j+.52*rng(s.i+j))*h:0;
@@ -6525,7 +6612,10 @@ function makeSwordPainter(fx){
   }
   const shine=(1-ramp(0,.31,t1))*strength;
   if(shine>0)flash(o,f.R,f.U,size*(.22+burst*(heavy?.78:1.14)),ivory,.71*shine);
-  const amount=heavy?157:water?84:gem?57:23;
+  // Small, distant volley bursts share the same flash and expanding
+  // arcs. Avoid building subpixel debris trails behind the flash.
+  const distant=!heavy&&!effect.array&&!gem&&p.distanceToSquared(cam.position)>225**2;
+  const amount=distant?(water?22:9):heavy?157:water?84:gem?57:23;
   for(let i=0;i<amount;i++){
    const id=seed+i*13,dir=radial(X,Y,i*2.4+seed*.238);
    dir.multiplyScalar(.42+rng(id)*1.13);
@@ -6544,7 +6634,7 @@ function makeSwordPainter(fx){
     const tangent=dir.clone().multiplyScalar(3*k*k).addScaledVector(UP,-5.1*t1);
     spark(q,tangent,w*1.26,w*(2.4+min(4,tangent.length())),color,strength)
    }else spark(q,dir,w,w*(gem?2:7),color,strength);
-   if(i<(water?17:heavy?24:12)&&t1<.63){
+   if(i<(distant?3:water?17:heavy?24:12)&&t1<.63){
     const tail=curve(7,u=>{
      const s=t1*(1-.83*u);
      const b=o.clone().addScaledVector(dir,size*(1-(1-s)**3));
@@ -7843,13 +7933,13 @@ const encounters=(()=>{
 // after release each path lives in the same 3D space as the landscape.
 const swordArts=(()=>{
  const skills=[
-  {id:'volley',key:'KeyJ',label:'青竹峰云剑',delay:.24},
-  {id:'giant',key:'KeyK',label:'巨剑术',delay:2.19},
-  {id:'array',key:'KeyL',label:'大庚剑阵',delay:8.1},
-  {id:'throw',key:'KeyU',label:'巨剑掷',delay:3.41}
+  {id:'volley',key:'MouseLeft',label:'青竹峰云剑',delay:.24},
+  {id:'giant',key:'KeyQ',label:'巨剑术',delay:2.19},
+  {id:'array',key:'KeyR',label:'大庚剑阵',delay:8.1},
+  {id:'throw',key:'KeyE',label:'巨剑掷',delay:3.41}
  ];
  const fx=makeSwordFX(),paint=makeSwordPainter(fx);
- const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),hits=[],bounds=new G.Sphere();
+ const casts=[],impacts=[],crystals=[],ray=new G.Raycaster(),bounds=new G.Sphere();
  const approach=V();
  const gesture={hand:0,lift:0,seal:0,slice:0,fov:0,kick:0,elevation:0,array:0,stream:0};
  let pointer=null,practiceStart=null,shattered=0,lastImpactSound=-1;
@@ -7906,9 +7996,9 @@ const swordArts=(()=>{
    const point=ray.ray.intersectSphere(bounds.set(c.point,c.size),V());
    if(point&&point.distanceTo(a)<=limit){limit=point.distanceTo(a);crystal=c;kind='crystal'}
   }
-  hits.length=0;
-  ray.far=limit;ray.intersectObjects(solids,false,hits);
-  if(hits.length){limit=hits[0].distance;kind='stone';crystal=enemy=null}
+  ray.far=limit;
+  const wall=limit>0?swordWalls.nearest(ray,solids):Infinity;
+  if(wall<Infinity){limit=wall;kind='stone';crystal=enemy=null}
   const gap=d=>a.y+d*delta.y-groundAt(a.x+d*delta.x,a.z+d*delta.z);
   const steps=max(1,Math.ceil(limit/2.25));
   for(let i=0;i<=steps;i++){
@@ -8258,7 +8348,7 @@ const swordArts=(()=>{
  }
  function step(p,dt){
   if(rift.castingLocked(p))return;
-  const held=!!keys.KeyJ||!!keys.MouseLeft||pointer!==null;
+  const held=!!keys.MouseLeft||pointer!==null;
   if(held)cast(0);
   for(let i=casts.length-1;i>=0;i--){
    const c=casts[i];
@@ -10058,8 +10148,8 @@ function cameraPose(p){
 
 </script>
 <script>
-// Free look works as soon as the pointer moves over the world. Pointer lock is
-// optional and toggled independently of sword attacks with Tab.
+// Entering or resuming from a desktop gesture requests relative pointer input.
+// Tab temporarily returns the cursor to the HUD. Touch keeps its own look pad.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -10089,7 +10179,7 @@ function readMovement(){
  if(keys.KeyC)return inputAxis.set(0,0,0);
  const x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+pad.x;
  const z=(keys.KeyW?1:0)-(keys.KeyS?1:0)+pad.z;
- const y=(keys.KeyR?1:0)-(keys.KeyX?1:0);
+ const y=(keys.KeyF?1:0)-(keys.KeyX?1:0);
  inputAxis.set(x,y,z);
  if(inputAxis.lengthSq()>1)inputAxis.normalize();
  return inputAxis
@@ -10120,6 +10210,20 @@ function portrait(){
  Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.184});
  setView(p.heading+Math.PI-.401,.009);notify('滚轮调镜距　·　V 返回')
 }
+let lockPending=false,freeCursor=false;
+function lockMouse(explicit=false){
+ if(paused||!ready||freeCursor||pointerLocked()||lockPending||
+    !canvas.requestPointerLock||(!explicit&&!matchMedia('(any-pointer:fine)').matches))return false;
+ lockPending=true;
+ try{
+  canvas.requestPointerLock()?.catch(()=>{lockPending=false});
+  return true
+ }catch{lockPending=false;return false}
+}
+function roll(){
+ if(player.spin||player.warp||player.hover)return;
+ player.spin=.88;player.spinDir=player.turn>0?-1:1;tone(135,.64,.085,510)
+}
 function releaseMouse(){
  if(!pointerLocked())return;
  releaseOnly=true;document.exitPointerLock()
@@ -10131,7 +10235,7 @@ function pause(){
   releaseMouse();
   $('stats').textContent=encounters.stats();
   $('menu').showModal()
- }else $('menu').close();
+ }else{ $('menu').close();freeCursor=false;lockMouse() }
  if(!paused&&!sound&&!muted)enableAudio();
  else if(ac)syncAudio()
 }
@@ -10148,13 +10252,14 @@ canvas.addEventListener('wheel',e=>{
  if(ready&&!paused)orbit.range=clamp(orbit.range*exp(e.deltaY*.0008),orbit.portrait?.079:.53,3.5)
 },{passive:false});
 document.addEventListener('pointerlockchange',()=>{
- const wasLocked=locked;locked=pointerLocked();tracking=false;
+ const wasLocked=locked;locked=pointerLocked();tracking=false;lockPending=false;
+ if(locked&&paused){releaseMouse();return}
  document.body.classList.toggle('mouselook',locked);
- $('mouseHint').textContent=locked?'Tab 释放鼠标':'按住左键飞射　Tab 锁定鼠标';
+ $('mouseHint').textContent=locked?'按住左键飞射　Tab 释放鼠标':'按住左键飞射　Tab 锁定鼠标';
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
-document.addEventListener('pointerlockerror',()=>{tracking=false;notify('仍可直接移动鼠标转向',1.1)});
+document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('点击画面或按 Tab 锁定鼠标',1.6)});
 document.addEventListener('mousemove',e=>{
  const on=pointerLocked();
  if(!ready||paused||e.altKey||e.ctrlKey||e.sourceCapabilities?.firesTouchEvents||(!on&&e.target!==canvas)){tracking=false;return}
@@ -10166,15 +10271,22 @@ document.addEventListener('mousemove',e=>{
  tracking=true
 });
 canvas.onmouseleave=()=>{if(!pointerLocked())tracking=false};
+// Cancelling the mouse pointerdown also suppresses subsequent mousemove
+// events while firing in Chromium. Handle each button on mousedown instead,
+// so rolling with the right button never interrupts a held volley.
+canvas.onmousedown=e=>{
+ if(!ready||paused||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents)return;
+ if(e.button===2){roll();return}
+ if(e.button!==0)return;
+ lockMouse(true);
+ if(!sound&&!muted)enableAudio();
+ keys.MouseLeft=true;
+ swordArts.press('MouseLeft')
+};
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey)return;
-  e.preventDefault();
-  if(!pointerLocked())canvas.setPointerCapture(e.pointerId);
-  if(!sound&&!muted)enableAudio();
-  keys.MouseLeft=true;
-  swordArts.press('KeyJ');
+  if(e.button===0&&!pointerLocked()&&freeCursor)canvas.setPointerCapture(e.pointerId);
   return
  }
  if(hidden){toggleHud();return}
@@ -10207,10 +10319,11 @@ addEventListener('keydown',e=>{
   if(!paused)e.preventDefault();
   tracking=false;return
  }
+ if(e.altKey&&e.code==='Enter'&&!e.repeat){e.preventDefault();return fullscreen()}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='KeyB'&&!e.repeat)return toggleMusic();
  if(paused&&(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)&&!['Escape','KeyP'].includes(e.code))return;
- if(['Space','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code))e.preventDefault();
+ if(['Space','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)||(!paused&&e.code==='Tab'))e.preventDefault();
  if(e.repeat)return;
  if(['KeyP','Escape'].includes(e.code))return pause();
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
@@ -10218,27 +10331,21 @@ addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Tab'){
   e.preventDefault();
-  if(pointerLocked())return releaseMouse();
-  if(canvas.requestPointerLock){
-   try{canvas.requestPointerLock()?.catch(()=>{tracking=false})}catch{tracking=false}
-  }
-  return
+  freeCursor=pointerLocked();
+  if(freeCursor){delete keys.MouseLeft;return releaseMouse()}
+  lockMouse(true);return
  }
  if(e.code==='KeyM')return toggleAudio();
- if(e.code==='KeyF')return fullscreen();
  if(e.code==='KeyH')return toggleHud();
  keys[e.code]=true;
  if(e.code==='KeyZ')return encounters.heal();
  swordArts.press(e.code);
- if(e.code==='KeyE')toggleWing();
+ if(e.code==='KeyG')toggleWing();
  if(e.code==='KeyV')portrait();
  if(e.code==='KeyC'){
   leavePortrait(false);
   orbit.yaw=player.yaw+shortArc(player.heading-player.yaw);orbit.pitch=0;
   notify('镜头回正',.7)
- }
- if(e.code==='KeyQ'&&!player.spin&&!player.warp&&!player.hover){
-  player.spin=.88;player.spinDir=player.turn>0?-1:1;tone(135,.64,.085,510)
  }
  if(e.code==='Space')warp()
 });
@@ -10284,7 +10391,7 @@ const identity=(()=>{
   dialog.close();document.body.classList.remove('naming');
   clearInput();last=performance.now();
   if(editing){$('menu').showModal();$('rename').focus({preventScroll:true});return}
-  paused=false;
+  paused=false;lockMouse();
   if(!sound&&!muted)enableAudio();else if(ac)syncAudio();
   draw(0)
  }

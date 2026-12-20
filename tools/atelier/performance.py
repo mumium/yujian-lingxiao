@@ -33,9 +33,9 @@ def record(page):
       };
       for(const m of [body,swordRig])visit(m,-1);
       for(let i=0;i<=300;i++){
-        if(i===49){keys.KeyJ=true;swordArts.press('KeyJ')}
-        if(i===96){keys.KeyJ=false;swordArts.clearHold()}
-        if(i===127)swordArts.press('KeyK');
+        if(i===49){keys.MouseLeft=true;swordArts.press('MouseLeft')}
+        if(i===96){keys.MouseLeft=false;swordArts.clearHold()}
+        if(i===127)swordArts.press('KeyQ');
         if(i===201)toggleWing();
         if(i===274)toggleWing();
         if(i>0)for(let k=0;k<4;k++)step(1/120);

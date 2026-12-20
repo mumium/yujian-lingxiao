@@ -1,5 +1,5 @@
-// Free look works as soon as the pointer moves over the world. Pointer lock is
-// optional and toggled independently of sword attacks with Tab.
+// Entering or resuming from a desktop gesture requests relative pointer input.
+// Tab temporarily returns the cursor to the HUD. Touch keeps its own look pad.
 function bindLevel(inputId,outputId,key,set){
  const input=$(inputId);
  function read(){set(input.valueAsNumber/100);$(outputId).value=input.value+'%'}
@@ -29,7 +29,7 @@ function readMovement(){
  if(keys.KeyC)return inputAxis.set(0,0,0);
  const x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+pad.x;
  const z=(keys.KeyW?1:0)-(keys.KeyS?1:0)+pad.z;
- const y=(keys.KeyR?1:0)-(keys.KeyX?1:0);
+ const y=(keys.KeyF?1:0)-(keys.KeyX?1:0);
  inputAxis.set(x,y,z);
  if(inputAxis.lengthSq()>1)inputAxis.normalize();
  return inputAxis
@@ -60,6 +60,20 @@ function portrait(){
  Object.assign(orbit,{portrait:true,previousYaw:p.yaw,previousPitch:p.pitch,previousDistance:orbit.range,range:.184});
  setView(p.heading+Math.PI-.401,.009);notify('滚轮调镜距　·　V 返回')
 }
+let lockPending=false,freeCursor=false;
+function lockMouse(explicit=false){
+ if(paused||!ready||freeCursor||pointerLocked()||lockPending||
+    !canvas.requestPointerLock||(!explicit&&!matchMedia('(any-pointer:fine)').matches))return false;
+ lockPending=true;
+ try{
+  canvas.requestPointerLock()?.catch(()=>{lockPending=false});
+  return true
+ }catch{lockPending=false;return false}
+}
+function roll(){
+ if(player.spin||player.warp||player.hover)return;
+ player.spin=.88;player.spinDir=player.turn>0?-1:1;tone(135,.64,.085,510)
+}
 function releaseMouse(){
  if(!pointerLocked())return;
  releaseOnly=true;document.exitPointerLock()
@@ -71,7 +85,7 @@ function pause(){
   releaseMouse();
   $('stats').textContent=encounters.stats();
   $('menu').showModal()
- }else $('menu').close();
+ }else{ $('menu').close();freeCursor=false;lockMouse() }
  if(!paused&&!sound&&!muted)enableAudio();
  else if(ac)syncAudio()
 }
@@ -88,13 +102,14 @@ canvas.addEventListener('wheel',e=>{
  if(ready&&!paused)orbit.range=clamp(orbit.range*exp(e.deltaY*.0008),orbit.portrait?.079:.53,3.5)
 },{passive:false});
 document.addEventListener('pointerlockchange',()=>{
- const wasLocked=locked;locked=pointerLocked();tracking=false;
+ const wasLocked=locked;locked=pointerLocked();tracking=false;lockPending=false;
+ if(locked&&paused){releaseMouse();return}
  document.body.classList.toggle('mouselook',locked);
- $('mouseHint').textContent=locked?'Tab 释放鼠标':'按住左键飞射　Tab 锁定鼠标';
+ $('mouseHint').textContent=locked?'按住左键飞射　Tab 释放鼠标':'按住左键飞射　Tab 锁定鼠标';
  if(wasLocked&&!locked&&!releaseOnly&&!paused)pause();
  releaseOnly=false
 });
-document.addEventListener('pointerlockerror',()=>{tracking=false;notify('仍可直接移动鼠标转向',1.1)});
+document.addEventListener('pointerlockerror',()=>{lockPending=tracking=false;if(!paused)notify('点击画面或按 Tab 锁定鼠标',1.6)});
 document.addEventListener('mousemove',e=>{
  const on=pointerLocked();
  if(!ready||paused||e.altKey||e.ctrlKey||e.sourceCapabilities?.firesTouchEvents||(!on&&e.target!==canvas)){tracking=false;return}
@@ -106,15 +121,22 @@ document.addEventListener('mousemove',e=>{
  tracking=true
 });
 canvas.onmouseleave=()=>{if(!pointerLocked())tracking=false};
+// Cancelling the mouse pointerdown also suppresses subsequent mousemove
+// events while firing in Chromium. Handle each button on mousedown instead,
+// so rolling with the right button never interrupts a held volley.
+canvas.onmousedown=e=>{
+ if(!ready||paused||e.altKey||e.ctrlKey||e.metaKey||e.sourceCapabilities?.firesTouchEvents)return;
+ if(e.button===2){roll();return}
+ if(e.button!==0)return;
+ lockMouse(true);
+ if(!sound&&!muted)enableAudio();
+ keys.MouseLeft=true;
+ swordArts.press('MouseLeft')
+};
 canvas.onpointerdown=e=>{
  if(!ready||paused)return;
  if(e.pointerType==='mouse'){
-  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey)return;
-  e.preventDefault();
-  if(!pointerLocked())canvas.setPointerCapture(e.pointerId);
-  if(!sound&&!muted)enableAudio();
-  keys.MouseLeft=true;
-  swordArts.press('KeyJ');
+  if(e.button===0&&!pointerLocked()&&freeCursor)canvas.setPointerCapture(e.pointerId);
   return
  }
  if(hidden){toggleHud();return}
@@ -147,10 +169,11 @@ addEventListener('keydown',e=>{
   if(!paused)e.preventDefault();
   tracking=false;return
  }
+ if(e.altKey&&e.code==='Enter'&&!e.repeat){e.preventDefault();return fullscreen()}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='KeyB'&&!e.repeat)return toggleMusic();
  if(paused&&(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)&&!['Escape','KeyP'].includes(e.code))return;
- if(['Space','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code))e.preventDefault();
+ if(['Space','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)||(!paused&&e.code==='Tab'))e.preventDefault();
  if(e.repeat)return;
  if(['KeyP','Escape'].includes(e.code))return pause();
  if(!paused&&!sound&&!muted&&e.code!=='KeyM')enableAudio();
@@ -158,27 +181,21 @@ addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Tab'){
   e.preventDefault();
-  if(pointerLocked())return releaseMouse();
-  if(canvas.requestPointerLock){
-   try{canvas.requestPointerLock()?.catch(()=>{tracking=false})}catch{tracking=false}
-  }
-  return
+  freeCursor=pointerLocked();
+  if(freeCursor){delete keys.MouseLeft;return releaseMouse()}
+  lockMouse(true);return
  }
  if(e.code==='KeyM')return toggleAudio();
- if(e.code==='KeyF')return fullscreen();
  if(e.code==='KeyH')return toggleHud();
  keys[e.code]=true;
  if(e.code==='KeyZ')return encounters.heal();
  swordArts.press(e.code);
- if(e.code==='KeyE')toggleWing();
+ if(e.code==='KeyG')toggleWing();
  if(e.code==='KeyV')portrait();
  if(e.code==='KeyC'){
   leavePortrait(false);
   orbit.yaw=player.yaw+shortArc(player.heading-player.yaw);orbit.pitch=0;
   notify('镜头回正',.7)
- }
- if(e.code==='KeyQ'&&!player.spin&&!player.warp&&!player.hover){
-  player.spin=.88;player.spinDir=player.turn>0?-1:1;tone(135,.64,.085,510)
  }
  if(e.code==='Space')warp()
 });

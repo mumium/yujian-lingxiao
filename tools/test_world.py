@@ -89,10 +89,35 @@ def run(page):
     }""")
     assert len(layers)==3 and min(layers)>8,layers
     print("Three terrain grids, near/far shadow depth and volumetric opacity passed",layers)
+    def check_casts(zone):
+        # Compare the accelerated segment trace with the renderer's raycast.
+        result=js("""n=>{
+          let hits=0,misses=0,worst=0;
+          const ray=new G.Raycaster(),results=[];
+          const solids=spellSolids.filter(m=>m.geometry.attributes.position.count>120);
+          for(let i=0;i<45;i++){
+           const m=solids[Math.floor(rng(i+n*888)*solids.length)],g=m.geometry;
+           m.updateWorldMatrix(true,false);
+           if(!g.boundingSphere)g.computeBoundingSphere();
+           const s=g.boundingSphere.clone().applyMatrix4(m.matrixWorld);
+           const o=s.center.clone().addScaledVector(V(rng(i*13+1)-.5,rng(i*7+3)-.5,rng(i*179)-.5).normalize(),s.radius*1.4);
+           const target=V().fromBufferAttribute(g.attributes.position,Math.floor(rng(i*71+5)*g.attributes.position.count)).applyMatrix4(m.matrixWorld).lerp(s.center,.28);
+           ray.set(o,target.sub(o).normalize());ray.near=.001;ray.far=i%5?s.radius*3:.17*s.radius;
+           results.length=0;ray.intersectObject(m,false,results);
+           const ref=results[0]?.distance??Infinity,got=swordWalls.nearest(ray,[m]);
+           if(ref===Infinity)misses++;else hits++;
+           if(got!==ref)worst=Math.max(worst,Math.abs(got-ref));
+           if(!(got===ref||Math.abs(got-ref)<.00001))throw new Error([i,ref,got])
+          }
+          return {hits,misses,worst}
+        }""",zone)
+        assert result["hits"] and result["misses"] and result["worst"]<1e-5,result
+
     for zone in range(1,6):
         key.press(str(zone))
         js("run(.1)")
         assert js("region(player.pos)")==zone
+        check_casts(zone)
         assert js("visiblePlate()")
         if zone==4:
             assert js("fieldMeshes.length===5 && fieldMeshes.every(m=>m.visible)")
@@ -106,8 +131,8 @@ def run(page):
     key.up("Shift")
     assert js("player.pos.z<-1790 && player.speed>91 && player.speed<96 && visiblePlate()")
     key.press("2")
-    key.press("e")
-    key.press("l")
+    key.press("g")
+    key.press("r")
     js("run(4.47)")
     assert js("visiblePlate() && swordArts.fx.cuts.count>0")
     key.press("Space")
@@ -123,6 +148,7 @@ def run(page):
     key.press("p")
     page.click(".regions button:nth-child(6)")
     js("run(.1)")
+    check_casts(6)
     assert js("""region(player.pos)===6 && $('realm').textContent.includes('乱星海') && player.night &&
         oceanU.value && heights===starSea.heights && !mainland.sites.some(g=>g.visible) &&
         fieldMeshes.every(m=>!m.visible) && !sandU.value && !flurry.visible && visiblePlate()""")
