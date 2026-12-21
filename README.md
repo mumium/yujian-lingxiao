@@ -1,12 +1,14 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 65 秒新片《一剑破云》](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 100 秒宣传片《一剑破云·山海篇》](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
 
-[![《御剑凌霄·一剑破云》宣传片，风雷翅掠过巨星鲸鲲](previews/cloudbreak.jpg)](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4)
+[![《御剑凌霄·一剑破云·山海篇》实机风景](previews/panorama.jpg)](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4)
 
-**《一剑破云》**　[踏花御剑](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=0)　·　[穿过天星城](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=13.33)　·　[鲸鲲出海](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=23.33)　·　[雪岭战冰龙](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=31.67)　·　[月下战蛟王](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=45)　·　[大庚剑阵](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4#t=52.63)
+**《一剑破云·山海篇》**　[锦花原](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=0)　·　[天星城](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=13.33)　·　[乱星海鲸鲲](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=30)　·　[云阙仙洲](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=38.33)　·　[鸣沙古关](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=51.67)　·　[玉龙雪岭](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=63.33)　·　[雾隐千峰](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=76.67)　·　[大庚剑阵](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4#t=87.63)
 
-五个长镜头用游戏实机逐帧录制，分辨率为 1920 × 1080，每秒 30 帧。拍摄脚本安排飞行路线、敌人出场和施法时机，隐藏操作界面。剑阵展开时用慢镜头和俯拍展示四角分阵，命中和伤害由游戏计算。配乐改编自游戏曲目《云外行舟》，另配鼓点、鲸鸣与剑声。[乐器采样及署名](tools/notes/README.md)。
+从锦花原上空俯冲，穿过天星城双塔，绕回悬崖看白石城墙与海湾。贴水飞过仙洲宫门后，越过古关与绿洲，在雪岭迎战冰龙，最后于月下布阵迎击蛟王。大庚剑阵从起式到收阵都以实速从剑修肩后拍摄。
+
+全片用七个长镜头游历六境，实机逐帧录制，1920 × 1080，每秒 30 帧。拍摄脚本安排航线、遭遇和施法时机，隐藏操作界面，命中和伤害由游戏计算。配乐剪自《云外行舟》，另配鼓点、鲸鸣与剑声。[乐器采样及署名](tools/notes/README.md)　·　[原版《一剑破云》65 秒](https://mumium.github.io/yujian-lingxiao/previews/cloudbreak.mp4)
 
 **《一剑游六境》**　[青衫御剑](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=0)　·　[锦花原](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=16)　·　[雪岭与千峰](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=32.5)　·　[古关战蛟王](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=56)　·　[乱星海破空](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3#t=78)
 
