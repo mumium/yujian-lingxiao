@@ -161,6 +161,8 @@ function guardianWeather(group,id,frames){
  }
  const chunks=debris(false),flecks=debris(true);
  return (t,wind,lod)=>{
+  field.visible=!group.userData.dying;
+  if(!field.visible)return;
   uniforms.clock.value=t;uniforms.charge.value=wind;
   flecks.visible=lod<2;chunks.count=lod<2?chunks.instanceMatrix.count:24;
   if(!bolt||group.userData.arrival?.value<.8)return;

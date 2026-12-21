@@ -160,11 +160,6 @@ let id=0;
 function emit(arr,origin,velocity,life,size){
  arr.push({place:origin.clone(),velocity,life,span:life,size,seed:id++})
 }
-function burst(pos){
- for(let i=0;i<126;i++){
-  emit(motes,pos,V().randomDirection().multiplyScalar(6+Math.random()*31),.8,.027+Math.random()*.072)
- }
-}
 function drawParticles(arr,m,dt,style){
  let n=0;
  for(let i=arr.length-1;i>=0;i--){

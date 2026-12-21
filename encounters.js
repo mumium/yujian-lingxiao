@@ -30,7 +30,8 @@ const encounters=(()=>{
  const choice=(a,b)=>a+Math.random()*(b-a);
  const point=V(),dir=V(),aim=V(),to=V(),line=new G.Line3(),closest=V();
  function remove(e){
-  e.group.visible=false;e.tag.hidden=true;e.busy=false;arts.tell(e)
+  e.group.visible=false;e.tag.hidden=true;e.busy=false;arts.tell(e);
+  if(e.cinders)e.cinders.visible=false
  }
  function clear(){
   for(const e of units)remove(e);
@@ -46,16 +47,17 @@ const encounters=(()=>{
  }
  // Screen-door coverage keeps the normal depth test, including the gaps
  // between feathers. Share the original textures and animated uniforms.
- function arrival(group){
+ function arrival(group,ash){
   const coverage={value:0},variants=new Map();
   group.traverse(node=>{
    const src=node.material;
    if(!src?.isShaderMaterial)return;
    if(!variants.has(src)){
+    const body=node.geometry.attributes.finish;
     const mat=new G.ShaderMaterial({
      vertexShader:src.vertexShader,defines:src.defines,
-     uniforms:{...src.uniforms,coverage},
-     fragmentShader:'uniform float coverage;\n'+src.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/,m=>m+`
+     uniforms:{...src.uniforms,coverage,...(body?ash:{})},
+     fragmentShader:'uniform float coverage;\n'+(body?ashes.charred(src.fragmentShader):src.fragmentShader).replace(/void\s+main\s*\(\s*\)\s*\{/,m=>m+`
       if(coverage<1.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))>=coverage)discard;
      `),
      side:src.side,depthTest:src.depthTest,depthWrite:src.depthWrite,
@@ -76,7 +78,8 @@ const encounters=(()=>{
   tag.className='foetag';tag.innerHTML='<span></span><i><b></b></i>';
   $('hostiles').appendChild(tag);tag.hidden=true;
   scene.add(model.group);
-  e={...model,kind,tag,coverage:arrival(model.group),point:model.group.position,home:V(),velocity:V(),look:V(),axis:V(),goal:V()};
+  const ash=ashes.bind();
+  e={...model,kind,tag,ash,coverage:arrival(model.group,ash),point:model.group.position,home:V(),velocity:V(),look:V(),axis:V(),goal:V()};
   // Damage is credited once per creature. The leviathan has a chain
   // of tapering hit volumes so a broadside also hits the head or tail.
   e.volumes=model.volumes||[{point:e.point,size:0}];
@@ -88,6 +91,7 @@ const encounters=(()=>{
   const maxHp=Math.round(life*(1+.041*(level()-1)));
   Object.assign(e,{generation:(e.generation||0)+1,busy:true,name,maxHp,hp:maxHp,size:size*factor,born:T,seed:choice(0,6.28),
    angry:false,blocked:false,check:T,flash:0,wind:0,fire:T+choice(2,3.7),dead:0,sum:0,show:T,scale:scale*factor});
+  e.ash.ashAge.value=-1;e.group.userData.dying=false;
   e.coverage.value=0;e.ready=false;e.offset=0;e.inbound=false;
   e.tag.className='foetag'+(kind===2||kind>=5?' master':'');
   e.tag.firstChild.textContent=name;e.point.copy(where);e.home.copy(where);
@@ -152,7 +156,9 @@ const encounters=(()=>{
    foley.play('glance',.14,.91+Math.random()*.31)
   }
   if(e.hp)return;
-  e.dead=T+.59;
+  e.wind=e.flash=0;e.ready=false;e.group.userData.dying=true;
+  e.linger=e.kind>=5?4.35:e.kind===2?3.32:2.64;
+  e.dead=T+e.linger;
   const old=level(),[,,,,stones,xp]=config[e.kind];
   state.stones+=stones;state.xp+=xp;state.kills++;
   if(e.kind===2){state.count=0;state.bosses++}
@@ -160,7 +166,7 @@ const encounters=(()=>{
   else state.count=min(5,state.count+1);
   hp=min(capacity(),hp+(level()>old?capacity():12));persist();
   notify(e.name+'　灵石 +'+stones+'　修为 +'+xp+(old<level()?'　突破 '+level()+' 阶':''),2.3);
-  burst(e.point);foley.play('hit',.43,.68);foley.play('draw',.26,1.37,0,.18);
+  foley.play('hit',.32,.59);
   next=T+1.58
  }
  function fire(e,angle){
@@ -287,8 +293,8 @@ const encounters=(()=>{
    e.check=T;update(e,p,0)
   }
   if(T>=next){
-   const boss=state.count===5&&!inTown(p.pos,45)&&!units.some(e=>e.kind===2);
-   if(boss||units.filter(e=>e.kind<5).length<5)distribute(p,boss);
+   const boss=state.count===5&&!inTown(p.pos,45)&&!units.some(e=>e.kind===2&&e.hp);
+   if(boss||units.filter(e=>e.hp&&e.kind<5).length<5)distribute(p,boss);
    next=T+choice(2.1,3.6)
   }
   attacks(p,dt)
@@ -308,11 +314,16 @@ const encounters=(()=>{
   for(const e of units){
    e.group.visible=live&&e.coverage.value>.002;
    if(!e.group.visible){arts.tell(e);e.tag.hidden=true;continue}
-   const t=T-e.born,k=e.hp?1:clamp((e.dead-T)/.59);
-   e.group.scale.setScalar(e.scale*max(.001,k));
+   if(!e.hp&&e.ash.ashAge.value>=0){
+    e.ash.ashAge.value=clamp(1-(e.dead-T)/e.linger);
+    e.group.visible=e.ash.ashAge.value<.5;
+    continue
+   }
+   const t=T-e.born;
+   e.ash.time.value=T;
    if(e.kind<6){
     e.group.lookAt(to.copy(e.point).add(e.axis));
-    e.group.rotateZ(.07*sin(t*1.5+e.seed)+(e.hp?0:2*(1-k)))
+    e.group.rotateZ(.07*sin(t*1.5+e.seed))
    }
    // Projected size governs mesh detail, not the apparent size of the tag.
    const d=cam.position.distanceTo(e.point)/e.size;
@@ -321,6 +332,12 @@ const encounters=(()=>{
    const lod=e.kind===1?(d<5.2?0:d<17?1:2):e.kind>=5?(near<18?0:near<56?1:2):(d<10?0:d<38?1:2);
    e.animate(t+e.seed,e.wind,e.flash,lod);
    arts.tell(e);
+   if(!e.hp){
+    e.tag.hidden=true;
+    ashes.begin(e);
+    e.ash.ashAge.value=clamp(1-(e.dead-T)/e.linger);
+    continue
+   }
    const tagRange=e.kind>=5?705:e.kind===2?575:422;
    const opacity=ramp(.72,1,e.coverage.value)*(1-ramp(tagRange-124,tagRange,e.point.distanceTo(p.pos)));
    e.tag.style.opacity=opacity;

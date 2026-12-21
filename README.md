@@ -1,6 +1,14 @@
 # 御剑凌霄 · 3D 自由飞行
 
-**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 100 秒宣传片《一剑破云·山海篇》](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+**[在线试玩](https://mumium.github.io/yujian-lingxiao/)**　·　**[观看 75 秒实机宣传片《长风剑影》](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4)**　·　**[下载离线单文件](https://github.com/mumium/yujian-lingxiao/raw/refs/heads/main/御剑凌霄.html)**
+
+[![御剑凌霄 · 长风剑影](previews/cinders.jpg)](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4)
+
+[云阙仙洲](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=0)　·　[鸣沙古关](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=13.34)　·　[巨星鲸鲲](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=28.34)　·　[霜天冰龙](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=36.67)　·　[月下战蛟王](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=51.67)　·　[大庚剑阵](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=62.64)
+
+五个连续飞行镜头，1920 × 1080，30 帧每秒。可从[古关近战](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=22)和[雪岭投剑](https://mumium.github.io/yujian-lingxiao/previews/cinders.mp4#t=43)看翼蛟与冰龙化灰。游戏逐帧录制，脚本安排路线、遭遇位置与出招时机。雪岭从冰龙受伤后开始，千峰预设了蛟王出现所需的讨伐进度。击中判定和伤害由游戏计算。配乐改编自《云外行舟》，[乐器采样及署名](tools/notes/README.md)。
+
+**[观看 100 秒宣传片《一剑破云·山海篇》](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4)**　·　**[观看 110 秒长镜头宣传片](https://mumium.github.io/yujian-lingxiao/previews/trailer.mp4?v=skyline3)**　·　**[四式完整演示，约 20 秒](https://mumium.github.io/yujian-lingxiao/previews/four-arts.mp4)**　·　**[飞行演示，约 37 秒](https://mumium.github.io/yujian-lingxiao/previews/wind-thunder.mp4?v=glint3)**
 
 [![《御剑凌霄·一剑破云·山海篇》实机风景](previews/panorama.jpg)](https://mumium.github.io/yujian-lingxiao/previews/panorama.mp4)
 
@@ -68,6 +76,8 @@
 | Q 巨剑斩 | 325 | 靠近后劈斩面前约 38 米内的敌人 |
 | E 巨剑掷 | 直击 215，溅射 96 | 直击时波及 38 米内未被遮挡的其他敌人 |
 | R 大庚剑阵 | 每段 84 | 半径约 62–212 米，每 0.112 秒斩击一次。全中 28 段共 2352 点 |
+
+敌人受到致命一击后保持中招时的姿态，沿身体轮廓焦黑、剥落。碎片和细灰随风飘散，巨兽的余灰会多停留片刻。灰烬不会挡剑，也不会重复结算击杀。
 
 每次击杀获得灵石和修为，气血恢复 12 点。每满 100 修为突破一阶，回满气血，气血上限增加 12，剑术伤害加成增加 8.5 个百分点，最高三十阶。按 **Z** 或点击「回气」花 15 灵石恢复一半气血，冷却 8 秒。脱战 7 秒后开始自行恢复。阵亡会在当前区域入口重生。进度保存在本机浏览器，同一站点的不同角色名共用存档。
 
@@ -266,11 +276,13 @@ python tools/test_flight.py
 python tools/test_sword_arts.py
 python tools/test_world.py
 python tools/test_combat.py
+python tools/test_ashes.py
 python tools/test_score.py
 ```
 
 - [飞行测试](tools/test_flight.py)覆盖自由环视、悬停、移动、触控、指针锁定、振翅、贴水放电、六处地点与五种方向的跃迁。设置 `$env:GAME_STRESS="1"` 后运行会额外抽查 200 个跃迁落点。
 - [剑诀测试](tools/test_sword_arts.py)检查剑尖朝向、绕轴转数、主阵三层剑数、四角分身、地形剑痕与扬尘，还覆盖攻击距离、目标命中、连续音效、长按与松手、相机稳定和技能叠加后的清理。
+- [灰烬测试](tools/test_ashes.py)检查十类敌人的死亡姿态、灰烬生成、击杀计数和回收。可附加输出目录保存分阶段截图。
 - [战斗测试](tools/test_combat.py)覆盖四种剑诀的实际伤害、障碍物、击杀、奖励、重生、高速掉头时的刷新距离、巨兽全身与落点的间距、野外巡游和存档。
 - [世界与界面测试](tools/test_world.py)覆盖姓名输入、中文输入法、修改和本机存储、六处仙境、沙漠与海港飞行、切换地图和重置、横竖屏界面与头顶姓名跟随。
 - [Three.js MIT 许可](assets/three.LICENSE) 与 [Ma Shan Zheng 字体许可](assets/brush.LICENSE)
